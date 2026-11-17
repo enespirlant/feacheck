@@ -35,6 +35,8 @@ def test_mechanical_scripti_ascii_ve_sozdizimi(tmp_path):
     p = K.build_kiyas(tmp_path, tmp_path / "feacheck_button.py")
     src = p.read_bytes().decode("ascii")
     ast.parse(src)
+    assert "finally:
+    FEACHECK_SESSIZ = False" in src  # konsolda açık kalmasın
     assert "FEACHECK_SESSIZ = True" in src and "AddFrictionlessSupport" in src and "K5_konsol" in src
 
 

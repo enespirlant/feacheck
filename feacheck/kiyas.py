@@ -146,7 +146,7 @@ SINIR_SARTLARI = {
     ],
 }
 
-KURULUM = r'''# feacheck kiyas kurulumu - "feacheck build-kiyas" tarafindan uretildi. Mechanical'da:
+KURULUM = r'''# feacheck kiyas kurulumu - "feacheck kiyas hazirla" tarafindan uretildi. Mechanical'da:
 #   execfile(r"__SELF__")
 # Model adi K1_..K5_ ile baslayan kiyas parcasindan olmali (examples/make_kiyas.py). Mevcut mesnet/yukler silinir,
 # kiyas sinir sartlari kurulur ve feacheck butonu sessiz (akma = kutuphane, arac yuku yok) calistirilir.
@@ -226,7 +226,11 @@ _app.ActiveUnitSystem = _old_u
 ExtAPI.DataModel.Tree.Activate([_A])
 FEACHECK_SESSIZ = True
 FEACHECK_YUK_TIPI = "yok"
-execfile(r"__BUTTON__")
+try:
+    execfile(r"__BUTTON__")
+finally:
+    FEACHECK_SESSIZ = False  # konsol oturumunda kalirsa sonraki normal buton da soru sormadan calisir
+    FEACHECK_YUK_TIPI = None
 '''
 
 
