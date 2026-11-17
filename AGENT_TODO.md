@@ -66,8 +66,8 @@ teker çapı, motor torku, bağlantı şekli).
 - [x] 12. Radyus serisi gerçek veriyle gelince sentetik fixture'ların yanına gerçek golden test ekle
 
 ## Kullanıcıya sorulacak / kullanıcının yapacağı
-- **Kıyas seti (18.11):** `%USERPROFILE%eacheck\parts\K1..K5_*.step` için her birinde: Workbench'te Static
-  Structural → Geometry'ye STEP'i ver → Mechanical'ı aç → `execfile(r"%USERPROFILE%eacheckeacheck_kiyas.py")`.
+- **Kıyas seti (18.11):** `%USERPROFILE%\feacheck\parts\K1..K5_*.step` için her birinde: Workbench'te Static
+  Structural → Geometry'ye STEP'i ver → Mechanical'ı aç → `execfile(r"%USERPROFILE%\feacheck\feacheck_kiyas.py")`.
   Bitince `feacheck kiyas ozet`. Sonuçlar `docs/DOGRULAMA.md` §4.3'e ve golden testlere işlenecek.
 - Sonraki doğrulama adımları (önerilir, sırayla): NAFEMS LE10 (nokta değeri okuma gerekir), deneysel geçerleme
   (gerinim ölçerli basit parça), farklı eleman tipleri (hex vs tet) karşılaştırması.
