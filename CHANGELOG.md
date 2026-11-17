@@ -3,11 +3,18 @@
 ## Yayınlanmamış
 
 ### Eklendi
+- **Kıyas seti (K1–K5) ve doğrulama belgesi:** Lamé silindiri, NAFEMS LE1, delikli levha (Heywood Kt), kademeli mil
+  (Roark/Peterson Kt), ankastre konsol (tekillik + kiriş teorisi). `feacheck kiyas hazirla` STEP dosyalarını,
+  elhesap girişlerini ve Mechanical kurulum scriptini (`feacheck_kiyas.py`: sınır şartlarını yüz alanı/merkezinden
+  kurar, butonu sessiz çalıştırır) üretir; `feacheck kiyas ozet` referans karşılaştırma tablosunu yazar.
+  Yöntem, matris ve kaynaklar: `docs/DOGRULAMA.md`.
 - **Öz test Ansys'te doğrulandı (17.11, L-braket R5):** 6 vaka; ham sonuçlar `tests/fixtures/katalog_gercek_20261117/`.
 - **"Mesnet neredeyse yüksüz" kontrolü:** bir mesnet toplam tepkinin %5'inden azını taşıyorsa uyarır. Gerçek öz testte
   ikinci Fixed yükü kısa devre etti (tepkiler aynı yönde, iç kuvvet oranı 1) ve eski kontrol kaçırdı; gerilme 183 → 65 MPa.
 
 ### Düzeltildi
+- Frictionless (simetri düzlemi) mesnetler dışlama bölgesine, tekillik yüzlerine ve "yüksüz mesnet" kontrolüne
+  girmiyor; simetrik modellerde gerçek tepe simetri düzlemine değdiğinde dışlanıyordu.
 - Öz test: bir vakanın kurulum hatası tüm döngüyü durduruyordu; yük ×5 Ansys'te çalışmıyordu (SetDiscreteValue).
 - Araç yükü: çekiş en yüklü tekere göre (`k_teker`, `cekis_tasarim`); verim yalnız dişli kaybı; "aks momenti" → teker torku.
 - Aşırı kısıtlama metninde noktalı ondalık.

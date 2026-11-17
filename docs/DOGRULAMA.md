@@ -1,0 +1,171 @@
+# feacheck — Doğrulama çalışması
+
+Bu belge feacheck'in verdiği tasarım gerilmesinin ne kadar doğru olduğunu, sonucu bilinen problemlerle
+karşılaştırarak gösterir. Tez bölümü düzeninde yazıldı: amaç, yöntem, kıyas matrisi, sonuçlar,
+sınırlılıklar ve kaynaklar.
+
+## 1. Amaç ve kapsam
+
+feacheck bir **doğrulama (verification)** aracıdır. Ölçtüğü şey, Ansys çözümünün kendi matematik modelinin
+doğru sayısal çözümüne ne kadar yakın olduğudur: mesh hatası, tekillikler, denge ve kurulum hataları.
+Modelin gerçek parçayı ne kadar iyi temsil ettiği ise **geçerleme (validation)** sorusudur ve deney
+gerektirir; feacheck bunu ölçmez (ASME V&V 10-2019 ayrımı).
+
+Bu çalışmada iki şey sınanır:
+
+1. **Sayısal doğruluk.** Kapalı form ya da yayınlanmış referans değeri olan problemlerde, feacheck'in
+   ince mesh değeri referansa ne kadar yakın? Referans, feacheck'in hesapladığı sayısal belirsizlik
+   bandının (GCI) içinde mi?
+2. **Karar doğruluğu.**
+   - Tekil (sahte) tepeyi gerçek gerilme yığılmasından ayırabiliyor mu?
+   - Bilerek bozulmuş kurulumları yakalayabiliyor mu (öz test)?
+
+## 2. Yöntem
+
+**Mesh yakınsaması.** Her model en az üç mesh seviyesinde çözülür (global incelme oranı ≈ 1,5).
+
+- Gerilme radyusta yoğunlaşıyorsa yalnız radyus yüzü yerel olarak sıklaştırılır (R/4 → R/6 → R/9).
+- Sayısal hata Grid Convergence Index ile verilir (Roache 1994; Celik vd. 2008):
+  - p = ln|ε₃₂/ε₂₁| / ln r: görünen mertebe;
+  - GCI = Fs·|ε₂₁/f₁| / (rᵖ − 1).
+- Güvenlik çarpanı normalde Fs = 1,25'tir. Görünen mertebe beklenenden çok düşükse (p < 1) Fs = 3 alınır.
+
+**Tekillik ayrımı.** Mesh inceldikçe tepe gerilmenin büyüme üssü q ölçülür (σ ∝ h^−q).
+
+- Keskin iç köşede elastisite teorisi sonsuz gerilme verir. 90° köşe için Williams (1952) çözümü
+  q = 1 − λ ≈ 0,455'tir.
+- Tepe sabitleniyorsa gerçek bir gerilme yığılmasıdır. Artıyorsa tepenin bulunduğu yüze bakılır:
+  - keskin kenar → tekillik;
+  - silindirik radyus → çözülmemiş yığılma, yerel sıklaştırmayla çözülür.
+
+**Saint-Venant dışlama bölgesi.** Mesnet ve yük yüzlerinin çevresindeki gerilme, sınır şartının nasıl
+modellendiğine bağlıdır.
+
+- Bölgenin yarıçapı en büyük sınır şartı yüzünün √alanıdır. Alt sınır 2·h₀, üst sınır Lc/2'dir.
+- Simetri düzlemi olarak kullanılan Frictionless mesnetler bu bölgeye **dahil edilmez**. Bu düzlemler
+  gerçek bir sınır değildir; kıyas setinin tasarımı sırasında ortaya çıkan düzeltme için bkz. §5.
+
+**Karşılaştırma ölçütleri.** Her kıyas için:
+
+- **Fark** = (f_ince − f_ref) / f_ref.
+- **Tolerans.** Referansın kendi doğruluğuna göre seçilir:
+  - tam çözüm: ±%3;
+  - eğri uydurma ya da hedef değer: ±%5.
+- **Bant.** |f_ince − f_ref| ≤ GCI·f_ince sağlanıyor mu? Yani feacheck'in söylediği belirsizlik
+  gerçek hatayı kapsıyor mu?
+- **İhtiyatlılık.** Tasarım değeri ≥ f_ref mi?
+
+## 3. Kıyas matrisi
+
+Malzeme Ansys varsayılanı Structural Steel'dir (E = 200 GPa, ν = 0,3). Gerilme referansları E'den
+bağımsızdır. Geometri `examples/make_kiyas.py` ile, sınır şartları ve referanslar `feacheck/kiyas.py`
+ile üretilir.
+
+| Kod | Problem | Sınır şartları | Referans | Kaynak | Tol. |
+|---|---|---|---|---|---|
+| K1 | Kalın cidarlı silindir, çeyrek. ri 50, ro 100, L 20 mm; iç basınç 100 MPa; açık uç | 3 simetri düzlemi (Frictionless) | σvM = 233,3 MPa (iç cidar); δ = 0,0492 mm | Lamé, tam çözüm (Timoshenko & Goodier) | ±%3 |
+| K2 | NAFEMS LE1 eliptik membran, çeyrek. t = 100 mm; dış kenarda 10 MPa çekme | 3 simetri düzlemi | σyy(D) = 92,7 MPa | NAFEMS LE1 (Davies vd. 1993) | ±%5 |
+| K3 | Merkezi delikli levha, çekme, 1/8 model. W 100, d 30, t 10; F = 50 kN | 3 simetri düzlemi + uç kuvveti | Kt = 2,347 → σmax = 167,6 MPa | Heywood; Peterson Chart 4.1 | ±%5 |
+| K4 | Kademeli mil, çekme, çeyrek. D 60, d 40, r 4; F = 100 kN | 3 simetri düzlemi + uç kuvveti | Kt = 1,860 → σmax = 148,0 MPa | Roark Tablo 17.1 (Peterson uydurması) | ±%5 |
+| K5 | Ankastre konsol, 200 × 10 × 20 mm; uçta 1000 N | Fixed + uç kuvveti | σ: 270,4–300 MPa (dışlama sınırı ile kök arası); δ = 2,016 mm | Euler-Bernoulli + Timoshenko kayması; köşe tekilliği | aralık |
+| L | L-braket R1 / R2 / R5 / keskin; 1000 N | Fixed + kuvvet | Winkler eğri kiriş; Williams q = 0,455 | Winkler-Bach; Williams (1952) | ±%5 |
+
+**Seçim gerekçesi:**
+
+- **K1:** tam elastisite çözümü olan, tekilliksiz, basınç yüklü bir problem.
+- **K2:** ticari çözücülerin doğrulama kılavuzlarında kullanılan standart test.
+- **K3, K4:** tasarımda en sık kullanılan gerilme yığılma katsayıları.
+- **K5:** tekillik ayrımı kararının sınandığı vaka. Kökteki ankastre köşe tekildir; feacheck tepeyi
+  reddetmeli ve tasarım değerini dışlama bölgesinin dışından, kiriş teorisine uygun biçimde almalıdır.
+
+**K2 notu.** NAFEMS hedef değeri düzlem gerilme içindir; 3B katı modelde birkaç yüzdelik fark beklenir.
+
+- Yayınlanmış 3B sonuçlar bunu gösteriyor:
+  - Altair OptiStruct doğrulama kılavuzunda Hex20 ince mesh, hedefe göre normalize sonuç verir.
+  - Abaqus Benchmarks Guide'da CPS8 ince mesh 92,81 MPa'dır (+%0,12).
+- Karşılaştırmada modelin maksimum von Mises'i kullanılır. D noktasında serbest kenar olduğu için
+  σvM = σyy'dir. D'nin tüm modelin maksimumu olduğunu bu çalışmada ayrıca doğrulamak gerekir.
+
+## 4. Sonuçlar
+
+### 4.1 L-braket serisi (Ansys 2024 R1, 15–17.11.2026)
+
+| Model | FEA ince mesh | El hesabı | Fark | Not |
+|---|---|---|---|---|
+| R5 | 183,6 MPa (GCI %8) | 186,1 MPa (Winkler) | %−1,3 | radyus yerel serisi; 3 bağımsız koşuda aynı |
+| R2 | 260,6 MPa | 255,7 MPa (Winkler) | %+1,9 | yakınsadı |
+| R1 | 365,6 MPa (gösterge) | 349,9 MPa (Winkler) | %+4,5 | öğrenci lisansı düğüm sınırında yakınsamadı; doğru biçimde "yakınsamıyor" dedi |
+| Keskin köşe | 137 → 159 → 196 MPa | Williams q = 0,455 | ölçülen q = 0,497 (%+9) | tekillik olarak doğru sınıflandı |
+
+R1 → R2 → R5 serisinde yarıçap küçüldükçe hata artıyor. Bunun iki nedeni var:
+
+- 128k düğüm sınırı nedeniyle radyus boyunca eleman sayısı azalıyor.
+- Winkler kabulü (düzlem kesit) keskinleşen köşede zayıflıyor.
+
+feacheck R1'de tasarım değeri vermeyip "gösterge" dedi; beklenen davranış buydu.
+
+### 4.2 Öz test (bilerek bozulmuş kurulumlar)
+
+| Model | Sonuç | Not |
+|---|---|---|
+| R5 | 6 vakanın 6'sı doğru tespit edildi | Bkz. `docs/HATA_KATALOGU.md` |
+| R2 | 4 geçti, 2 vaka Ansys'te çözülemedi (NotSolved) | Çözülemeyen vakalar ayrı sayılır |
+
+### 4.3 Kıyas seti K1–K5
+
+Ansys koşusu bekleniyor. Koşulduktan sonra `feacheck kiyas ozet` bu tabloyu `kiyas_ozet.md` olarak üretir.
+
+| Vaka | Referans [MPa] | FEA ince mesh [MPa] | Fark | GCI | Tolerans | Deformasyon farkı |
+|---|---|---|---|---|---|---|
+| K1_Lame | 233,3 | – | | | | |
+| K2_NAFEMS_LE1 | 92,7 | – | | | | |
+| K3_delikli_levha | 167,6 | – | | | | |
+| K4_kademeli_mil | 148,0 | – | | | | |
+| K5_konsol | 270,4–300,0 | – | | | | |
+
+## 5. Çalışma sırasında bulunan ve düzeltilen hatalar
+
+Doğrulama çalışmasının asıl değeri aracın kendi hatalarını ortaya çıkarmasıdır.
+
+1. **Aynı yönlü aşırı kısıtlama yakalanmıyordu** (öz test, 17.11).
+   - İkinci bir Fixed yükün %99,9'unu aldı ve tepe gerilme 183 MPa'dan 65 MPa'ya düştü. Uyarı çıkmadı,
+     çünkü iç kuvvet oranı ≈ 1 kaldı.
+   - Eklenen kontrol: "toplam tepkinin %5'inden azını taşıyan mesnet".
+2. **Simetri düzlemleri yanlış işleniyordu** (kıyas seti tasarımı, 18.11).
+   - Frictionless simetri düzlemleri hem dışlama bölgesine hem de "yüksüz mesnet" kontrolüne giriyordu.
+   - K1–K4'te gerçek tepe simetri düzlemine değdiği için dışlanacak ve yanlış uyarı çıkacaktı.
+   - Frictionless mesnetler artık iki hesaptan da çıkarılıyor.
+3. **Çözülemeyen vakalar hata gibi sayılıyordu** (R2 öz testi). Artık ayrı bir "çözülemedi" sonucu var.
+
+## 6. Sınırlılıklar
+
+- **Tolerans eşikleri.** Referansın kendi doğruluğuna göre seçildi, istatistiksel bir güven aralığı
+  değildir.
+- **Model boyutu.** Öğrenci lisansındaki 128k düğüm sınırı, küçük radyuslarda (r/t < 0,2) yakınsamayı
+  engelliyor.
+- **Okunan sınır şartları ve yükler.**
+  - Denge kontrolü yalnız Force yüklerinde otomatik yapılır; basınçlı modellerde atlanır ve raporda
+    yazılır.
+  - Araç yükü kıyası teker başına eşit yük paylaşımı varsayar; bağlantı kolları için geçerli değildir.
+- **Kapsam.**
+  - Kıyaslar tek gövdeli, doğrusal statik, izotrop malzemeli problemlerdir.
+  - Temas, plastisite ve montajlar kapsam dışıdır.
+- **Geçerleme yapılmadı.** Gerçek parçayla deney karşılaştırması (gerinim ölçer vb.) yapılmamıştır.
+
+## 7. Kaynaklar
+
+- ASME V&V 10-2019, *Standard for Verification and Validation in Computational Solid Mechanics*.
+- Celik, I. B. vd. (2008). Procedure for estimation and reporting of uncertainty due to discretization
+  in CFD applications. *J. Fluids Eng.* 130(7), 078001.
+- Roache, P. J. (1994). Perspective: a method for uniform reporting of grid refinement studies.
+  *J. Fluids Eng.* 116(3), 405–413.
+- Roache, P. J. (1998). *Verification and Validation in Computational Science and Engineering*.
+  Hermosa.
+- Williams, M. L. (1952). Stress singularities resulting from various boundary conditions in angular
+  corners of plates in extension. *J. Appl. Mech.* 19, 526–528.
+- Timoshenko, S. P., Goodier, J. N. *Theory of Elasticity*, kalın cidarlı silindir (Lamé).
+- Pilkey, W. D., Pilkey, D. F. *Peterson's Stress Concentration Factors*, 3. bs., Wiley.
+- Young, W. C., Budynas, R. G. *Roark's Formulas for Stress and Strain*, Tablo 17.1.
+- Davies, G. A. O., Fenner, R. T., Lewis, R. W. (1993). *Background to Benchmarks*. NAFEMS.
+  - LE1 hedef değeri: [Abaqus Benchmarks Guide, LE1](https://abaqus-docs.mit.edu/2017/English/SIMACAEBMKRefMap/simabmk-c-le1.htm)
+  - [Altair OptiStruct doğrulama, LE1](https://help.altair.com/hwsolvers/os/topics/solvers/os/nafems_test_problem_le1_r.htm)

@@ -211,9 +211,12 @@ elif R["ok"]:
         if not File.Exists(_MATXML):
             _MATXML = ""
 _YSRC = ""
+_SESSIZ = bool(globals().get("FEACHECK_SESSIZ"))  # kiyas kurulumu: pencere sormadan calis
 if not _YIELD and not _MATXML and R["ok"]:
     _lib = R.get("yield_lib_mpa")
-    if _lib:
+    if _lib and _SESSIZ:
+        _YIELD, _YSRC = "%g" % _lib, "Ansys kutuphane degeri (kiyas, sorulmadi)"
+    elif _lib:
         _msg = ("Malzeme: %s\nAnsys kutuphanesindeki akma dayanimi: %g MPa.\n\n"
                 "Dogruysa OK'a bas; farkli bir malzeme verisi kullaniyorsan degeri degistir." % (", ".join(R.get("materials", [])), _lib))
         _YIELD = Interaction.InputBox(_msg, "feacheck", "%g" % _lib)
@@ -241,7 +244,9 @@ def _arac_dolu(p):
 
 _HOME = _IOPath.GetDirectoryName(OUTDIR)
 _TIP = ""
-if R["ok"] and _arac_dolu(_HOME + "\\arac.yaml"):
+if _SESSIZ:
+    _TIP = globals().get("FEACHECK_YUK_TIPI") or ""
+elif R["ok"] and _arac_dolu(_HOME + "\\arac.yaml"):
     _mem = _HOME + "\\yuk_tipleri.txt"
     _key = (R.get("model_name", "") or "model").split("|")[0].strip()
     _old = {}
@@ -379,6 +384,8 @@ def setup(home: Path | None = None, desktop: Path | None = None, pyexe: str | No
     full = build_button(home, pyexe)
     button = home / "feacheck_button.py"
     button.write_text(LOADER.replace("__PYEXE__", pyexe).replace("__FULL__", str(full)), encoding="ascii")
+    from .kiyas import build_kiyas
+    kiyas = build_kiyas(home, button)
     kat_full = build_selftest(home, pyexe)
     oztest = home / "feacheck_oztest.py"
     oztest.write_text(LOADER.replace("build-button", "build-selftest").replace("__PYEXE__", pyexe)
@@ -394,5 +401,5 @@ def setup(home: Path | None = None, desktop: Path | None = None, pyexe: str | No
     except OSError:
         bat = home / "feacheck.bat"
         bat.write_text(BAT.replace("__PYEXE__", pyexe).replace("__ACTIVATE__", activate), encoding="utf-8")
-    return {"button": button, "oztest": oztest, "bat": bat, "home": home,
+    return {"button": button, "oztest": oztest, "kiyas": kiyas, "bat": bat, "home": home,
             "one_liner": f'execfile(r"{button}")', "oztest_one_liner": f'execfile(r"{oztest}")'}

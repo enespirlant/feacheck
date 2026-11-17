@@ -1,0 +1,335 @@
+"""Kıyas (benchmark) seti: feacheck'in tasarım gerilmesini yayınlanmış ya da kapalı form çözümlerle karşılaştırır.
+
+Her vaka: ölçüler (mm), sınır şartları (yüz merkezine göre seçilir) ve referans değer + kaynak.
+Malzeme Ansys varsayılanı Structural Steel (E = 200 GPa, ν = 0,3); gerilme referansları E'den bağımsızdır,
+deformasyon referansları E = 200 GPa ile hesaplanır.
+"""
+from __future__ import annotations
+
+import math
+
+from .handcalc import kt_plate_central_hole_tension, kt_shaft_shoulder
+
+E, NU = 200000.0, 0.3
+
+
+def _lame(p):
+    ri, ro, P = p["ri"], p["ro"], p["p"]
+    s_t = P * (ro ** 2 + ri ** 2) / (ro ** 2 - ri ** 2)
+    s_r = -P
+    vm = math.sqrt(s_t ** 2 + s_r ** 2 - s_t * s_r)       # açık uç: σz = 0
+    u_r = ri * P / E * ((ro ** 2 + ri ** 2) / (ro ** 2 - ri ** 2) + NU)
+    u_z = NU * (2 * P * ri ** 2 / (ro ** 2 - ri ** 2)) / E * p["L"]
+    return {"gerilme": vm, "deformasyon": math.hypot(u_r, u_z),
+            "formul": "σθ = p(ro²+ri²)/(ro²−ri²), σr = −p, σz = 0 (açık uç); σvM = √(σθ²+σr²−σθσr)",
+            "kaynak": "Lamé kalın cidarlı silindir (Timoshenko & Goodier, Theory of Elasticity, §33) — tam çözüm",
+            "tol": 3.0}
+
+
+def _le1(p):
+    return {"gerilme": 92.7, "deformasyon": None,
+            "formul": "NAFEMS hedef değeri: D noktasında (x = 2000, y = 0) σyy = 92,7 MPa; serbest kenarda σvM = σyy",
+            "kaynak": "NAFEMS LE1 eliptik membran (Davies, Fenner & Lewis, Background to Benchmarks, NAFEMS 1993)",
+            "tol": 5.0}
+
+
+def _levha(p):
+    kt = kt_plate_central_hole_tension(p["d"], p["W"])["value"]
+    s_nom = p["F"] / ((p["W"] - p["d"]) * p["t"])
+    return {"gerilme": kt * s_nom, "deformasyon": None, "kt": kt,
+            "formul": f"σmax = Kt·F/((W−d)t), Kt = {kt:.3f} (d/W = {p['d'] / p['W']:.2f}, net kesit)",
+            "kaynak": "Heywood; Pilkey & Pilkey, Peterson's Stress Concentration Factors, Chart 4.1",
+            "tol": 5.0}
+
+
+def _mil(p):
+    kt = kt_shaft_shoulder(p["D"], p["d"], p["r"], "tension")["value"]
+    s_nom = p["F"] / (math.pi * p["d"] ** 2 / 4)
+    return {"gerilme": kt * s_nom, "deformasyon": None, "kt": kt,
+            "formul": f"σmax = Kt·4F/(πd²), Kt = {kt:.3f} (D/d = {p['D'] / p['d']:.2f}, r/d = {p['r'] / p['d']:.2f})",
+            "kaynak": "Roark (Young & Budynas) Tablo 17.1; Pilkey & Pilkey, Peterson's SCF (kademeli mil, çekme)",
+            "tol": 5.0}
+
+
+def _konsol(p):
+    F, L, b, h = p["F"], p["L"], p["b"], p["h"]
+    I = b * h ** 3 / 12
+    G = E / (2 * (1 + NU))
+    d_eb = F * L ** 3 / (3 * E * I)
+    d_s = F * L / (5 / 6 * G * b * h)
+    s0 = 6 * F * L / (b * h ** 2)
+    zone = math.sqrt(b * h)  # dışlama bölgesi: en büyük BC yüzünün √alanı
+    # Alt sınır: dışlama sınırındaki kiriş gerilmesinin %97'si (sınır hâlâ ankastrenin 3B bölgesine yakın).
+    return {"gerilme": None, "alt": 0.97 * s0 * (1 - zone / L), "ust": s0, "deformasyon": d_eb + d_s,
+            "formul": "σ(x) = 6F(L−x)/(bh²); δ = FL³/(3EI) + FL/(κGA), κ = 5/6",
+            "kaynak": "Euler-Bernoulli + Timoshenko kayma düzeltmesi; ankastre köşe tekilliği (Williams 1952)",
+            "tol": 3.0, "tekillik_beklenir": True}
+
+
+KIYASLAR = {
+    "K1_Lame": {
+        "olcu": {"ri": 50.0, "ro": 100.0, "L": 20.0, "p": 100.0},
+        "aciklama": "Çeyrek kalın cidarlı silindir, iç basınç 100 MPa, açık uç",
+        "ref": _lame,
+    },
+    "K2_NAFEMS_LE1": {
+        "olcu": {"ai": 2000.0, "bi": 1000.0, "ao": 3250.0, "bo": 2750.0, "t": 100.0, "p": 10.0},
+        "aciklama": "NAFEMS LE1 eliptik membran (çeyrek), dış kenarda 10 MPa çekme",
+        "ref": _le1,
+    },
+    "K3_delikli_levha": {
+        "olcu": {"L": 300.0, "W": 100.0, "t": 10.0, "d": 30.0, "F": 50000.0},
+        "aciklama": "Merkezi delikli levha çekme (1/8 model), F = 50 kN",
+        "ref": _levha,
+    },
+    "K4_kademeli_mil": {
+        "olcu": {"D": 60.0, "d": 40.0, "r": 4.0, "L1": 60.0, "L2": 80.0, "F": 100000.0},
+        "aciklama": "Kademeli mil omuz radyusu, eksenel çekme (çeyrek model), F = 100 kN",
+        "ref": _mil,
+    },
+    "K5_konsol": {
+        "olcu": {"L": 200.0, "b": 10.0, "h": 20.0, "F": 1000.0},
+        "aciklama": "Ankastre konsol kiriş, uçta 1000 N (tam model, kökte tekillik beklenir)",
+        "ref": _konsol,
+    },
+}
+
+
+def referans(ad: str) -> dict:
+    k = KIYASLAR[ad]
+    return k["ref"](k["olcu"])
+
+
+def elhesap_girisleri() -> dict:
+    """elhesap.yaml'a eklenecek girişler (model adı → değer/aralık)."""
+    out = {}
+    for ad in KIYASLAR:
+        r = referans(ad)
+        e = ({"deger": round(r["gerilme"], 1), "tolerans": r["tol"]} if r["gerilme"] is not None
+             else {"alt": round(r["alt"], 1), "ust": round(r["ust"], 1)})
+        e["aciklama"] = f"{r['formul']}. Kaynak: {r['kaynak']}."
+        out[ad] = e
+    return out
+
+
+# ------------------------------------------------------------------ Mechanical kurulumu
+# Yüzler alan (±%1) ve en yakın merkezle seçilir; merkezler examples/make_kiyas.py geometrisinden ölçüldü
+# (tests/test_kiyas.py cadquery ile doğrular). tip: Fixed / Frictionless / Pressure (MPa) / Force (N, yön ekseni).
+SINIR_SARTLARI = {
+    "K1_Lame": [
+        ("Pressure", (31.831, 31.831, 10.0), 1570.8, 100.0, None),
+        ("Frictionless", (75.0, 0.0, 10.0), 1000.0, None, None),
+        ("Frictionless", (0.0, 75.0, 10.0), 1000.0, None, None),
+        ("Frictionless", (49.515, 49.515, 0.0), 5890.5, None, None),
+    ],
+    "K2_NAFEMS_LE1": [
+        ("Pressure", (2011.926, 1799.414, 50.0), 472057.4, -10.0, None),  # negatif basınç = dışa çekme
+        ("Frictionless", (2625.0, 0.0, 50.0), 125000.0, None, None),
+        ("Frictionless", (0.0, 1875.0, 50.0), 175000.0, None, None),
+        ("Frictionless", (1532.285, 1381.255, 0.0), 5448699.6, None, None),
+    ],
+    "K3_delikli_levha": [
+        ("Frictionless", (0.0, 32.5, 2.5), 175.0, None, None),
+        ("Frictionless", (82.5, 0.0, 2.5), 675.0, None, None),
+        ("Frictionless", (76.656, 25.45, 0.0), 7323.3, None, None),
+        ("Force", (150.0, 25.0, 2.5), 250.0, 12500.0, "x"),          # F/4 (yarım genişlik × yarım kalınlık)
+    ],
+    "K4_kademeli_mil": [
+        ("Frictionless", (12.732, 12.732, 0.0), 706.9, None, None),
+        ("Frictionless", (0.0, 12.655, 62.939), 3403.4, None, None),
+        ("Frictionless", (12.655, 0.0, 62.939), 3403.4, None, None),
+        ("Force", (8.488, 8.488, 140.0), 314.2, 25000.0, "z"),         # F/4 (çeyrek model)
+    ],
+    "K5_konsol": [
+        ("Fixed", (0.0, 5.0, 10.0), 200.0, None, None),
+        ("Force", (200.0, 5.0, 10.0), 200.0, -1000.0, "z"),
+    ],
+}
+
+KURULUM = r'''# feacheck kiyas kurulumu - "feacheck build-kiyas" tarafindan uretildi. Mechanical'da:
+#   execfile(r"__SELF__")
+# Model adi K1_..K5_ ile baslayan kiyas parcasindan olmali (examples/make_kiyas.py). Mevcut mesnet/yukler silinir,
+# kiyas sinir sartlari kurulur ve feacheck butonu sessiz (akma = kutuphane, arac yuku yok) calistirilir.
+_KD = __DATA__
+_A = Model.Analyses[0]
+_app = ExtAPI.Application
+_old_u = _app.ActiveUnitSystem
+_app.ActiveUnitSystem = MechanicalUnitSystem.StandardNMM
+_ad = None
+_bodies = Model.Geometry.GetChildren(DataModelObjectCategory.Body, True)
+for _b in _bodies:
+    for _k in _KD:
+        if _k.lower() in _b.Name.lower():
+            _ad = _k
+if _ad is None:
+    _app.ActiveUnitSystem = _old_u
+    raise Exception("Govde adi bir kiyas adi icermiyor (%s). K1_Lame.step vb. dosyayi ice aktar."
+                    % ", ".join(sorted(_KD)))
+_vm = sum([float(_b.Volume.Value) for _b in _bodies])
+_vg = 0.0
+for _asm in DataModel.GeoData.Assemblies:
+    for _p in _asm.Parts:
+        for _gb in _p.Bodies:
+            _vg += _gb.Volume
+_sc = (_vm / _vg) ** (1.0 / 3.0) if _vg > 0 else 1.0
+_faces = []
+for _b in _bodies:
+    for _f in _b.GetGeoBody().Faces:
+        _faces.append((_f.Id, [float(_v) * _sc for _v in _f.Centroid], float(_f.Area) * _sc * _sc))
+
+
+def _pick(c, area):
+    best = None
+    for fid, cc, aa in _faces:
+        if abs(aa - area) > 0.01 * area:
+            continue
+        d = ((cc[0] - c[0]) ** 2 + (cc[1] - c[1]) ** 2 + (cc[2] - c[2]) ** 2) ** 0.5
+        if best is None or d < best[0]:
+            best = (d, fid)
+    if best is None or best[0] > 0.05 * area ** 0.5 + 0.5:
+        raise Exception("Kiyas yuzu bulunamadi: merkez %s, alan %g mm2" % (c, area))
+    return best[1]
+
+
+def _vals(fld, q):
+    try:
+        fld.Output.SetDiscreteValue(0, q)
+    except Exception:
+        fld.Output.DiscreteValues = [q]
+
+
+for _c in list(_A.Children):
+    if type(_c).__name__ in ("FixedSupport", "FrictionlessSupport", "Displacement", "Force", "Pressure"):
+        _c.Delete()
+_n = {}
+for _tip, _c, _area, _val, _yon in _KD[_ad]:
+    _sel = ExtAPI.SelectionManager.CreateSelectionInfo(SelectionTypeEnum.GeometryEntities)
+    _sel.Ids = [_pick(_c, _area)]
+    if _tip == "Fixed":
+        _o = _A.AddFixedSupport()
+    elif _tip == "Frictionless":
+        _o = _A.AddFrictionlessSupport()
+    elif _tip == "Pressure":
+        _o = _A.AddPressure()
+    else:
+        _o = _A.AddForce()
+    _o.Location = _sel
+    _n[_tip] = _n.get(_tip, 0) + 1
+    _o.Name = "Kiyas %s %d" % (_tip, _n[_tip])
+    if _tip == "Pressure":
+        _vals(_o.Magnitude, Quantity("%g [MPa]" % _val))
+    elif _tip == "Force":
+        _o.DefineBy = LoadDefineBy.Components
+        for _ax in "xyz":
+            _vals(getattr(_o, _ax.upper() + "Component"), Quantity("%g [N]" % (_val if _ax == _yon else 0.0)))
+_app.ActiveUnitSystem = _old_u
+ExtAPI.DataModel.Tree.Activate([_A])
+FEACHECK_SESSIZ = True
+FEACHECK_YUK_TIPI = "yok"
+execfile(r"__BUTTON__")
+'''
+
+
+def build_kiyas(home, button) -> "Path":
+    """Mechanical kıyas kurulum scriptini yazar (ASCII)."""
+    from pathlib import Path
+
+    from cadfea.script_builder import pylit
+    p = Path(home) / "feacheck_kiyas.py"
+    data = {k: [list(x) for x in v] for k, v in SINIR_SARTLARI.items()}
+    src = KURULUM.replace("__DATA__", pylit(data)).replace("__SELF__", str(p)).replace("__BUTTON__", str(button))
+    p.write_text(src, encoding="ascii")
+    return p
+
+
+# ------------------------------------------------------------------ hazırlık ve özet
+def elhesap_ekle(home) -> list[str]:
+    """Eksik kıyas girişlerini kullanıcının elhesap.yaml'ına ekler (var olanlara dokunmaz)."""
+    from pathlib import Path
+
+    import yaml
+
+    from .app import load_handcalc
+    f = Path(home) / "elhesap.yaml"
+    load_handcalc("__yok__", home)  # dosya yoksa yardım metniyle oluşturur
+    mevcut = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+    yeni = {k: v for k, v in elhesap_girisleri().items() if k not in mevcut}
+    if yeni:
+        with open(f, "a", encoding="utf-8", newline="\n") as fh:
+            fh.write("\n# --- kıyas seti (feacheck kiyas hazirla) ---\n")
+            fh.write(yaml.safe_dump(yeni, allow_unicode=True, sort_keys=False, width=200))
+    return list(yeni)
+
+
+def ozet_satirlari(results: list[dict]) -> list[dict]:
+    """Her kıyas için en son sonucu referansla karşılaştırır."""
+    son = {}
+    for r in results:
+        for ad in KIYASLAR:
+            if ad.lower() in str(r.get("model", "")).lower() and r.get("timestamp", "") >= son.get(ad, {}).get(
+                    "timestamp", ""):
+                son[ad] = r
+    rows = []
+    for ad in KIYASLAR:
+        ref = referans(ad)
+        r = son.get(ad)
+        row = {"ad": ad, "aciklama": KIYASLAR[ad]["aciklama"], "ref": ref, "kosuldu": r is not None}
+        if r:
+            ds = r.get("design_stress") or {}
+            fine = ds.get("fine_mesh_mpa")
+            gci = ds.get("gci_pct")
+            row.update({"fea": fine, "tasarim": ds.get("value_mpa"), "gci": gci, "karar": ds.get("verdict"),
+                        "tekillik": bool((r.get("singularity") or {}).get("detected"))})
+            if fine is not None and ref["gerilme"] is not None:
+                row["hata_pct"] = 100 * (fine - ref["gerilme"]) / ref["gerilme"]
+                row["tolerans_ici"] = abs(row["hata_pct"]) <= ref["tol"]
+                row["ihtiyatli"] = (ds.get("value_mpa") or fine) >= ref["gerilme"]
+                if gci is not None:  # referans sayısal belirsizlik bandında mı?
+                    row["bant_ici"] = abs(fine - ref["gerilme"]) <= fine * gci / 100
+            elif fine is not None:
+                row["tolerans_ici"] = ref["alt"] <= fine <= ref["ust"]
+            dq = ((r.get("quantities") or {}).get("max_deformation") or {})
+            if ref.get("deformasyon") and dq.get("design_value"):
+                row["def_fea"] = dq["design_value"]
+                row["def_hata_pct"] = 100 * (dq["design_value"] - ref["deformasyon"]) / ref["deformasyon"]
+        rows.append(row)
+    return rows
+
+
+def ozet_md(rows: list[dict]) -> str:
+    n = lambda v, d=1: "–" if v is None else f"{v:.{d}f}".replace(".", ",")  # noqa: E731
+    out = ["| Vaka | Referans [MPa] | FEA ince mesh [MPa] | Fark | GCI | Tolerans | Deformasyon farkı |",
+           "|---|---|---|---|---|---|---|"]
+    for r in rows:
+        ref = r["ref"]
+        rv = n(ref["gerilme"]) if ref["gerilme"] is not None else f"{n(ref['alt'])}–{n(ref['ust'])}"
+        if not r["kosuldu"]:
+            out.append(f"| {r['ad']} | {rv} | koşulmadı | | | | |")
+            continue
+        fark = f"%{n(r.get('hata_pct'))}" if "hata_pct" in r else "aralık"
+        tol = "✓" if r.get("tolerans_ici") else "✗"
+        dfk = f"%{n(r['def_hata_pct'], 2)}" if "def_hata_pct" in r else "–"
+        out.append(f"| {r['ad']} | {rv} | {n(r['fea'])} | {fark} | %{n(r['gci'], 2)} | {tol} | {dfk} |")
+    return "\n".join(out)
+
+
+def hazirla(home) -> list[str]:
+    """STEP dosyaları (cadquery varsa), elhesap girişleri ve Mechanical kurulum scripti."""
+    import importlib.util
+    from pathlib import Path
+    home = Path(home)
+    msg = []
+    gen = Path(__file__).resolve().parents[1] / "examples" / "make_kiyas.py"
+    try:
+        spec = importlib.util.spec_from_file_location("make_kiyas", gen)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        mod.main(["--out", str(home / "parts")])
+        msg.append(f"STEP dosyaları: {home / 'parts'}")
+    except (ImportError, FileNotFoundError, OSError) as e:
+        msg.append(f"STEP üretilemedi ({e}); cadquery kurulu ortamda examples/make_kiyas.py çalıştır.")
+    eklenen = elhesap_ekle(home)
+    msg.append("elhesap.yaml: " + (", ".join(eklenen) + " eklendi" if eklenen else "girişler zaten var"))
+    p = build_kiyas(home, home / "feacheck_button.py")
+    msg.append(f'Mechanical: her kıyas parçasında  execfile(r"{p}")')
+    return msg

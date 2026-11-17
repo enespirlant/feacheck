@@ -27,7 +27,7 @@ basınca araç seçili analizi farklı mesh boyutlarıyla çözer ve şunları r
   geçerlilik aralığı dışında hata verir. `elhesap.yaml`'a model adına göre değer ya da alt/üst sınır yazılırsa
   rapor FEA sonucunu otomatik karşılaştırır.
 
-Ayrıntılı kullanım: [docs/KULLANIM.md](docs/KULLANIM.md) · Nasıl çalışır: [docs/NASIL_CALISIR.md](docs/NASIL_CALISIR.md) · Hata kataloğu ve öz test: [docs/HATA_KATALOGU.md](docs/HATA_KATALOGU.md) · Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
+Ayrıntılı kullanım: [docs/KULLANIM.md](docs/KULLANIM.md) · Nasıl çalışır: [docs/NASIL_CALISIR.md](docs/NASIL_CALISIR.md) · Hata kataloğu ve öz test: [docs/HATA_KATALOGU.md](docs/HATA_KATALOGU.md) · Doğrulama çalışması (kıyas seti, kaynaklar): [docs/DOGRULAMA.md](docs/DOGRULAMA.md) · Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
 
 ## Örnek raporlar
 

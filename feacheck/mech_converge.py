@@ -67,6 +67,8 @@ def warn(m):
     R["warnings"].append(m)
 
 
+# Simetri duzlemi gibi kullanilan mesnet: tekillik kaynagi degil, disl. bolgesine ve tekillik yuzlerine girmez.
+SYMMETRY_TYPES = ("FrictionlessSupport",)
 SUPPORT_TYPES = ("FixedSupport", "Displacement", "CylindricalSupport", "FrictionlessSupport",
                  "CompressionOnlySupport", "RemoteDisplacement", "ElasticSupport")
 LOAD_TYPES = ("Force", "Pressure", "Moment", "BoltPretension", "RemoteForce", "Bearing")
@@ -647,6 +649,7 @@ def run():
     except Exception as _e:
         R["bc_locations"] = {}
         R["warnings"].append("BC yuz konumlari okunamadi: " + str(_e))
+    R["symmetry_bcs"] = [e["name"] for e in R["tree"] if e["type"] in SYMMETRY_TYPES and not e["suppressed"]]
     for e in R["tree"]:
         if e["name"] in R["bc_locations"]:
             e["faces"] = R["bc_locations"][e["name"]]
@@ -704,6 +707,8 @@ def run():
         h0x = float(CFG["sizes_mm"][0])
         areas = []
         for nm in R.get("bc_locations", {}):
+            if nm in R.get("symmetry_bcs", []):
+                continue
             a = 0.0
             for f in R["bc_locations"][nm]:
                 if f.get("area_mm2"):
@@ -747,11 +752,13 @@ def run():
     R["bc_types"] = dict([(k, len(vv)) for k, vv in bcs.items()])
     singular_faces = []
     for k, vv in bcs.items():
-        singular_faces += vv
+        if k not in SYMMETRY_TYPES:
+            singular_faces += vv
 
     # ---- denge icin: tepkiler ve uygulanan kuvvet
     reactions = []
     R["reaction_supports"] = []
+    R["reaction_support_types"] = []
     for c in analysis.Children:
         if type(c).__name__ in SUPPORT_TYPES and not c.Suppressed:
             fr = sol.AddForceReaction()
@@ -765,6 +772,7 @@ def run():
                 continue
             reactions.append(fr)
             R["reaction_supports"].append(c.Name)
+            R["reaction_support_types"].append(type(c).__name__)
     applied = [0.0, 0.0, 0.0]
     vec_mag = 0.0
     n_vec = 0
@@ -938,7 +946,8 @@ def run():
                     tot[0] += rx
                     tot[1] += ry
                     tot[2] += rz
-                    per.append({"name": R["reaction_supports"][k], "r_n": [rx, ry, rz]})
+                    per.append({"name": R["reaction_supports"][k], "r_n": [rx, ry, rz],
+                                "type": R["reaction_support_types"][k]})
                 lv["reaction_n"] = tot
                 lv["reactions_by_support"] = per
             except Exception as e:

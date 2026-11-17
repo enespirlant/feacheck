@@ -1,5 +1,18 @@
 # feacheck — Ajan günlüğü
 
+## 2026-11-18 (doğrulama çalışması, ajan çalıştırması)
+**Yapılanlar**
+- Kıyas seti K1–K5: geometri (`examples/make_kiyas.py`), referanslar ve sınır şartları (`feacheck/kiyas.py`),
+  Mechanical kurulum scripti, `feacheck kiyas hazirla/ozet`. NAFEMS LE1 hedefi (92,7 MPa) Abaqus ve Altair
+  doğrulama kılavuzlarından teyit edildi. Testler: referanslar elle, BC yüzleri cadquery geometrisiyle birebir.
+- Kıyas tasarımında hata bulundu ve düzeltildi: Frictionless simetri düzlemleri dışlama bölgesine ve yüksüz mesnet
+  kontrolüne giriyordu.
+- `docs/DOGRULAMA.md`: tez düzeninde yöntem, kıyas matrisi, mevcut sonuçlar (L-braket, keskin köşe q = 0,497 vs
+  Williams 0,455), sınırlılıklar, kaynaklar.
+
+**Kullanıcı yapacak:** beş kıyas parçasını Ansys'te koş (`feacheck_kiyas.py`), sonra `feacheck kiyas ozet`.
+**Ansys'te denenmedi:** kurulum scripti (AddFrictionlessSupport, AddPressure, bileşenli Force, yüz eşleme).
+
 ## 2026-11-17 (buton + araç yükü penceresi Ansys'te)
 **Yapılanlar**
 - R5 modelinde buton koşusu: pencereye 1 (düşey) girildi, `yuk_tipleri.txt` model adına `duzey` yazdı.

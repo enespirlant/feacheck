@@ -245,13 +245,16 @@ def _radius_series(raw, tol):
     return out
 
 
-def exclusion_distance(bc_locations: dict, lc_mm: float, h0_mm: float) -> tuple[float, str]:
+def exclusion_distance(bc_locations: dict, lc_mm: float, h0_mm: float,
+                       skip: list | None = None) -> tuple[float, str]:
     """Saint-Venant dışlama mesafesi. Karakteristik boy parçanın değil yükün uygulandığı bölgenin boyudur:
     her mesnet/yük nesnesi için √(seçili yüz alanı); en büyüğü alınır. Alt sınır 2·h0 (en kaba mesh'te
     tekil alan en az iki eleman boyu), üst sınır Lc/2 (eski kural; ince parçada kritik bölgeyi yutmasın).
     mech_converge.py şablonundaki aynı kural bununla birebir tutulmalı (test_feacheck'te karşılaştırılır)."""
     areas = []
-    for faces in (bc_locations or {}).values():
+    for nm, faces in (bc_locations or {}).items():
+        if nm in (skip or ()):  # simetri düzlemi (Frictionless): Saint-Venant bölgesi yok
+            continue
         a = sum(float(f.get("area_mm2") or 0.0) for f in faces)
         if a > 0:
             areas.append(a)
@@ -544,7 +547,9 @@ def evaluate(raw: dict, cfg: dict) -> dict:
         if len(per) >= 2 and sum(mags) > 1e-9:
             share = [m / sum(mags) for m in mags]
             out["support_reactions"]["shares"] = [round(x, 4) for x in share]
-            idle = [s_["name"] for s_, x in zip(per, share) if x < 0.05]
+            # Simetri düzlemindeki Frictionless mesnet yalnız rijit cisim hareketini tutar; yüksüz olması normaldir.
+            idle = [s_["name"] for s_, x in zip(per, share)
+                    if x < 0.05 and s_.get("type") != "FrictionlessSupport"]
             if idle:
                 big = max(zip(share, per), key=lambda t: t[0])
                 pct = f"{100 * big[0]:.1f}".replace(".", ",")

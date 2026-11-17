@@ -274,9 +274,16 @@ def test_dislama_sablonla_ayni_kural():
     for bcl, lc, h0 in [({"a": [{"area_mm2": 300.0}], "b": [{"area_mm2": 300.0}]}, 34.76, 4.345),
                         ({"a": [{"area_mm2": 1.0}]}, 40.0, 3.0), ({"a": [{"area_mm2": 1e5}]}, 40.0, 3.0),
                         ({"a": [{"area_mm2": 120.0}, {"area_mm2": 80.0}]}, 39.1, 2.8)]:
-        env = {"CFG": {"exclusion_mm": None, "sizes_mm": [h0]}, "R": {"bc_locations": bcl}, "lc": lc}
-        exec(block, env)
-        assert env["CFG"]["exclusion_mm"] == exclusion_distance(bcl, lc, h0)[0]
+        for sym in ([], ["a"]):
+            env = {"CFG": {"exclusion_mm": None, "sizes_mm": [h0]}, "R": {"bc_locations": bcl, "symmetry_bcs": sym},
+                   "lc": lc}
+            exec(block, env)
+            assert env["CFG"]["exclusion_mm"] == exclusion_distance(bcl, lc, h0, skip=sym)[0]
+
+
+def test_simetri_duzlemi_dislama_disinda():
+    bcl = {"Sim": [{"area_mm2": 1e4}], "F": [{"area_mm2": 100.0}]}
+    assert exclusion_distance(bcl, 100.0, 2.0, skip=["Sim"]) == (10.0, "√A (en büyük mesnet/yük yüzü)")
 
 
 def test_converge_yolu_buton_ile_ayni_ayarlari_kullanir(monkeypatch, tmp_path):

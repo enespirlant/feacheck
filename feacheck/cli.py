@@ -36,6 +36,8 @@ def main(argv=None):
     sub.add_parser("init", help="bu klasörü feacheck projesi yap")
     sub.add_parser("build-button", help="(buton kullanır) güncel buton scriptini üret")
     sub.add_parser("build-selftest", help="(öz test butonu kullanır) güncel öz test scriptini üret")
+    ky = sub.add_parser("kiyas", help="kıyas seti: hazırla (STEP + elhesap + Mechanical scripti) ya da özet")
+    ky.add_argument("islem", choices=["hazirla", "ozet"])
     kt = sub.add_parser("katalog", help="(öz test butonu kullanır) öz test sonuçlarını değerlendir")
     kt.add_argument("folder", help="katalog_<tarih> klasörü")
     kt.add_argument("--no-open", action="store_true", help="tarayıcıda açma")
@@ -98,6 +100,22 @@ Raporlar ve geçmiş: {r['home']}   (feacheck log ile listele)
     if a.cmd == "build-selftest":
         from .app import build_selftest
         build_selftest()
+        return 0
+    if a.cmd == "kiyas":
+        from . import kiyas as K
+        home = Store.default().root
+        if a.islem == "ozet":
+            res = []
+            for f in sorted((home / ".feacheck" / "runs").glob("*/result.json")):
+                try:
+                    res.append(json.loads(f.read_text(encoding="utf-8")))
+                except (OSError, ValueError):
+                    pass
+            md = K.ozet_md(K.ozet_satirlari(res))
+            (home / "kiyas_ozet.md").write_text(md + "\n", encoding="utf-8")
+            print(md)
+            return 0
+        print("\n".join(K.hazirla(home)))
         return 0
     if a.cmd == "katalog":
         from .selftest import run_catalog
