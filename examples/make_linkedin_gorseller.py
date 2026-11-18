@@ -97,8 +97,159 @@ def el_hesabi():
     plt.close(fig)
 
 
+def _kutu(ax, x, y, w, h, baslik, alt, renk=BLUE, dolu=False):
+    from matplotlib.patches import FancyBboxPatch
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.012",
+                                fc=renk if dolu else BG, ec=renk, lw=2))
+    c = BG if dolu else INK
+    ax.text(x + 0.025, y + h - 0.022, baslik, fontsize=16, fontweight="bold", color=c, va="top")
+    ax.text(x + 0.025, y + h - 0.062, alt, fontsize=12.5, color=BG if dolu else INK2, va="top", linespacing=1.35)
+
+
+def _ok(ax, x1, y1, x2, y2):
+    ax.annotate("", (x2, y2), (x1, y1), arrowprops=dict(arrowstyle="-|>", color=INK2, lw=1.6, mutation_scale=16))
+
+
+def surec():
+    fig = plt.figure(figsize=(12, 12), dpi=100)
+    _baslik(fig, "Butona bir kez bas, gerisini araç yapar",
+            "feacheck, Ansys Mechanical içinde modeli birkaç kez çözer ve sonucun\n"
+            "neden güvenilir olduğunu (ya da olmadığını) açıklayan bir rapor yazar.")
+    ax = fig.add_axes([0.05, 0.07, 0.9, 0.71])
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+    W, H, X = 0.72, 0.125, 0.14
+    adim = [
+        ("1  Modeli oku", "malzeme, mesnetler, yükler, mesh ayarları; kurulum hatası varsa dur"),
+        ("2  En az 3 mesh seviyesinde çöz", "her seviyede eleman boyu ≈ 1,5 kat küçülür"),
+        ("3  Sahte tepe mi, gerçek gerilme mi?", "tepe mesh inceldikçe artıyor mu? (σ ∝ h^−q)\n"
+                                                 "keskin köşe → dışla · radyus → yalnız o yüzü sıklaştır"),
+        ("4  Sayısal belirsizlik (GCI)", "Richardson ekstrapolasyonu: mesh sonsuz ince olsaydı değer ne olurdu,\n"
+                                          "en ince mesh'teki hata payı yüzde kaç?"),
+        ("5  Bağımsız kontroller", "kuvvet dengesi · mesnet tepkileri · mesh kalitesi · el hesabı · araç yükü"),
+    ]
+    ys = [0.875 - i * 0.17 for i in range(len(adim))]
+    for (b, a), y in zip(adim, ys):
+        _kutu(ax, X, y, W, H, b, a)
+    for y1, y2 in zip(ys[:-1], ys[1:]):
+        _ok(ax, 0.5, y1, 0.5, y2 + H)
+    _kutu(ax, X, 0.0, W, 0.1, "Rapor: tasarım gerilmesi + gerekçesi",
+          "ihtiyatlı değer, emniyet katsayısı, her kontrolün sonucu", dolu=True)
+    _ok(ax, 0.5, ys[-1], 0.5, 0.1)
+    _imza(fig)
+    fig.savefig(OUT / "4_surec.png", facecolor=BG)
+    plt.close(fig)
+
+
+def tekillik_nedir():
+    import numpy as np
+    fig = plt.figure(figsize=(12, 12), dpi=100)
+    _baslik(fig, "Tekillik nedir, neden tehlikeli?",
+            "Keskin iç köşede elastisite teorisi sonsuz gerilme verir. Ansys sonlu bir sayı\n"
+            "gösterir ama o sayı parçaya değil mesh'e bağlıdır: mesh inceldikçe büyür.")
+    for i, (ad, r) in enumerate([("keskin iç köşe", 0.0), ("R5 radyus", 5.0)]):
+        ax = fig.add_axes([0.08 + i * 0.47, 0.50, 0.38, 0.28])
+        ax.set_aspect("equal")
+        ax.axis("off")
+        t = 10
+        th = np.linspace(0, np.pi / 2, 30)
+        kose = [(t, t)] if r == 0 else [(t + r - r * np.sin(a), t + r - r * np.cos(a)) for a in th]
+        pts = [(0, 0), (80, 0), (80, t)] + kose + [(t, 50), (0, 50)]
+        ax.fill(*zip(*pts), fc="#eef3fb", ec=INK2, lw=1.5)
+        renk = ORANGE if r == 0 else BLUE
+        ax.scatter([t + (r * (1 - np.cos(np.pi / 4)) if r else 0)], [t + (r * (1 - np.sin(np.pi / 4)) if r else 0)],
+                   s=260, color=renk, zorder=3, edgecolor=BG, linewidth=2)
+        ax.text(40, -9, ad, ha="center", fontsize=16, fontweight="bold", color=INK)
+        ax.set_xlim(-5, 85)
+        ax.set_ylim(-14, 52)
+    ax = fig.add_axes([0.11, 0.12, 0.82, 0.30])
+    rr = np.geomspace(0.004, 10, 600)
+    ax.plot(rr, np.minimum(1 + 0.45 * rr ** -0.455, 6), color=ORANGE, lw=2.5)
+    ax.plot(rr, 1 + 0.9 * np.exp(-rr / 1.5), color=BLUE, lw=2.5)
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 6.2)
+    ax.set_yticks([])
+    ax.set_xticks([])
+    ax.set_xlabel("köşeden uzaklık r →", fontsize=14)
+    ax.set_ylabel("gerilme", fontsize=14)
+    ax.text(0.45, 5.2, "keskin köşe: σ ∝ r^−0,455 → r → 0 iken sonsuz", color=INK, fontsize=14)
+    ax.text(1.6, 1.9, "radyus: sonlu tepe (gerçek gerilme yığılması)", color=INK, fontsize=14)
+    ax.text(10, 6.4, "şematik · Williams (1952)", fontsize=11, color=INK2, ha="right")
+    _imza(fig)
+    fig.savefig(OUT / "5_tekillik_nedir.png", facecolor=BG)
+    plt.close(fig)
+
+
+def gci():
+    h, f = [1.25, 0.833, 0.556, 0.37], [181.9, 179.8, 182.0, 183.6]
+    f_ext, tasarim = 188.5, 198.3
+    fig = plt.figure(figsize=(12, 12), dpi=100)
+    _baslik(fig, "Tek bir sayı değil: değer + hata payı",
+            "R5 radyusu dört yerel mesh seviyesinde çözüldü. Richardson ekstrapolasyonu\n"
+            "mesh sonsuz ince olsaydı 188,5 MPa diyor; GCI hata payı %8.")
+    ax = fig.add_axes([0.11, 0.14, 0.82, 0.62])
+    ax.axhspan(168, 201, color="#e4efe6", zorder=0)
+    ax.text(0.385, 169.5, "el hesabı aralığı 168–201 MPa (Peterson Kt · Winkler)", fontsize=13, color=INK2,
+            ha="right", va="bottom")
+    ax.plot(h, f, color=BLUE, lw=2.5, marker="o", ms=10, mec=BG, mew=2, zorder=3)
+    ax.errorbar([0.37], [f[-1]], yerr=[[0], [tasarim - f[-1]]], color=BLUE, lw=0, elinewidth=2.5, capsize=10,
+                capthick=2.5, zorder=2)
+    ax.scatter([0.3], [f_ext], s=180, marker="D", color=BG, edgecolor=INK, linewidth=2, zorder=4)
+    ax.plot([0.37, 0.3], [f[-1], f_ext], color=INK2, lw=1.4, ls="--")
+    ax.set_xscale("log")
+    ax.invert_xaxis()
+    ax.set_xticks([1.25, 0.833, 0.556, 0.37, 0.3])
+    ax.set_xticklabels(["1,25", "0,83", "0,56", "0,37", "h → 0"])
+    ax.minorticks_off()
+    ax.set_ylim(160, 205)
+    ax.set_xlabel("radyus yüzündeki eleman boyu h [mm]")
+    ax.set_ylabel("radyus tepe gerilmesi [MPa]")
+    ax.grid(axis="y", color=GRID, lw=1)
+    ax.text(0.40, tasarim, "ihtiyatlı tasarım değeri 198,3 MPa\n= en ince mesh × (1 + GCI)", fontsize=14,
+            color=INK, va="center", ha="right")
+    ax.text(0.37, f[-1] - 1.5, "en ince mesh\n183,6 MPa", fontsize=13, color=INK2, va="top", ha="center")
+    ax.text(0.3, f_ext + 1.2, "h → 0\n188,5", fontsize=13, color=INK, va="bottom", ha="center")
+    _imza(fig)
+    fig.savefig(OUT / "6_gci.png", facecolor=BG)
+    plt.close(fig)
+
+
+def oz_test():
+    vakalar = [("Mesnet silindi", "Hata: mesnet yok, model serbest; çözüm yapılmadı"),
+               ("İkinci bir Fixed eklendi", "Yüksüz mesnet uyarısı: yükün %99,9'u yeni Fixed'de"),
+               ("Deliğe/eğri yüze Fixed", "Fixed silindirik yüzde: yapay gerilme yığılması uyarısı"),
+               ("Eleman derecesi Linear", "Eleman derecesi LINEAR: eğilmede aşırı rijit uyarısı"),
+               ("Yük 5 katına çıkarıldı", "Gerilme tam 5 katı (183 → 915 MPa): doğrusallık tutuyor")]
+    fig = plt.figure(figsize=(12, 12), dpi=100)
+    _baslik(fig, "Kendi kendini sınayan araç",
+            "Öz test, doğru kurulmuş modeli bilerek bozup her seferinde yeniden çözer.\n"
+            "Ansys'te gerçek koşu (L-braket R5): 6 vakanın 6'sı doğru sonuç verdi.")
+    ax = fig.add_axes([0.07, 0.10, 0.86, 0.70])
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+    ax.text(0.0, 0.97, "BİLEREK YAPILAN HATA", fontsize=13, color=INK2, fontweight="bold")
+    ax.text(0.42, 0.97, "FEACHECK'İN TEPKİSİ", fontsize=13, color=INK2, fontweight="bold")
+    for i, (hata, tepki) in enumerate(vakalar):
+        y = 0.86 - i * 0.165
+        ax.plot([0, 1], [y + 0.075, y + 0.075], color=GRID, lw=1)
+        ax.text(0.0, y, hata, fontsize=17, color=INK, va="center", fontweight="bold")
+        ax.scatter([0.405], [y], s=420, color="#0ca30c", zorder=3)
+        ax.text(0.405, y, "✓", fontsize=15, color="white", ha="center", va="center", fontweight="bold")
+        ax.text(0.44, y, tepki, fontsize=14.5, color=INK, va="center", wrap=True)
+    ax.text(0.0, 0.0, "Bozulmamış referans koşu: 183,6 MPa, uyarı yok.", fontsize=14, color=INK2)
+    _imza(fig)
+    fig.savefig(OUT / "7_oz_test.png", facecolor=BG)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     tekillik()
     el_hesabi()
+    surec()
+    tekillik_nedir()
+    gci()
+    oz_test()
     print(OUT)
