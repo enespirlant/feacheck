@@ -230,6 +230,66 @@ def _handcalc_section(hc: dict | None) -> str:
             "ve kaynakları feacheck/handcalc.py içinde.</p>")
 
 
+def _budget_section(b: dict | None) -> str:
+    if not b:
+        return ""
+    def rows(block, unit):
+        r = "".join(f"<tr><td>{html.escape(n)}</td><td>±%{tr(float(v), 3)}</td></tr>" for n, v in block["rows"])
+        return r + f"<tr><th>Toplam (RSS)</th><th>±%{tr(block['total_pct'], 3)}</th></tr>"
+    st = b["stress"]
+    out = ("<h2 id='butce'>Belirsizlik bütçesi</h2>"
+           "<p class='sub'>Mesh belirsizliğine (GCI) giriş toleransları eklendi. Kaynaklar bağımsız varsayılır, "
+           "kareleri toplamının kökü alınır (ASME V&V 20 yaklaşımı). Doğrusal statik, kuvvet yüklü modelde gerilme "
+           "yükle orantılıdır ve E'den bağımsızdır; E toleransı yalnız deformasyona girer. Deplasman yüklü "
+           "modelde bu varsayım geçmez.</p>"
+           f"<p>Tasarım gerilmesi <b>{tr(st['fine_mpa'])} MPa ± %{tr(st['total_pct'], 3)}</b> → "
+           f"{tr(st['low_mpa'])}–{tr(st['high_mpa'])} MPa. Baskın kaynak: {html.escape(b['dominant'])}.</p>"
+           f"<div class='scroll'><table><tr><th>Gerilme kaynağı</th><th>Pay</th></tr>{rows(st, 'MPa')}</table></div>")
+    sf = b.get("safety_factor")
+    if sf:
+        out += (f"<p>Emniyet katsayısı (ince mesh) {tr(sf['nominal'], 3)}, belirsizlikle alt sınır "
+                f"<b>{tr(sf['low'], 3)}</b>.</p><div class='scroll'><table><tr><th>Emniyet katsayısı kaynağı</th>"
+                f"<th>Pay</th></tr>{rows(sf, '')}</table></div>")
+    d = b.get("deformation")
+    if d:
+        out += (f"<p>Maksimum deformasyon {tr(d['fine_mm'])} mm ± %{tr(d['total_pct'], 3)}.</p>"
+                f"<div class='scroll'><table><tr><th>Deformasyon kaynağı</th><th>Pay</th></tr>{rows(d, 'mm')}"
+                "</table></div>")
+    return out
+
+
+def _life(n: dict) -> str:
+    return "sonsuz (≥ 10⁶)" if n["N"] is None else f"{n['N']:.3g}".replace(".", ",") + " çevrim"
+
+
+def _fatigue_section(fa: dict | None) -> str:
+    if not fa:
+        return ""
+    e, n = fa["endurance"], fa["nominal"]
+    fac = ", ".join(f"{k} {tr(v, 3)}" for k, v in e["factors"].items())
+    out = ("<h2 id='yorulma'>Yorulma ön değerlendirmesi</h2>"
+           "<p class='sub'>Gerilme-ömür yöntemi (Shigley, Bölüm 6): Marin katsayılarıyla Se, Goodman ortalama gerilme "
+           "düzeltmesi, Basquin ömür denklemi (10³–10⁶ çevrim). FEA gerilmesi Kt'yi içerdiği için çentik hassasiyeti "
+           "1 alındı (ihtiyatlı). Eşdeğer gerilme işaretsiz olduğundan R ile genlik ayrımı yaklaşıktır. Ön "
+           "değerlendirmedir; tasarım onayı için malzemenin ölçülmüş S-N verisi gerekir.</p>"
+           f"<p>Sut {tr(fa['sut'])} MPa, R {tr(fa['R'])}, Se {tr(e['se'], 4)} MPa"
+           + (f" (Se′ {tr(e['se_prime'], 4)} MPa; {fac})" if e.get("se_prime") else " (elle girildi)")
+           + f". σa {tr(n['sa'], 4)} MPa, σm {tr(n['sm'], 4)} MPa, Goodman emniyeti <b>{tr(n['n_goodman'], 3)}</b>, "
+           f"ömür <b>{_life(n)}</b>.</p>")
+    if e.get("notes"):
+        out += f"<p class='sub'>{html.escape('; '.join(e['notes']))}.</p>"
+    bd = fa.get("band")
+    if bd and bd['low']['N'] is None and bd['high']['N'] is None:
+        out += (f"<p>GCI bandının (±%{tr(bd['gci_pct'], 3)}) iki ucunda da ömür sonsuz: mesh belirsizliği "
+                "yorulma sonucunu değiştirmiyor.</p>")
+    elif bd:
+        out += (f"<p>Mesh belirsizliğinin ömre yansıması: gerilme ±%{tr(bd['gci_pct'], 3)} (GCI) değişince ömür "
+                f"{_life(bd['high'])} ile {_life(bd['low'])} arasında kalıyor. S-N eğrisi log-log eğimli olduğundan "
+                "gerilmedeki küçük fark ömürde büyür; yorulmada mesh doğrulaması bu yüzden statik kontrolden daha "
+                "önemlidir.</p>")
+    return out
+
+
 def write(result: dict, out_html: Path) -> Path:
     q = result.get("quantities", {})
     all_levels = result.get("levels", [])
@@ -284,6 +344,8 @@ def write(result: dict, out_html: Path) -> Path:
                        f"{html.escape(result.get('yield_source', '') or '–')}).",
                        "Akma / tasarım gerilmesi. 1,5 altı sarı, 1 altı kırmızı."))
     hc = result.get("hand_calc")
+    nav_extra = (('<a href="#butce">Bütçe</a>' if result.get("uncertainty_budget") else "")
+                 + ('<a href="#yorulma">Yorulma</a>' if result.get("fatigue") else ""))
     if hc:
         checks.append(("ok" if hc["ok"] else "bad", "El hesabı", html.escape(hc["text"]) + ".",
                        "FEA, bağımsız bir kapalı form çözümle tutarlı mı? (elhesap.yaml)"))
@@ -558,7 +620,7 @@ footer{{margin-top:40px;color:var(--mute);font-size:13px}}
 <header><p class="model">{name}, {html.escape(str(result.get("analysis")))}, {html.escape(str(result.get('timestamp', '')))}</p>
 <h1>{html.escape(headline)}</h1><p class="lead">{html.escape(sentence)}</p></header>
 <nav aria-label="Bölümler"><a href="#kontroller">Kontroller</a>{'<a href="#elhesap">El hesabı</a>' if hc else ''}<a href="#yakinsama">Sahte mi, gerçek mi?</a>
-<a href="#konum">Konum</a><a href="#gci">Belirsizlik</a>{'<a href="#radyus">Radyus</a>' if rs_html else ''}
+<a href="#konum">Konum</a><a href="#gci">Belirsizlik</a>{nav_extra}{'<a href="#radyus">Radyus</a>' if rs_html else ''}
 <a href="#denge">Denge</a><a href="#mesh">Mesh</a><a href="#karar">Karar izi</a></nav>
 {number}
 {_scale(result)}
@@ -567,6 +629,8 @@ footer{{margin-top:40px;color:var(--mute);font-size:13px}}
 {('<h2>Hatalar</h2><ul>' + errs + '</ul>') if errs else ''}
 <h2>Bulgular ve yapılacaklar</h2><ul class="todo">{todo or '<li>Yapılacak bir şey yok.</li>'}</ul>
 {_handcalc_section(hc)}
+{_budget_section(result.get('uncertainty_budget'))}
+{_fatigue_section(result.get('fatigue'))}
 <h2 id="yakinsama">Sahte tepe mi, gerçek gerilme mi?</h2>
 <p class="sub">{conv_text}</p>
 {conv}

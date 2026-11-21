@@ -1,5 +1,17 @@
 # feacheck — Ajan günlüğü
 
+## 2026-11-21 (yol haritasından 3 görev, ajan çalıştırması)
+**Yapılanlar**
+- Belirsizlik bütçesi (`feacheck/uncertainty.py`): GCI + yük/akma/E toleransları RSS ile (ASME V&V 20 yaklaşımı).
+  Gerilme bandı, emniyet katsayısı alt sınırı, deformasyon. E yalnız deformasyona girer (kuvvet yüklü doğrusal model).
+- Yorulma ön değerlendirmesi (`feacheck/fatigue.py`, Shigley Bölüm 6): Marin katsayıları, Goodman, Basquin; GCI
+  bandının iki ucundaki ömür. Örnek: Sut 770, Se 262 MPa, σ = 300 ± %5 → ömür 2,4·10⁵–5,2·10⁵ çevrim.
+- Varsayılan malzeme uyarısı: modelde 'Structural Steel' varsa raporda uyarı.
+- Girişler elhesap.yaml'da (yuk_toleransi, akma_toleransi, e_toleransi, yorulma: {...}); raporda iki yeni bölüm.
+  10 yeni test (Marin katsayıları ve RSS elle; S-N eğrisi 10³/10⁶ uç noktaları). 120 test geçiyor.
+
+**Doğrulanmadı:** f kesri eğri uydurması (Sut > 490 MPa) kitaptaki şekille karşılaştırılmadı.
+
 ## 2026-11-18 (doğrulama çalışması, ajan çalıştırması)
 **Yapılanlar**
 - Kıyas seti K1–K5: geometri (`examples/make_kiyas.py`), referanslar ve sınır şartları (`feacheck/kiyas.py`),

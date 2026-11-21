@@ -63,6 +63,11 @@ ELHESAP_HELP = """# feacheck el hesabı karşılaştırmaları.
 # Tek değer:   deger: 113.3            (tolerans: 10  → ±%10)
 # Aralık:      alt: 168, ust: 201      (iki bağımsız el hesabıyla sınırlanan durumlar için)
 # Hesap için feacheck/handcalc.py: kiriş, burulma, Winkler eğri kiriş, delikli levha ve mil omzu Kt.
+# İsteğe bağlı belirsizlik bütçesi (%):  yuk_toleransi: 5, akma_toleransi: 8, e_toleransi: 3
+# İsteğe bağlı yorulma ön değerlendirmesi (çelik, Shigley):
+#   yorulma: {sut: 770, yuzey: islenmis, cap: 25, yuk: egilme, R: -1, guvenilirlik: 90}
+#   yuzey: taslanmis | islenmis | soguk_cekilmis | sicak_haddelenmis | dovme;  yuk: egilme | eksenel | burulma | karma
+#   Çelik dışı malzemede se: <MPa> ile yorulma dayanımını elle ver.
 #
 # L_braket_R5:
 #   alt: 168
@@ -93,8 +98,8 @@ def load_handcalc(model: str, home: Path | None = None) -> dict | None:
 
 def attach_handcalc(res: dict, hc: dict | None) -> None:
     """Tasarım değerini (yoksa gösterge değeri) el hesabıyla karşılaştırıp sonuca ekler."""
-    if not hc:
-        return
+    if not hc or all(hc.get(k) is None for k in ("deger", "alt", "ust")):
+        return  # giriş yalnız tolerans/yorulma verisi taşıyor olabilir
     from .handcalc import compare
     ds = res.get("design_stress") or {}
     ind = res.get("indicative_stress") or {}
@@ -116,6 +121,18 @@ def attach_handcalc(res: dict, hc: dict | None) -> None:
         res.setdefault("findings", []).append(
             f"El hesabıyla uyuşmuyor: {c['text']}. Ya FEA modelinde (yük, mesnet, malzeme) ya da el hesabının "
             "varsayımlarında bir fark var; ikisini de kontrol et.")
+
+
+DEFAULT_MATERIAL = "Structural Steel"
+
+
+def check_default_material(res: dict) -> None:
+    """Ansys'in varsayılan malzemesi (E 200 GPa, akma 250 MPa) unutulmuş olabilir: en sık öğrenci hatası.
+    Bilerek seçilmiş de olabilir; bu yüzden bulgu değil uyarı."""
+    if DEFAULT_MATERIAL in (res.get("materials") or []):
+        res.setdefault("warnings", []).append(
+            f"Malzeme Ansys varsayılanı '{DEFAULT_MATERIAL}' (E 200 GPa, akma 250 MPa). Bilerek seçmediysen "
+            "Engineering Data'dan gerçek malzemeyi ata; emniyet katsayısı ve deformasyon buna bağlı.")
 
 
 def finalize(raw: dict, *, model_name: str | None = None, yield_mpa: float | None = None, tol: float | None = None,
@@ -153,8 +170,13 @@ def finalize(raw: dict, *, model_name: str | None = None, yield_mpa: float | Non
                 "timestamp": datetime.now().isoformat(timespec="seconds")})
     if raw.get("materials"):
         res["materials"] = raw["materials"]
+        check_default_material(res)
     store = store or Store.default()
-    attach_handcalc(res, load_handcalc(res["model"], store.root))
+    hc = load_handcalc(res["model"], store.root)
+    attach_handcalc(res, hc)
+    from . import fatigue, uncertainty
+    uncertainty.attach(res, hc)
+    fatigue.attach(res, hc)
     from .vehicle import attach_vehicle
     attach_vehicle(res, raw, store.root, yuk_tipi)
     rid, folder = store.save(res)

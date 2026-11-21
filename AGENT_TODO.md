@@ -65,6 +65,15 @@ teker çapı, motor torku, bağlantı şekli).
       ayarlar.yaml orada uygulanmıyor; şablonun kendi hesabına bırakılmalı
 - [x] 12. Radyus serisi gerçek veriyle gelince sentetik fixture'ların yanına gerçek golden test ekle
 
+## Yol haritası (21.11, kullanıcının 70 maddelik listesinden seçilen sıra)
+- [x] #21 belirsizlik bütçesi, #27 yorulma ön değerlendirmesi, #38 varsayılan malzeme uyarısı
+- [ ] Shigley f kesri eğri uydurmasını kitaptaki şekille teyit et (`fatigue.f_fraction`)
+- [ ] #53 radyus önerisi (keskin köşe bulununca Kt eğrisinden R önerisi; geometri tipi bilinmeli)
+- [ ] #65 raporu ASME V&V 10 / NASA-STD-7009 kontrol listesine eşle (standart metni elde olmadan yazılmamalı)
+- [ ] #10 Structural Error sonucu (Mechanical şablonu; Ansys'te denenmeli)
+- [ ] #8 CalculiX ile çapraz kontrol (K1–K5 aynı parçalar)
+- [ ] #62 kodu modüllere ayırma (mech_converge 974 satır)
+
 ## Kullanıcıya sorulacak / kullanıcının yapacağı
 - **Kıyas seti (18.11):** `%USERPROFILE%\feacheck\parts\K1..K5_*.step` için her birinde: Workbench'te Static
   Structural → Geometry'ye STEP'i ver → Mechanical'ı aç → `execfile(r"%USERPROFILE%\feacheck\feacheck_kiyas.py")`.

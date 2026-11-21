@@ -3,6 +3,11 @@
 ## Yayınlanmamış
 
 ### Eklendi
+- **Belirsizlik bütçesi:** mesh (GCI) payına yük, akma ve E toleransları eklenir (RSS); raporda gerilme bandı,
+  emniyet katsayısı alt sınırı ve baskın kaynak. Girişler elhesap.yaml'da (`yuk_toleransi`, `akma_toleransi`, `e_toleransi`).
+- **Yorulma ön değerlendirmesi (Shigley):** Marin katsayıları, Goodman, Basquin ömrü ve mesh belirsizliğinin ömre
+  yansıması. Giriş: elhesap.yaml › `yorulma: {sut, yuzey, cap, yuk, R, guvenilirlik}`; çelik dışı için `se`.
+- **Varsayılan malzeme uyarısı:** model Ansys'in 'Structural Steel' varsayılanını kullanıyorsa raporda uyarı.
 - **Kıyas seti (K1–K5) ve doğrulama belgesi:** Lamé silindiri, NAFEMS LE1, delikli levha (Heywood Kt), kademeli mil
   (Roark/Peterson Kt), ankastre konsol (tekillik + kiriş teorisi). `feacheck kiyas hazirla` STEP dosyalarını,
   elhesap girişlerini ve Mechanical kurulum scriptini (`feacheck_kiyas.py`: sınır şartlarını yüz alanı/merkezinden
