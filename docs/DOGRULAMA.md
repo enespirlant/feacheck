@@ -113,15 +113,24 @@ feacheck R1'de tasarım değeri vermeyip "gösterge" dedi; beklenen davranış b
 
 ### 4.3 Kıyas seti K1–K5
 
-Ansys koşusu bekleniyor. Koşulduktan sonra `feacheck kiyas ozet` bu tabloyu `kiyas_ozet.md` olarak üretir.
+K1 koşuldu (21.11, Ansys 2024 R1, 3 seviye: 3 465 / 8 764 / 28 151 düğüm). Diğerleri bekleniyor; `feacheck kiyas ozet` tabloyu `kiyas_ozet.md` olarak üretir.
 
 | Vaka | Referans [MPa] | FEA ince mesh [MPa] | Fark | GCI | Tolerans | Deformasyon farkı |
 |---|---|---|---|---|---|---|
-| K1_Lame | 233,3 | – | | | | |
+| K1_Lame | 233,3 | 233,16 | %−0,06 | %0,08 | ±%3 ✓ | %−0,006 (0,049207 / 0,04921 mm) |
 | K2_NAFEMS_LE1 | 92,7 | – | | | | |
 | K3_delikli_levha | 167,6 | – | | | | |
 | K4_kademeli_mil | 148,0 | – | | | | |
 | K5_konsol | 270,4–300,0 | – | | | | |
+
+**K1 notları.**
+- Denge: iki simetri düzleminin tepkisi tam 100 000 N = p·ri·L (100 · 50 · 20). Taban düzleminin (z = 0) raporladığı
+  2 083 N'luk düzlem içi tepki, iki mesnetin paylaştığı kenar düğümlerinin iki kez sayılmasından gelir; sürtünmesiz
+  mesnet teğetsel kuvvet taşımaz. Toplam tepki bu yüzden %2,08 fazla görünür; fiziksel bir hata değildir.
+- Deformasyon referansı radyal (0,049167 mm) ile serbest uçtaki eksenel kısalmanın (εz = −ν(σθ+σr)/E → 0,002 mm)
+  bileşkesidir.
+- "İlk 3000 düğümün hepsi dışlama bölgesinde" uyarısı beklenen davranış: gerçek tepe basınç yüzünün üstünde.
+  Tasarım gerilmesi yine de tekil olmayan maksimumdan doğru seçildi (tekillik tespit edilmedi).
 
 ## 5. Çalışma sırasında bulunan ve düzeltilen hatalar
 
