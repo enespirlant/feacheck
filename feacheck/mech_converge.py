@@ -67,6 +67,22 @@ def warn(m):
     R["warnings"].append(m)
 
 
+def solver_messages(n=5):
+    """Cozum basarisiz olunca Mechanical'in son hata/uyari mesajlari (rapora tasinir). API surume gore
+    degisebildigi icin her adim korumali; okunamazsa bos liste."""
+    out = []
+    try:
+        for m in list(ExtAPI.Application.Messages)[-20:]:
+            sev = str(getattr(m, "Severity", ""))
+            if "Info" in sev:
+                continue
+            txt = getattr(m, "DisplayString", None) or getattr(m, "Message", None) or str(m)
+            out.append(("%s: %s" % (sev, txt)).strip(": ")[:400])
+    except Exception:
+        return []
+    return out[-n:]
+
+
 # Simetri duzlemi gibi kullanilan mesnet: tekillik kaynagi degil, disl. bolgesine ve tekillik yuzlerine girmez.
 SYMMETRY_TYPES = ("FrictionlessSupport",)
 SUPPORT_TYPES = ("FixedSupport", "Displacement", "CylindricalSupport", "FrictionlessSupport",
@@ -542,6 +558,7 @@ def radius_level(mesh, sol, eqv, dfm, fids, rad, sz, size, RS):
     sol.Solve(True)
     lv["state"] = str(sol.ObjectState)
     if "Solved" not in lv["state"] or "Not" in lv["state"]:
+        lv["messages"] = solver_messages()
         RS["levels"].append(lv)
         warn("radyus serisi %s mm ile cozulemedi (%s)" % (size, lv["state"]))
         return False
@@ -858,8 +875,10 @@ def run():
         sol.Solve(True)
         lv["state"] = str(sol.ObjectState)
         if "Solved" not in lv["state"] or "Not" in lv["state"]:
+            lv["messages"] = solver_messages()
             R["levels"].append(lv)
-            R["errors"].append("%s mm mesh ile cozum basarisiz (%s). Mechanical mesajlarina bak." % (size, lv["state"]))
+            R["errors"].append("%s mm mesh ile cozum basarisiz (%s). Mechanical mesajlari: %s" % (
+                size, lv["state"], " | ".join(lv["messages"]) or "okunamadi, Messages penceresine bak"))
             break
         lv["max_vm"] = q_mm(eqv.Maximum)
         lv["max_def"] = q_mm(dfm.Maximum)
