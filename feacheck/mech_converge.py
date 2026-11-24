@@ -668,6 +668,110 @@ def restore_model():
     ST["added"] = []
 
 
+def read_nodes(lv, eqv, size, excl, singular_faces, local):
+    """Seviye sonucundan dugum bazli okuma: tepe, bolge disi, tepe disi, sabit nokta. Alt sureler lv["t_s"]."""
+    _t2 = now_s()
+    md = DataModel.MeshDataByName("Global")
+    S = length_scale(md)
+    try:
+        pdata = eqv.PlotData
+        nodes = list(pdata["Node"])
+        vals = [float(x) for x in pdata["Values"]]
+        vmax = max(vals)
+        k = lv["max_vm"] / vmax if vmax > 0 else 1.0   # PlotData birimini Maximum'a esitle
+        vals = [x * k for x in vals]
+        lv["t_s"]["plot"] = round(now_s() - _t2, 1)
+        _ts = now_s()
+        order = sorted(range(len(vals)), key=lambda i: -vals[i])
+        lv["t_s"]["sort"] = round(now_s() - _ts, 1)
+        _ts = now_s()
+        top = order[:CFG["top_k"]]
+        bc_pts = nodes_of_faces(md, singular_faces, 600)
+        first = None
+        outside = None
+        away = None
+        # tepe kumesi: maksimumun %90'i ustundeki dugumler (tekil kenar boyunca, simetrik ikizler dahil)
+        peak_pts = []
+        for i in top:
+            n = md.NodeById(int(nodes[i]))
+            p = (n.X * S, n.Y * S, n.Z * S)
+            d = (min_dist((n.X, n.Y, n.Z), bc_pts) if bc_pts else 1e30) * S
+            rec = {"value": float(vals[i]), "xyz_mm": [p[0], p[1], p[2]], "dist_to_bc_mm": d,
+                   "node_id": int(nodes[i])}
+            if first is None:
+                first = rec
+            if rec["value"] >= 0.9 * first["value"] and len(peak_pts) < 200:
+                peak_pts.append(p)
+            if outside is None and d > excl:
+                outside = rec
+            # tepe disi: hem tepe kumesinden hem mesnet/yuk bolgesinden uzak olmali
+            if away is None and rec["value"] < 0.9 * first["value"] and d > excl:
+                if min_dist(p, peak_pts) > excl:
+                    away = rec
+            if outside is not None and away is not None:
+                break
+        lv["t_s"]["top"] = round(now_s() - _ts, 1)
+        _ts = now_s()
+        lv["max_location"] = first
+        if first is not None:
+            try:
+                lv["max_faces"] = face_info(faces_containing_node(md, first["node_id"]))
+            except Exception as _fe:
+                warn("maksimumun yuz bilgisi okunamadi: %s" % _fe)
+        lv["t_s"]["faces"] = round(now_s() - _ts, 1)
+        lv["max_outside_zone"] = outside
+        lv["max_away_from_peak"] = away
+        # ---- sabit nokta (probe): ilk seviyede bolge disi maksimumun yeri, sonra hep orasi
+        probe = CFG.get("probe_xyz_mm") or R.get("probe_xyz_mm")
+        if probe is None and outside is not None:
+            probe = outside["xyz_mm"]
+            R["probe_xyz_mm"] = probe
+            if local:
+                R["hot_faces"] = faces_containing_node(md, outside["node_id"])
+        if probe is not None:
+            # Tum dugumleri NodeById ile taramak buyuk mesh'te asil darbogazdi (K3 24.11: 116 bin dugumde
+            # okuma 1432 s, cozum 10 s). Sabit noktadaki gerilme seviyeden seviyeye az degisir; onceki seviyenin
+            # probe degerinin yarisinin altindaki dugumler aday olamaz. Yaricap icinde dugum bulunamazsa tam tarama.
+            _tp = now_s()
+            rad2 = float(size) ** 2
+            prev = [x.get("probe") for x in R["levels"] if x.get("probe")]
+            thr = 0.5 * prev[-1]["value"] if prev else None
+
+            def _scan(cands):
+                bi_, bd_, best_, nin_ = None, 1e30, None, 0
+                for i in cands:
+                    n = md.NodeById(int(nodes[i]))
+                    d = (n.X * S - probe[0]) ** 2 + (n.Y * S - probe[1]) ** 2 + (n.Z * S - probe[2]) ** 2
+                    if d < bd_:
+                        bi_, bd_ = i, d
+                    if d <= rad2:
+                        nin_ += 1
+                        if best_ is None or vals[i] > vals[best_]:
+                            best_ = i
+                return bi_, bd_, best_, nin_
+            scanned = "tam"
+            if thr is not None:
+                cands = [i for i in order if vals[i] >= thr]
+                bi, bd, best_in, nin = _scan(cands)
+                scanned = "%d/%d dugum (>= %.4g)" % (len(cands), len(nodes), thr)
+                if best_in is None:
+                    bi, bd, best_in, nin = _scan(range(len(nodes)))
+                    scanned = "tam (filtreli taramada yaricap icinde dugum yoktu)"
+            else:
+                bi, bd, best_in, nin = _scan(range(len(nodes)))
+            lv["t_s"]["probe"] = round(now_s() - _tp, 1)
+            lv["probe_scan"] = scanned
+            kk = best_in if best_in is not None else bi
+            if kk is not None:
+                lv["probe"] = {"value": vals[kk], "nearest_mm": bd ** 0.5, "radius_mm": float(size),
+                               "nodes_in_radius": nin}
+        if outside is None:
+            warn("ilk %d dugumun hepsi dislama bolgesinde; top_k'yi artir" % CFG["top_k"])
+    except Exception as e:
+        warn("PlotData okunamadi, sadece maksimum degerler var: %s" % e)
+    lv["t_s"]["read"] = round(now_s() - _t2, 1)
+
+
 def main():
     app = ExtAPI.Application
     old_units = app.ActiveUnitSystem
@@ -952,99 +1056,7 @@ def run():
         lv["max_vm"] = q_mm(eqv.Maximum)
         lv["max_def"] = q_mm(dfm.Maximum)
 
-        _t2 = now_s()
-        md = DataModel.MeshDataByName("Global")
-        S = length_scale(md)
-        try:
-            pdata = eqv.PlotData
-            nodes = list(pdata["Node"])
-            vals = [float(x) for x in pdata["Values"]]
-            vmax = max(vals)
-            k = lv["max_vm"] / vmax if vmax > 0 else 1.0   # PlotData birimini Maximum'a esitle
-            vals = [x * k for x in vals]
-            order = sorted(range(len(vals)), key=lambda i: -float(vals[i]))
-            top = order[:CFG["top_k"]]
-            bc_pts = nodes_of_faces(md, singular_faces, 600)
-            first = None
-            outside = None
-            away = None
-            # tepe kumesi: maksimumun %90'i ustundeki dugumler (tekil kenar boyunca, simetrik ikizler dahil)
-            peak_pts = []
-            for i in top:
-                n = md.NodeById(int(nodes[i]))
-                p = (n.X * S, n.Y * S, n.Z * S)
-                d = (min_dist((n.X, n.Y, n.Z), bc_pts) if bc_pts else 1e30) * S
-                rec = {"value": float(vals[i]), "xyz_mm": [p[0], p[1], p[2]], "dist_to_bc_mm": d,
-                       "node_id": int(nodes[i])}
-                if first is None:
-                    first = rec
-                if rec["value"] >= 0.9 * first["value"] and len(peak_pts) < 200:
-                    peak_pts.append(p)
-                if outside is None and d > excl:
-                    outside = rec
-                # tepe disi: hem tepe kumesinden hem mesnet/yuk bolgesinden uzak olmali
-                if away is None and rec["value"] < 0.9 * first["value"] and d > excl:
-                    if min_dist(p, peak_pts) > excl:
-                        away = rec
-                if outside is not None and away is not None:
-                    break
-            lv["max_location"] = first
-            if first is not None:
-                try:
-                    lv["max_faces"] = face_info(faces_containing_node(md, first["node_id"]))
-                except Exception as _fe:
-                    warn("maksimumun yuz bilgisi okunamadi: %s" % _fe)
-            lv["max_outside_zone"] = outside
-            lv["max_away_from_peak"] = away
-            # ---- sabit nokta (probe): ilk seviyede bolge disi maksimumun yeri, sonra hep orasi
-            probe = CFG.get("probe_xyz_mm") or R.get("probe_xyz_mm")
-            if probe is None and outside is not None:
-                probe = outside["xyz_mm"]
-                R["probe_xyz_mm"] = probe
-                if local:
-                    R["hot_faces"] = faces_containing_node(md, outside["node_id"])
-            if probe is not None:
-                # Tum dugumleri NodeById ile taramak buyuk mesh'te asil darbogazdi (K3 24.11: 116 bin dugumde
-                # okuma 1432 s, cozum 10 s). Sabit noktadaki gerilme seviyeden seviyeye az degisir; onceki seviyenin
-                # probe degerinin yarisinin altindaki dugumler aday olamaz. Yaricap icinde dugum bulunamazsa tam tarama.
-                _tp = now_s()
-                rad2 = float(size) ** 2
-                prev = [x.get("probe") for x in R["levels"] if x.get("probe")]
-                thr = 0.5 * prev[-1]["value"] if prev else None
-
-                def _scan(cands):
-                    bi_, bd_, best_, nin_ = None, 1e30, None, 0
-                    for i in cands:
-                        n = md.NodeById(int(nodes[i]))
-                        d = (n.X * S - probe[0]) ** 2 + (n.Y * S - probe[1]) ** 2 + (n.Z * S - probe[2]) ** 2
-                        if d < bd_:
-                            bi_, bd_ = i, d
-                        if d <= rad2:
-                            nin_ += 1
-                            if best_ is None or vals[i] > vals[best_]:
-                                best_ = i
-                    return bi_, bd_, best_, nin_
-                scanned = "tam"
-                if thr is not None:
-                    cands = [i for i in order if vals[i] >= thr]
-                    bi, bd, best_in, nin = _scan(cands)
-                    scanned = "%d/%d dugum (>= %.4g)" % (len(cands), len(nodes), thr)
-                    if best_in is None:
-                        bi, bd, best_in, nin = _scan(range(len(nodes)))
-                        scanned = "tam (filtreli taramada yaricap icinde dugum yoktu)"
-                else:
-                    bi, bd, best_in, nin = _scan(range(len(nodes)))
-                lv["t_s"]["probe"] = round(now_s() - _tp, 1)
-                lv["probe_scan"] = scanned
-                kk = best_in if best_in is not None else bi
-                if kk is not None:
-                    lv["probe"] = {"value": vals[kk], "nearest_mm": bd ** 0.5, "radius_mm": float(size),
-                                   "nodes_in_radius": nin}
-            if outside is None:
-                warn("ilk %d dugumun hepsi dislama bolgesinde; top_k'yi artir" % CFG["top_k"])
-        except Exception as e:
-            warn("PlotData okunamadi, sadece maksimum degerler var: %s" % e)
-        lv["t_s"]["read"] = round(now_s() - _t2, 1)
+        read_nodes(lv, eqv, size, excl, singular_faces, local)
 
         _t3 = now_s()
         if reactions:
