@@ -113,15 +113,24 @@ feacheck R1'de tasarım değeri vermeyip "gösterge" dedi; beklenen davranış b
 
 ### 4.3 Kıyas seti K1–K5
 
-K1 (21.11; 3 465 / 8 764 / 28 151 düğüm) K2 (24.11; 7 356 / 15 770 / 46 826) ve K3 (24.11; 4 seviye, 5 353 → 116 265 düğüm) koşuldu, Ansys 2024 R1. Diğerleri bekleniyor; `feacheck kiyas ozet` tabloyu `kiyas_ozet.md` olarak üretir.
+K1 (21.11; 3 465 / 8 764 / 28 151 düğüm) K2 (24.11; 7 356 / 15 770 / 46 826) K3 (24.11; 4 seviye, 5 353 → 116 265 düğüm) ve K4 (24.11; 4 global + 3 yerel radyus seviyesi) koşuldu, Ansys 2024 R1. Diğerleri bekleniyor; `feacheck kiyas ozet` tabloyu `kiyas_ozet.md` olarak üretir.
 
 | Vaka | Referans [MPa] | FEA ince mesh [MPa] | Fark | GCI | Tolerans | Deformasyon farkı |
 |---|---|---|---|---|---|---|
 | K1_Lame | 233,3 | 233,16 | %−0,06 | %0,08 | ±%3 ✓ | %−0,006 (0,049207 / 0,04921 mm) |
 | K2_NAFEMS_LE1 | 92,7 | 92,69 | %−0,01 | %0,10 | ±%5 ✓ | – |
 | K3_delikli_levha | 167,6 | 169,2 (h→0: 170,8) | %+1,0 | %2,85 (p = 0,70, Fs = 3) | ±%5 ✓ | – |
-| K4_kademeli_mil | 148,0 | – | | | | |
+| K4_kademeli_mil | 148,0 | 152,7 (radyus serisi) | %+3,2 | %0,03 (p kırpıldı, Fs = 3) | ±%5 ✓ | – |
 | K5_konsol | 270,4–300,0 | – | | | | |
+
+**K4 notları (ikinci koşu, düzeltmeden sonra).**
+- Radyus serisi (global 2,26 mm, yerel 1,0 → 0,667 → 0,444 mm; radyusta 6 → 14 eleman): 154,6 → 152,8 → 152,7 MPa.
+  En büyük seviye 69 158 düğüm.
+- Fark +%3,2. Bunun ~%0,5'i geometriden: modeldeki ince mil kesiti nominalden biraz küçük (uzak alan gerilmesi
+  79,97 MPa, nominal F/A = 79,58 MPa). FEA'nın kendi nominaliyle Kt = 152,7 / 79,97 = 1,91; referans 1,86 (+%2,7).
+  Kalan fark Kt eğri uydurmasının doğruluğu düzeyinde olabilir; uydurmanın beyan edilen doğruluğu teyit edilmedi.
+- Dikkat çekici: global serinin en ince seviyesi (155,2 MPa) yakınsamış değerin **üstüne** çıktı. Radyusta 4 eleman
+  ve skewness 0,93 iken ham tepe aşağıdan da yukarıdan da yanılabilir; araç bu değeri doğru şekilde reddetti.
 
 **K4 notları (ilk koşu, 24.11, sonuçsuz).**
 - Tepe doğru yerde: radyusun küçük çapa teğet olduğu bölge (ρ ≈ 20 mm, z ≈ 62–64 mm). Seviyeler arası 12 mm'lik
