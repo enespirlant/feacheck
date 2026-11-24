@@ -234,7 +234,8 @@ def _times(t: dict | None) -> str:
     """Seviye süreleri: hangi aşamanın yavaş olduğunu görmek için (K1 42 dk, K2 25 dk sürdü, neden bilinmiyordu)."""
     if not t:
         return "–"
-    return " / ".join(tr(t.get(k), 3) if t.get(k) is not None else "–" for k in ("mesh", "solve", "read", "react"))
+    out = " / ".join(tr(t.get(k), 3) if t.get(k) is not None else "–" for k in ("mesh", "solve", "read", "react"))
+    return out + (f" (probe {tr(t['probe'], 3)})" if t.get("probe") is not None else "")
 
 
 def _budget_section(b: dict | None) -> str:

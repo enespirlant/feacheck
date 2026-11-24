@@ -1004,18 +1004,38 @@ def run():
                 if local:
                     R["hot_faces"] = faces_containing_node(md, outside["node_id"])
             if probe is not None:
+                # Tum dugumleri NodeById ile taramak buyuk mesh'te asil darbogazdi (K3 24.11: 116 bin dugumde
+                # okuma 1432 s, cozum 10 s). Sabit noktadaki gerilme seviyeden seviyeye az degisir; onceki seviyenin
+                # probe degerinin yarisinin altindaki dugumler aday olamaz. Yaricap icinde dugum bulunamazsa tam tarama.
+                _tp = now_s()
                 rad2 = float(size) ** 2
-                bi, bd = None, 1e30
-                best_in, nin = None, 0
-                for i in range(len(nodes)):
-                    n = md.NodeById(int(nodes[i]))
-                    d = (n.X * S - probe[0]) ** 2 + (n.Y * S - probe[1]) ** 2 + (n.Z * S - probe[2]) ** 2
-                    if d < bd:
-                        bi, bd = i, d
-                    if d <= rad2:
-                        nin += 1
-                        if best_in is None or vals[i] > vals[best_in]:
-                            best_in = i
+                prev = [x.get("probe") for x in R["levels"] if x.get("probe")]
+                thr = 0.5 * prev[-1]["value"] if prev else None
+
+                def _scan(cands):
+                    bi_, bd_, best_, nin_ = None, 1e30, None, 0
+                    for i in cands:
+                        n = md.NodeById(int(nodes[i]))
+                        d = (n.X * S - probe[0]) ** 2 + (n.Y * S - probe[1]) ** 2 + (n.Z * S - probe[2]) ** 2
+                        if d < bd_:
+                            bi_, bd_ = i, d
+                        if d <= rad2:
+                            nin_ += 1
+                            if best_ is None or vals[i] > vals[best_]:
+                                best_ = i
+                    return bi_, bd_, best_, nin_
+                scanned = "tam"
+                if thr is not None:
+                    cands = [i for i in order if vals[i] >= thr]
+                    bi, bd, best_in, nin = _scan(cands)
+                    scanned = "%d/%d dugum (>= %.4g)" % (len(cands), len(nodes), thr)
+                    if best_in is None:
+                        bi, bd, best_in, nin = _scan(range(len(nodes)))
+                        scanned = "tam (filtreli taramada yaricap icinde dugum yoktu)"
+                else:
+                    bi, bd, best_in, nin = _scan(range(len(nodes)))
+                lv["t_s"]["probe"] = round(now_s() - _tp, 1)
+                lv["probe_scan"] = scanned
                 kk = best_in if best_in is not None else bi
                 if kk is not None:
                     lv["probe"] = {"value": vals[kk], "nearest_mm": bd ** 0.5, "radius_mm": float(size),

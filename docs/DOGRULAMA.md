@@ -151,6 +151,10 @@ K1 (21.11; 3 465 / 8 764 / 28 151 düğüm) K2 (24.11; 7 356 / 15 770 / 46 826) 
   sınırını (128 000) aştı, seri hiç çözülmedi. Bkz. §5 madde 5. Düzeltmeden sonra tekrar koşulacak.
 
 **K3 notları.**
+- Düzeltmelerden sonra tekrar koşuldu (24.11 21:51): sonuç aynı (169,2 MPa), denge hatası %3,35 → %0; yüz
+  normalleri Mechanical'dan okundu, 419,8 N teğet tepki çıkarıldı. Süre ölçümü darboğazı gösterdi: en ince seviyede
+  çözüm 10 s, sonuç okuma 1 432 s (sabit nokta için tüm düğümlerin taranması). Tarama filtrelendi; etkisi
+  sonraki koşuda ölçülecek.
 - Tepe delik kenarında, net kesitte (0; 15; 0), orta düzlemde. 3B levhada orta düzlemdeki gerilme düzlem gerilme
   Kt'sinin biraz üstündedir (Poisson etkisi; t/d = 0,33), bu yüzden +%1'lik fark beklenen yönde.
 - Yakınsama yavaş (p = 0,70); araç bunu tanıdı, Fs = 3 aldı ve 4. seviye ekledi. İhtiyatlı tasarım değeri 174,1 MPa
