@@ -227,6 +227,7 @@ def _radius_series(raw, tol):
         return None
     lv = [x for x in rs.get("levels", []) if "max_vm" in x]
     out = {"radius_mm": rs.get("radius_mm"), "global_size_mm": rs.get("global_size_mm"),
+           "global_coarsened_from_mm": rs.get("global_coarsened_from_mm"),
            "sizes_mm": rs.get("sizes_mm"), "levels": rs.get("levels", []),
            "elements_on_arc": [x.get("elements_on_arc") for x in lv]}
     if rs.get("skipped"):

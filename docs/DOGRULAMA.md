@@ -123,6 +123,14 @@ K1 (21.11; 3 465 / 8 764 / 28 151 düğüm) K2 (24.11; 7 356 / 15 770 / 46 826) 
 | K4_kademeli_mil | 148,0 | – | | | | |
 | K5_konsol | 270,4–300,0 | – | | | | |
 
+**K4 notları (ilk koşu, 24.11, sonuçsuz).**
+- Tepe doğru yerde: radyusun küçük çapa teğet olduğu bölge (ρ ≈ 20 mm, z ≈ 62–64 mm). Seviyeler arası 12 mm'lik
+  "kayma" çevresel yöndedir (eksenel simetride tepe çember boyunca her yerde aynı), fiziksel bir sorun değildir.
+- Global seri 119 → 132 → 142 → 155 MPa, yakınsamadı (radyusta ~4 eleman). Araç doğru davrandı: tasarım değeri
+  vermedi, "çözünürlük yetersiz" dedi ve radyus serisini başlattı.
+- **Araçta eksik buldu:** radyus serisinin ilk seviyesi (global 1,51 + yerel 1,0 mm) 134 848 düğümle öğrenci
+  sınırını (128 000) aştı, seri hiç çözülmedi. Bkz. §5 madde 5. Düzeltmeden sonra tekrar koşulacak.
+
 **K3 notları.**
 - Tepe delik kenarında, net kesitte (0; 15; 0), orta düzlemde. 3B levhada orta düzlemdeki gerilme düzlem gerilme
   Kt'sinin biraz üstündedir (Poisson etkisi; t/d = 0,33), bu yüzden +%1'lik fark beklenen yönde.
@@ -168,6 +176,12 @@ Doğrulama çalışmasının asıl değeri aracın kendi hatalarını ortaya ç�
    - K3'te bu, gerçek olmayan "denge hatası %3,35" bulgusuna yol açtı.
    - Düzeltme: sürtünmesiz mesnetin tepkisi yüz normaline izdüşürülüyor (normal Mechanical'dan okunuyor). K3'ün ham
      verisi normallerle yeniden değerlendirildi: denge hatası %0,00.
+5. **Radyus serisi düğüm sınırına takılıyordu** (K4 kıyası, 24.11).
+   - Seri global boyutu en ince global seviyede sabit tutuyordu; küçük radyuslu, uzun parçada ilk yerel seviye bile
+     sınırı aştı.
+   - Düzeltme: seri başlamadan en ince yerel seviye yalnız mesh'lenir (çözülmez), sınıra sığana kadar global boyut
+     1,5 katına çıkarılır (en çok 4 kez). Uzak alan global seride zaten yakınsadığı için bu güvenlidir; raporda
+     yazılır.
 
 ## 6. Sınırlılıklar
 

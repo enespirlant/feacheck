@@ -462,7 +462,10 @@ def write(result: dict, out_html: Path) -> Path:
             f"<td>{html.escape(x.get('skipped', x.get('state', '')))}</td></tr>" for x in rs.get("levels", []))
         rs_html = (f"<h2>Radyus yerel sıklaştırma</h2><p class='sub'>Global mesh radyusu çözemediği için yalnızca "
                    f"{tr(rs.get('radius_mm'), 3)} mm yarıçaplı yüz inceltildi (global eleman boyu {tr(rs.get('global_size_mm'), 3)} mm "
-                   f"sabit{(', hacim büyüme oranı ' + tr(rs['growth_rate'], 3) + ' (adaptive sizing kapalı)') if rs.get('growth_rate') and rs.get('adaptive_sizing') == 'False' else (', hacim büyüme oranı etkin değil: adaptive sizing açık' if rs.get('growth_rate') else '')}). Radyus boyunca eleman sayısı arttıkça tepe değerin yataylaşması beklenir. Karar: "
+                   f"sabit{(', hacim büyüme oranı ' + tr(rs['growth_rate'], 3) + ' (adaptive sizing kapalı)') if rs.get('growth_rate') and rs.get('adaptive_sizing') == 'False' else (', hacim büyüme oranı etkin değil: adaptive sizing açık' if rs.get('growth_rate') else '')}). Radyus boyunca eleman sayısı arttıkça tepe değerin yataylaşması beklenir."
+                   + (f" Düğüm sınırına sığmak için global boyut {tr(rs['global_coarsened_from_mm'], 3)} mm'den büyütüldü; "
+                      "uzak alan global seride zaten yakınsamıştı." if rs.get("global_coarsened_from_mm") else "")
+                   + " Karar: "
                    f"{html.escape(rq.get('verdict', '–'))}, GCI %{tr(g.get('gci_fine_pct'), 3)}. Yalnız bir bölge inceldiği için "
                    "GCI burada tahminidir."
                    + (" Değişim gürültü düzeyinde ama yönü belirsiz olduğu için bir seviye daha çözüldü; "

@@ -567,6 +567,24 @@ def run_radius_series(mesh, sol, eqv, dfm, fids, rad, hf):
             RS["adaptive_sizing"] = str(getattr(mesh, "UseAdaptiveSizing", "?"))
         except Exception as e:
             warn("radyus serisinde buyume orani ayarlanamadi: %s" % e)
+    # Dugum butcesi (K4 kiyasi 24.11: global 1,51 mm + yerel 1,0 mm = 134 848 > 128 000, seri hic cozulmedi).
+    # Uzak alan global seride zaten yakinsadi; en ince yerel seviye limite sigana kadar global boyut buyutulur.
+    # Yalniz mesh atilir, cozum yapilmaz: ucuz.
+    try:
+        hf_try = hf
+        for _ in range(4):
+            mesh.ElementSize = Quantity("%s [mm]" % hf_try)
+            sz.ElementSize = Quantity("%s [mm]" % sizes[-1])
+            mesh.GenerateMesh()
+            if mesh.Nodes <= CFG["max_nodes"]:
+                break
+            hf_try = round(hf_try * ratio, 4)
+        if hf_try != hf:
+            RS["global_coarsened_from_mm"] = hf
+            RS["global_size_mm"] = hf_try
+            mesh.ElementSize = Quantity("%s [mm]" % hf_try)
+    except Exception as e:
+        warn("radyus serisi dugum butcesi ayarlanamadi: %s" % e)
     for size in sizes:
         if not radius_level(mesh, sol, eqv, dfm, fids, rad, sz, size, RS):
             return
