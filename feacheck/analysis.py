@@ -273,6 +273,32 @@ def _dist(a, b):
     return math.sqrt(sum((float(x) - float(y)) ** 2 for x, y in zip(a, b)))
 
 
+def frictionless_normal_reaction(raw: dict, last: dict, rea):
+    """Sürtünmesiz mesnetin tepkisini yüz normaline izdüşürür; düzeltilmiş toplamı ve çıkarılan teğet büyüklüğü
+    döndürür. Ansys mesnet tepkisini seçili düğümlerdeki tüm bileşenlerin toplamı olarak verir; iki mesnetin
+    paylaştığı kenar düğümündeki tepki ikisinde de görünür (K1/K2/K3 kıyaslarında taban düzlemi %2–3).
+    Normali bilinmeyen ya da birden çok yüzlü sürtünmesiz mesnet varsa düzeltme yapılmaz (rea aynen döner)."""
+    per = last.get("reactions_by_support") or []
+    if not rea or not any(s_.get("type") == "FrictionlessSupport" for s_ in per):
+        return rea, 0.0
+    locs = raw.get("bc_locations") or {}
+    tot = [0.0, 0.0, 0.0]
+    tang = 0.0
+    for s_ in per:
+        r = list(s_["r_n"])
+        if s_.get("type") == "FrictionlessSupport":
+            faces = locs.get(s_["name"]) or []
+            n = faces[0].get("normal") if len(faces) == 1 else None
+            if not n:
+                return rea, 0.0
+            dn = sum(a * b for a, b in zip(r, n))
+            t = [a - dn * b for a, b in zip(r, n)]
+            tang += math.sqrt(sum(x * x for x in t))
+            r = [dn * b for b in n]
+        tot = [a + b for a, b in zip(tot, r)]
+    return tot, tang
+
+
 def evaluate(raw: dict, cfg: dict) -> dict:
     levels = [lv for lv in raw.get("levels", []) if "max_vm" in lv]
     tol = float(cfg.get("gci_tol_pct", 5.0))
@@ -498,6 +524,7 @@ def evaluate(raw: dict, cfg: dict) -> dict:
     # ---- denge
     app = raw.get("applied_force_n")
     rea = last.get("reaction_n")
+    rea, tang = frictionless_normal_reaction(raw, last, rea)
     vmag = raw.get("applied_force_vector_mag_n")
     other = raw.get("other_loads") or raw.get("reaction_incomplete")
     if app and rea and any(abs(a) > 0 for a in app) and not vmag and not other:
@@ -506,6 +533,10 @@ def evaluate(raw: dict, cfg: dict) -> dict:
         err = 100 * math.sqrt(sum(x * x for x in resid)) / mag
         out["equilibrium"] = {"applied_n": app, "reaction_n": rea, "error_pct": round(err, 3),
                               "ok": err < 1.0}
+        if tang:
+            out["equilibrium"]["note"] = (
+                f"Sürtünmesiz mesnetlerin teğet tepkisi ({tang:.4g} N) çıkarıldı: bu mesnet yalnız normal yönde "
+                "kuvvet taşır, teğet bileşen başka mesnetle paylaşılan kenar düğümlerinin iki kez sayılmasıdır.")
         if err >= 1.0:
             out["findings"].append(f"Denge hatası %{err:.2f}: sınır şartı veya temas kurulumunu kontrol et.")
     elif rea and vmag and not other and not any(abs(a) > 0 for a in (app or [])) \

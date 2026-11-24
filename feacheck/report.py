@@ -488,6 +488,8 @@ def write(result: dict, out_html: Path) -> Path:
                       "N", "Uygulanan kuvvet ve toplam tepki")
         eq_txt = (f"<p class='sub'>Çubuk uzunluğu büyüklüğü gösterir; dengede tepki, yükle aynı büyüklükte ve ters "
                   f"işaretli olmalı. Sıfır olan eksenler gösterilmedi. Fark %{tr(eq['error_pct'], 3)}.</p>")
+        if eq.get("note"):
+            eq_txt += f"<p class='sub'>{html.escape(tr_text(eq['note']))}</p>"
     sr = result.get("support_reactions")
     if sr and len(sr["supports"]) >= 2:
         eq_vis += bars([(x["name"], [("|R|", x["mag_n"], PALETTE["ink"])]) for x in sr["supports"]], "N",

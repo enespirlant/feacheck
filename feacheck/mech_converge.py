@@ -208,6 +208,36 @@ def bc_face_ids(analysis):
     return ids
 
 
+def plane_normal(ent):
+    """Duz yuzun birim normali (isaret onemsiz). Once API, olmazsa uc koseden capraz carpim; okunamazsa None.
+    Surtunmesiz mesnet yalniz normal yonde kuvvet tasir; teget tepki paylasilan kenar dugumlerinin cift sayimidir."""
+    n = None
+    try:
+        n = [float(v) for v in ent.NormalAtParam(0.5, 0.5)]
+    except Exception:
+        n = None
+    if not n or len(n) != 3:
+        try:
+            pts = [(float(v.X), float(v.Y), float(v.Z)) for v in list(ent.Vertices)[:12]]
+            n = None
+            for i in range(1, len(pts)):
+                for j in range(i + 1, len(pts)):
+                    a_ = [pts[i][k] - pts[0][k] for k in range(3)]
+                    b_ = [pts[j][k] - pts[0][k] for k in range(3)]
+                    c_ = [a_[1] * b_[2] - a_[2] * b_[1], a_[2] * b_[0] - a_[0] * b_[2], a_[0] * b_[1] - a_[1] * b_[0]]
+                    if sum(x * x for x in c_) > 1e-12 * (sum(x * x for x in a_) * sum(x * x for x in b_) + 1e-30):
+                        n = c_
+                        break
+                if n:
+                    break
+        except Exception:
+            n = None
+    if not n:
+        return None
+    m = sum(x * x for x in n) ** 0.5
+    return [round(x / m, 6) for x in n] if m > 0 else None
+
+
 def faces_of(loc, sc, geo, limit=20):
     """Bir konum (Location/NamedSelection) icindeki yuzlerin merkezi (mm), alani, yuzey tipi ve kenar yaricaplari."""
     if loc is not None and type(loc).__name__ == "NamedSelection":
@@ -233,6 +263,10 @@ def faces_of(loc, sc, geo, limit=20):
                 rr.append(round(float(r) * sc, 3))
         if rr:
             rec["edge_radii_mm"] = sorted(set(rr))[:4]
+        if "Plane" in rec["surface"]:
+            nn = plane_normal(ent)
+            if nn:
+                rec["normal"] = nn
         faces.append(rec)
     return faces
 

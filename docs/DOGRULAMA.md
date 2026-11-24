@@ -113,15 +113,23 @@ feacheck R1'de tasarım değeri vermeyip "gösterge" dedi; beklenen davranış b
 
 ### 4.3 Kıyas seti K1–K5
 
-K1 (21.11; 3 465 / 8 764 / 28 151 düğüm) ve K2 (24.11; 7 356 / 15 770 / 46 826 düğüm) koşuldu, Ansys 2024 R1. Diğerleri bekleniyor; `feacheck kiyas ozet` tabloyu `kiyas_ozet.md` olarak üretir.
+K1 (21.11; 3 465 / 8 764 / 28 151 düğüm) K2 (24.11; 7 356 / 15 770 / 46 826) ve K3 (24.11; 4 seviye, 5 353 → 116 265 düğüm) koşuldu, Ansys 2024 R1. Diğerleri bekleniyor; `feacheck kiyas ozet` tabloyu `kiyas_ozet.md` olarak üretir.
 
 | Vaka | Referans [MPa] | FEA ince mesh [MPa] | Fark | GCI | Tolerans | Deformasyon farkı |
 |---|---|---|---|---|---|---|
 | K1_Lame | 233,3 | 233,16 | %−0,06 | %0,08 | ±%3 ✓ | %−0,006 (0,049207 / 0,04921 mm) |
 | K2_NAFEMS_LE1 | 92,7 | 92,69 | %−0,01 | %0,10 | ±%5 ✓ | – |
-| K3_delikli_levha | 167,6 | – | | | | |
+| K3_delikli_levha | 167,6 | 169,2 (h→0: 170,8) | %+1,0 | %2,85 (p = 0,70, Fs = 3) | ±%5 ✓ | – |
 | K4_kademeli_mil | 148,0 | – | | | | |
 | K5_konsol | 270,4–300,0 | – | | | | |
+
+**K3 notları.**
+- Tepe delik kenarında, net kesitte (0; 15; 0), orta düzlemde. 3B levhada orta düzlemdeki gerilme düzlem gerilme
+  Kt'sinin biraz üstündedir (Poisson etkisi; t/d = 0,33), bu yüzden +%1'lik fark beklenen yönde.
+- Yakınsama yavaş (p = 0,70); araç bunu tanıdı, Fs = 3 aldı ve 4. seviye ekledi. İhtiyatlı tasarım değeri 174,1 MPa
+  (referansın %3,9 üstü), yani güvenli tarafta.
+- **Araçta hata buldu:** denge kontrolü %3,35 hata verdi. Tek gerçek mesnet (x = 0) tepkisi tam 12 500 N; fark
+  taban simetri düzleminin 418,9 N'luk teğet tepkisiydi (paylaşılan kenar düğümlerinin çift sayımı). Bkz. §5 madde 4.
 
 **K2 notları.**
 - Tepe D noktasında (2000; 0; 0) bulundu; NAFEMS hedef noktasıyla aynı. Görünen mertebe p = 3,28, monoton yakınsama.
@@ -154,6 +162,12 @@ Doğrulama çalışmasının asıl değeri aracın kendi hatalarını ortaya ç�
    - K1–K4'te gerçek tepe simetri düzlemine değdiği için dışlanacak ve yanlış uyarı çıkacaktı.
    - Frictionless mesnetler artık iki hesaptan da çıkarılıyor.
 3. **Çözülemeyen vakalar hata gibi sayılıyordu** (R2 öz testi). Artık ayrı bir "çözülemedi" sonucu var.
+4. **Sürtünmesiz mesnet tepkisi yanlış dengeye giriyordu** (K3 kıyası, 24.11).
+   - Ansys mesnet tepkisini seçili düğümlerdeki tüm bileşenlerin toplamı olarak verir; iki mesnetin paylaştığı
+     kenar düğümündeki tepki ikisinde de görünür. K1, K2 ve K3'te taban düzlemi %2–3'lük sahte teğet tepki taşıdı.
+   - K3'te bu, gerçek olmayan "denge hatası %3,35" bulgusuna yol açtı.
+   - Düzeltme: sürtünmesiz mesnetin tepkisi yüz normaline izdüşürülüyor (normal Mechanical'dan okunuyor). K3'ün ham
+     verisi normallerle yeniden değerlendirildi: denge hatası %0,00.
 
 ## 6. Sınırlılıklar
 

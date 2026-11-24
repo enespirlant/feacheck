@@ -474,3 +474,23 @@ def test_oz_test_vakalar_ayari_paylasmaz(tmp_path):
     snap = ns["_kat_clone"](cfg0)
     cfg0["sizes_mm"].append(1.8); cfg0["x"]["y"].append(2)
     assert snap == {"sizes_mm": [4.0, 2.7], "x": {"y": [1]}}
+
+
+def test_surtunmesiz_teget_tepki_dengeden_cikarilir():
+    """K3 kıyası (24.11): taban simetri düzlemi kenar düğümleri yüzünden 418,9 N teğet tepki raporladı,
+    denge %3,35 hatalı göründü. Normal izdüşümüyle düzeltilir."""
+    from feacheck.analysis import frictionless_normal_reaction
+    per = [{"name": "F1", "type": "FrictionlessSupport", "r_n": [-12500.0, 0.0, 0.0]},
+           {"name": "F2", "type": "FrictionlessSupport", "r_n": [0.0, 0.44, 0.0]},
+           {"name": "F3", "type": "FrictionlessSupport", "r_n": [-418.9, 0.0, 0.0]}]
+    locs = {"F1": [{"normal": [1.0, 0, 0]}], "F2": [{"normal": [0, -1.0, 0]}], "F3": [{"normal": [0, 0, 1.0]}]}
+    raw = {"bc_locations": locs}
+    tot, tang = frictionless_normal_reaction(raw, {"reactions_by_support": per}, [-12918.9, 0.44, 0.0])
+    assert tot == pytest.approx([-12500.0, 0.44, 0.0]) and tang == pytest.approx(418.9)
+    # normal bilinmiyorsa dokunulmaz
+    raw2 = {"bc_locations": {"F1": [{}], "F2": [{}], "F3": [{}]}}
+    assert frictionless_normal_reaction(raw2, {"reactions_by_support": per}, [1, 2, 3]) == ([1, 2, 3], 0.0)
+    # Fixed mesnetin tepkisi olduğu gibi kalır
+    per2 = [{"name": "X", "type": "FixedSupport", "r_n": [5.0, 6.0, 7.0]}] + per[:1]
+    tot2, _ = frictionless_normal_reaction(raw, {"reactions_by_support": per2}, [0, 0, 0])
+    assert tot2 == pytest.approx([-12495.0, 6.0, 7.0])
