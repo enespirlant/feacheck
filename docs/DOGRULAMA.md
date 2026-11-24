@@ -113,7 +113,7 @@ feacheck R1'de tasarım değeri vermeyip "gösterge" dedi; beklenen davranış b
 
 ### 4.3 Kıyas seti K1–K5
 
-K1 (21.11; 3 465 / 8 764 / 28 151 düğüm) K2 (24.11; 7 356 / 15 770 / 46 826) K3 (24.11; 4 seviye, 5 353 → 116 265 düğüm) ve K4 (24.11; 4 global + 3 yerel radyus seviyesi) koşuldu, Ansys 2024 R1. Diğerleri bekleniyor; `feacheck kiyas ozet` tabloyu `kiyas_ozet.md` olarak üretir.
+K1 (21.11; 3 465 / 8 764 / 28 151 düğüm) K2 (24.11; 7 356 / 15 770 / 46 826) K3 (24.11; 4 seviye, 5 353 → 116 265 düğüm) K4 (24.11; 4 global + 3 yerel radyus seviyesi) ve K5 (24.11; 4 seviye, 4 104 → 93 021 düğüm) koşuldu, Ansys 2024 R1. **Beşi de toleransın içinde.** `feacheck kiyas ozet` tabloyu `kiyas_ozet.md` olarak üretir.
 
 | Vaka | Referans [MPa] | FEA ince mesh [MPa] | Fark | GCI | Tolerans | Deformasyon farkı |
 |---|---|---|---|---|---|---|
@@ -121,7 +121,17 @@ K1 (21.11; 3 465 / 8 764 / 28 151 düğüm) K2 (24.11; 7 356 / 15 770 / 46 826) 
 | K2_NAFEMS_LE1 | 92,7 | 92,69 | %−0,01 | %0,10 | ±%5 ✓ | – |
 | K3_delikli_levha | 167,6 | 169,2 (h→0: 170,8) | %+1,0 | %2,85 (p = 0,70, Fs = 3) | ±%5 ✓ | – |
 | K4_kademeli_mil | 148,0 | 152,7 (radyus serisi) | %+3,2 | %0,03 (p kırpıldı, Fs = 3) | ±%5 ✓ | – |
-| K5_konsol | 270,4–300,0 | – | | | | |
+| K5_konsol | 270,4–300,0 (x = 14,6 mm'de kiriş teorisi 278,2) | 278,1 | aralık içinde; noktasal %−0,03 | %0,36 (salınımlı) | ✓ | %−0,16 (2,012 / 2,0156 mm) |
+
+**K5 notları.**
+- Ankastre kenardaki tepe 313 → 356 → 406 → 461 MPa; adım üsleri 0,36 / 0,38 / 0,37, yani sabit: tekillik. Araç
+  bunu "sınır şartı tekilliği" olarak ayırdı. Not: ankastre–serbest kenarın teorik üssü, raporda referans çizilen
+  90° iç köşe değerinden (0,455) farklıdır; teorik değer burada teyit edilmedi.
+- Tasarım değeri dışlama bölgesinin hemen dışında, üst yüzde x = 14,6 mm'de okundu: 278,1 MPa. Aynı noktada
+  kiriş teorisi σ = 6F(L−x)/(bh²) = 6 · 1000 · 185,4 / (10 · 20²) = 278,2 MPa; fark %−0,03.
+- Deformasyon 2,012 mm; Euler-Bernoulli + Timoshenko 2,0156 mm (%−0,16).
+- Emniyet katsayısı 0,90 ve "akmayı aşıyor" bulgusu doğru: kıyas yükü (kökte 300 MPa) bilerek yüksek seçildi.
+- **Araçta hata buldu:** "Deformasyon parça boyutunun %5'inden büyük" uyarısı yanlıştı (bkz. §5 madde 6).
 
 **K4 notları (ikinci koşu, düzeltmeden sonra).**
 - Radyus serisi (global 2,26 mm, yerel 1,0 → 0,667 → 0,444 mm; radyusta 6 → 14 eleman): 154,6 → 152,8 → 152,7 MPa.
@@ -191,6 +201,9 @@ Doğrulama çalışmasının asıl değeri aracın kendi hatalarını ortaya ç�
    - Düzeltme: seri başlamadan en ince yerel seviye yalnız mesh'lenir (çözülmez), sınıra sığana kadar global boyut
      1,5 katına çıkarılır (en çok 4 kez). Uzak alan global seride zaten yakınsadığı için bu güvenlidir; raporda
      yazılır.
+6. **Büyük deformasyon uyarısı narin parçada yanlış alarm veriyordu** (K5 kıyası, 24.11).
+   - Parça boyu ∛V ile ölçülüyordu: konsolda 34 mm. Oysa boy 200 mm; δ = 2 mm boyun %1'i iken "%5'i aştı" denildi.
+   - Düzeltme: mesnet ve yük yüz merkezleri arasındaki en büyük mesafe de hesaplanıyor, büyüğü alınıyor.
 
 ## 6. Sınırlılıklar
 

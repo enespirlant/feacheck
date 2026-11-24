@@ -274,6 +274,12 @@ def _dist(a, b):
     return math.sqrt(sum((float(x) - float(y)) ** 2 for x, y in zip(a, b)))
 
 
+def span_mm(raw: dict) -> float:
+    """Mesnet/yük yüz merkezleri arasındaki en büyük mesafe (mm); okunamazsa 0."""
+    cs = [f["c"] for faces in (raw.get("bc_locations") or {}).values() for f in (faces or []) if f.get("c")]
+    return max((_dist(a, b) for i, a in enumerate(cs) for b in cs[i + 1:]), default=0.0)
+
+
 def frictionless_normal_reaction(raw: dict, last: dict, rea):
     """Sürtünmesiz mesnetin tepkisini yüz normaline izdüşürür; düzeltilmiş toplamı ve çıkarılan teğet büyüklüğü
     döndürür. Ansys mesnet tepkisini seçili düğümlerdeki tüm bileşenlerin toplamı olarak verir; iki mesnetin
@@ -639,9 +645,12 @@ def evaluate(raw: dict, cfg: dict) -> dict:
         out["findings"].append(f"Aspect ratio maks {ar:.1f} > 20: uzamış elemanlar var.")
 
     # ---- büyük deformasyon
-    size = cfg.get("model_size_mm")
+    # ∛V narin parçada boyu küçük gösterir (K5 konsol 24.11: ∛V = 34 mm, boy 200 mm; δ = 2 mm %1 iken "%5'i
+    # aştı" denildi). Mesnet ve yük yüzleri arasındaki en büyük mesafe yük yolunun boyudur; büyüğü alınır.
+    size = max([cfg.get("model_size_mm") or 0.0, span_mm(raw)]) or None
     if size and dfm["values"] and dfm["values"][-1] > 0.05 * size:
-        out["findings"].append("Deformasyon parça boyutunun %5'inden büyük: Large Deflection açılmalı.")
+        out["findings"].append(f"Deformasyon ({dfm['values'][-1]:.3g} mm) parça boyunun (~{size:.0f} mm) %5'inden "
+                               "büyük: Large Deflection açılmalı.")
 
     if raw.get("user_sizings"):
         names = ", ".join(s["name"] for s in raw["user_sizings"])

@@ -494,3 +494,11 @@ def test_surtunmesiz_teget_tepki_dengeden_cikarilir():
     per2 = [{"name": "X", "type": "FixedSupport", "r_n": [5.0, 6.0, 7.0]}] + per[:1]
     tot2, _ = frictionless_normal_reaction(raw, {"reactions_by_support": per2}, [0, 0, 0])
     assert tot2 == pytest.approx([-12495.0, 6.0, 7.0])
+
+
+def test_buyuk_deformasyon_narin_parcada_boyla_olculur():
+    """K5 konsol (24.11): ∛V = 34 mm ile δ = 2 mm "%5'i aştı" sanılıyordu; boy 200 mm, oran %1."""
+    from feacheck.analysis import span_mm
+    raw = {"bc_locations": {"Fix": [{"c": [0, 5, 10]}], "F": [{"c": [200, 5, 10]}]}}
+    assert span_mm(raw) == pytest.approx(200.0)
+    assert span_mm({}) == 0.0
