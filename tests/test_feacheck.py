@@ -502,3 +502,9 @@ def test_buyuk_deformasyon_narin_parcada_boyla_olculur():
     raw = {"bc_locations": {"Fix": [{"c": [0, 5, 10]}], "F": [{"c": [200, 5, 10]}]}}
     assert span_mm(raw) == pytest.approx(200.0)
     assert span_mm({}) == 0.0
+
+
+def test_sinir_sarti_tekilliginde_0455_kiyas_degil():
+    from feacheck.report_viz import growth_gauge
+    assert "bu tepe için kıyas değil" in growth_gauge(0.37, [0.36, 0.38, 0.37], True)
+    assert "kıyas değil" not in growth_gauge(0.47, [0.47], False)

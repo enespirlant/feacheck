@@ -142,7 +142,7 @@ def convergence_chart(levels: list[dict], series: list[dict], extrap: float | No
 
 
 # ------------------------------------------------------------------ büyüme üssü göstergesi
-def growth_gauge(q: float | None, steps: list | None) -> str:
+def growth_gauge(q: float | None, steps: list | None, bc_singularity: bool = False) -> str:
     """σ ∝ h^-q. q ≈ 0: değer sabitleniyor; q ≈ 0,45: 90° keskin iç köşe (Williams); q azalıyorsa çözünürlük."""
     if q is None:
         return ""
@@ -159,7 +159,7 @@ def growth_gauge(q: float | None, steps: list | None) -> str:
          f'<text x="{X(0.05):.1f}" y="72" text-anchor="middle" class="ax">sabitleniyor</text>',
          f'<text x="{X((0.1 + 0.455) / 2):.1f}" y="72" text-anchor="middle" class="ax">artıyor: tekillik ya da çözülmemiş radyus</text>',
          f'<line x1="{X(0.455):.1f}" x2="{X(0.455):.1f}" y1="36" y2="58" stroke="{C["ink"]}" stroke-dasharray="3 2"/>',
-         f'<text x="{X(0.455):.1f}" y="90" text-anchor="middle" class="ax">0,455: 90° keskin köşe</text>']
+         f'<text x="{X(0.455):.1f}" y="90" text-anchor="middle" class="ax">0,455: 90° keskin iç köşe{' (geometrik; bu tepe için kıyas değil)' if bc_singularity else ''}</text>']
     for s in steps or []:
         g.append(f'<circle cx="{X(s):.1f}" cy="47" r="3.5" fill="none" stroke="{C["ink"]}"/>')
     g.append(f'<path d="M{X(q):.1f},36 l-6,-10 h12 z" fill="{C["ink"]}"/>'

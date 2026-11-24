@@ -230,6 +230,13 @@ def _handcalc_section(hc: dict | None) -> str:
             "ve kaynakları feacheck/handcalc.py içinde.</p>")
 
 
+def _times(t: dict | None) -> str:
+    """Seviye süreleri: hangi aşamanın yavaş olduğunu görmek için (K1 42 dk, K2 25 dk sürdü, neden bilinmiyordu)."""
+    if not t:
+        return "–"
+    return " / ".join(tr(t.get(k), 3) if t.get(k) is not None else "–" for k in ("mesh", "solve", "read", "react"))
+
+
 def _budget_section(b: dict | None) -> str:
     if not b:
         return ""
@@ -404,7 +411,8 @@ def write(result: dict, out_html: Path) -> Path:
     dq = q.get(src, {}) if src else {}
     conv = convergence_chart(levels, series, (dq.get("gci") or {}).get("extrapolated") if src != "radius_peak" else None,
                              (dq.get("gci") or {}).get("gci_fine_pct") if src != "radius_peak" else None) if levels else ""
-    gauge = growth_gauge(result.get("vm_growth_exponent"), result.get("vm_growth_steps"))
+    bc_sing = (result.get("singularity") or {}).get("kind") == "sınır şartı"
+    gauge = growth_gauge(result.get("vm_growth_exponent"), result.get("vm_growth_steps"), bc_sing)
     conv_text = ("Kırmızı çizgi modelin en yüksek gerilmesi (ham tepe), mavi çizgi tasarım değerinin alındığı büyüklük. "
                  "Gerçek bir gerilme mesh inceldikçe yataylaşır ve kesik çizgiyle gösterilen h→0 değerine yaklaşır; "
                  "tekil (sahte) bir tepe her incelmede yükselmeye devam eder.")
@@ -412,6 +420,11 @@ def write(result: dict, out_html: Path) -> Path:
                   "bunun sonsuza giden bir tekillik mi yoksa henüz çözülmemiş bir radyus mu olduğuna tepenin bulunduğu yüz "
                   "karar verir: keskin düz kenar tekilliktir (90° iç köşede q ≈ 0,455), silindirik radyus ise yerel "
                   "sıklaştırmayla çözülür. Halkalar adım adım ölçülen q değerleri; tekillikte sabit kalır, radyusta azalır.")
+    if bc_sing:
+        gauge_text += (" Bu tepe bir mesnet/yük kenarında (sınır şartı tekilliği). Teorik üs kenarın tipine (ankastre–"
+                       "serbest, yük kenarı), açısına ve Poisson oranına bağlıdır; 0,455 çizgisi yalnız geometrik 90° iç "
+                       "köşe içindir ve bu tepeyle doğrudan karşılaştırılmaz. Tekilliğin işareti üssün adımlar boyunca "
+                       "sabit kalmasıdır.")
 
     # ---------------- konum haritası
     pts = []
@@ -510,7 +523,8 @@ def write(result: dict, out_html: Path) -> Path:
         f"<td>{tr(x.get('skewness_max'), 3)}</td><td>{tr(x.get('aspect_max'), 3)}</td>"
         f"<td>{tr(x.get('max_vm'))}</td><td>{tr((x.get('max_outside_zone') or {}).get('value'))}</td>"
         f"<td>{tr((x.get('probe') or {}).get('value'))}</td>"
-        f"<td>{tr(x.get('max_def'))}</td><td>{html.escape(x.get('skipped', x.get('state', '')))}</td></tr>"
+        f"<td>{tr(x.get('max_def'))}</td><td>{html.escape(x.get('skipped', x.get('state', '')))}</td>"
+        f"<td>{_times(x.get('t_s'))}</td></tr>"
         for x in all_levels)
     defo = q.get("max_deformation", {})
     dchart = convergence_chart(levels, [{"name": "maks. deformasyon", "values": [x.get("max_def") for x in levels],
@@ -665,7 +679,7 @@ yüzlerde olduğunu göstermez; bunun için konum haritasına bak.</p>
 yakınsamıyorsa model kurulumunda sorun vardır.</p>{dchart}
 {"<p class='sub'>Bir tasarım değeri adayı gürültü düzeyinde ama yönü belirsiz değiştiği için düğüm limiti içinde bir global seviye daha çözüldü; GCI son üç seviyeden.</p>" if result.get("extra_level") else ""}
 <div class="scroll"><table><tr><th>h [mm]</th><th>Düğüm</th><th>Kalite min/ort</th><th>Skewness maks</th><th>Aspect maks</th>
-<th>vM maks</th><th>vM bölge dışı</th><th>vM probe</th><th>Def. maks</th><th>Durum</th></tr>{rows}</table></div>
+<th>vM maks</th><th>vM bölge dışı</th><th>vM probe</th><th>Def. maks</th><th>Durum</th><th>Süre [s] mesh / çözüm / okuma / tepki</th></tr>{rows}</table></div>
 <p class="sub">Kabul sınırları (Ansys önerileri): element quality ortalama 0,7'nin, minimum 0,1'in üstünde;
 skewness maks 0,9'un, aspect ratio maks 20'nin altında.</p>{meta_html}
 <h2 id="karar">Karar izi</h2>

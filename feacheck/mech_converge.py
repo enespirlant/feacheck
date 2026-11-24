@@ -67,6 +67,16 @@ def warn(m):
     R["warnings"].append(m)
 
 
+def now_s():
+    """Saniye cinsinden saat (sure olcumu icin)."""
+    try:
+        import time
+        return time.time()
+    except Exception:
+        from System import DateTime
+        return DateTime.Now.Ticks / 1e7
+
+
 def solver_messages(n=5):
     """Cozum basarisiz olunca Mechanical'in son hata/uyari mesajlari (rapora tasinir). API surume gore
     degisebildigi icin her adim korumali; okunamazsa bos liste."""
@@ -600,14 +610,17 @@ def run_radius_series(mesh, sol, eqv, dfm, fids, rad, hf):
 def radius_level(mesh, sol, eqv, dfm, fids, rad, sz, size, RS):
     """Radyus serisinin tek seviyesi. Devam edilebilirse True."""
     sz.ElementSize = Quantity("%s [mm]" % size)
+    _t0 = now_s()
     mesh.GenerateMesh()
     lv = {"element_size_mm": size, "h_eff_mm": size, "nodes": mesh.Nodes, "elements": mesh.Elements,
-          "elements_on_arc": round(rad * 1.5708 / size, 1)}
+          "elements_on_arc": round(rad * 1.5708 / size, 1), "t_s": {"mesh": round(now_s() - _t0, 1)}}
     if mesh.Nodes > CFG["max_nodes"]:
         lv["skipped"] = "dugum limiti (%d > %d)" % (mesh.Nodes, CFG["max_nodes"])
         RS["levels"].append(lv)
         return False
+    _t1 = now_s()
     sol.Solve(True)
+    lv["t_s"]["solve"] = round(now_s() - _t1, 1)
     lv["state"] = str(sol.ObjectState)
     if "Solved" not in lv["state"] or "Not" in lv["state"]:
         lv["messages"] = solver_messages()
@@ -906,8 +919,10 @@ def run():
             mesh.ElementSize = Quantity("%s [mm]" % size)
             for c, sz0 in usz:
                 c.ElementSize = Quantity("%s [mm]" % (sz0 * size / h0))
+        _t0 = now_s()
         mesh.GenerateMesh()
         lv = {"element_size_mm": size, "h_eff_mm": size, "nodes": mesh.Nodes, "elements": mesh.Elements}
+        lv["t_s"] = {"mesh": round(now_s() - _t0, 1)}
         try:
             mesh.MeshMetric = MeshMetricType.ElementQuality
             lv["quality_min"] = num(mesh.Minimum)
@@ -924,7 +939,9 @@ def run():
             lv["skipped"] = "dugum limiti (%d > %d)" % (mesh.Nodes, CFG["max_nodes"])
             R["levels"].append(lv)
             break
+        _t1 = now_s()
         sol.Solve(True)
+        lv["t_s"]["solve"] = round(now_s() - _t1, 1)
         lv["state"] = str(sol.ObjectState)
         if "Solved" not in lv["state"] or "Not" in lv["state"]:
             lv["messages"] = solver_messages()
@@ -935,6 +952,7 @@ def run():
         lv["max_vm"] = q_mm(eqv.Maximum)
         lv["max_def"] = q_mm(dfm.Maximum)
 
+        _t2 = now_s()
         md = DataModel.MeshDataByName("Global")
         S = length_scale(md)
         try:
@@ -1006,7 +1024,9 @@ def run():
                 warn("ilk %d dugumun hepsi dislama bolgesinde; top_k'yi artir" % CFG["top_k"])
         except Exception as e:
             warn("PlotData okunamadi, sadece maksimum degerler var: %s" % e)
+        lv["t_s"]["read"] = round(now_s() - _t2, 1)
 
+        _t3 = now_s()
         if reactions:
             try:
                 tot = [0.0, 0.0, 0.0]
@@ -1023,6 +1043,7 @@ def run():
                 lv["reactions_by_support"] = per
             except Exception as e:
                 warn("mesnet tepkisi okunamadi: %s" % e)
+        lv["t_s"]["react"] = round(now_s() - _t3, 1)
         R["levels"].append(lv)
         if li == len(sizes) - 1 and not R.get("extra_level") and not local and \
                 CFG.get("global_extra_level", True) and \
