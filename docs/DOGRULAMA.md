@@ -113,15 +113,24 @@ feacheck R1'de tasarım değeri vermeyip "gösterge" dedi; beklenen davranış b
 
 ### 4.3 Kıyas seti K1–K5
 
-K1 koşuldu (21.11, Ansys 2024 R1, 3 seviye: 3 465 / 8 764 / 28 151 düğüm). Diğerleri bekleniyor; `feacheck kiyas ozet` tabloyu `kiyas_ozet.md` olarak üretir.
+K1 (21.11; 3 465 / 8 764 / 28 151 düğüm) ve K2 (24.11; 7 356 / 15 770 / 46 826 düğüm) koşuldu, Ansys 2024 R1. Diğerleri bekleniyor; `feacheck kiyas ozet` tabloyu `kiyas_ozet.md` olarak üretir.
 
 | Vaka | Referans [MPa] | FEA ince mesh [MPa] | Fark | GCI | Tolerans | Deformasyon farkı |
 |---|---|---|---|---|---|---|
 | K1_Lame | 233,3 | 233,16 | %−0,06 | %0,08 | ±%3 ✓ | %−0,006 (0,049207 / 0,04921 mm) |
-| K2_NAFEMS_LE1 | 92,7 | – | | | | |
+| K2_NAFEMS_LE1 | 92,7 | 92,69 | %−0,01 | %0,10 | ±%5 ✓ | – |
 | K3_delikli_levha | 167,6 | – | | | | |
 | K4_kademeli_mil | 148,0 | – | | | | |
 | K5_konsol | 270,4–300,0 | – | | | | |
+
+**K2 notları.**
+- Tepe D noktasında (2000; 0; 0) bulundu; NAFEMS hedef noktasıyla aynı. Görünen mertebe p = 3,28, monoton yakınsama.
+- Denge el hesabıyla: düzgün basıncın eğri yüzdeki bileşkesi = p × izdüşüm alanı. y yönünde 10 · 3250 · 100 =
+  3 250 000 N, x yönünde 10 · 2750 · 100 = 2 750 000 N; iki simetri mesnedinin tepkisi bunlarla birebir aynı.
+  Taban düzleminin 236 811 N'luk düzlem içi tepkisi K1'deki gibi paylaşılan kenar düğümlerinin çift sayımıdır
+  (toplamdaki fazlalıkların bileşkesine eşit).
+- İlk deneme (21.11) çözücü hatasıyla (SolveFailed) bitti; K1'in Mechanical oturumu açıkken koşulmuştu. Tek
+  Mechanical penceresiyle tekrarında sorun çıkmadı. Kesin neden doğrulanmadı.
 
 **K1 notları.**
 - Denge: iki simetri düzleminin tepkisi tam 100 000 N = p·ri·L (100 · 50 · 20). Taban düzleminin (z = 0) raporladığı
