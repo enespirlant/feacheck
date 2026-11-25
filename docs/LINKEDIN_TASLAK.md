@@ -12,11 +12,11 @@ modeli değiştirmeden bir mesh serisi çözüyor ve tek sayfalık bir doğrulam
 - Sonucu hazır el hesabı şablonlarıyla (Peterson, Roark, Lamé…) karşılaştırıyor
 - Kurulumu denetliyor: eksik mesnet, aşırı kısıtlama, lineer eleman, kalınlık boyunca tek eleman, varsayılan malzeme
 
-Sekiz kıyas probleminde (Lamé silindiri, NAFEMS LE1, iki delikli levha, kademeli mil, konsol kiriş, iki L-braket)
-yedisi toleransın içinde. Sekizincisi daha ilginç: mil omzunda mesh'ten bağımsız FEA değeri klasik Peterson
-eğrisinin %13,7 üstünde çıktı. Önce %3,2 ile "geçiyordu", çünkü von Mises'i kıyaslıyordum; Kt ise en büyük asal
-gerilmeye göre tanımlı. Literatürde bu eğrilerin FEA'ya göre %24'e kadar düşük kalabildiği raporlanmış. Konsolda ankastre kenardaki tepe her incelmede büyüdü (313 → 461 MPa);
-araç bunu tekillik olarak ayırıp tasarım değerini o bölgenin dışından aldı: kiriş teorisiyle fark %0,03.
+Dokuz kıyas probleminde (Lamé silindiri ve küresi, NAFEMS LE1, iki delikli levha, kademeli mil, konsol kiriş, iki L-braket)
+sekizi toleransın içinde. Dokuzuncusu daha ilginç: mil omzunda FEA değeri klasik Peterson eğrisinin %13,7
+üstünde çıktı ve ayrı bir 2B eksenel simetrik model aynı değeri ±%0,1 ile verdi. Önce %3,2 ile "geçiyordu",
+çünkü von Mises'i kıyaslıyordum; Kt ise en büyük asal gerilmeye göre tanımlı. Literatürde bu eğrilerle sonlu
+eleman arasında %5 ile %24 arasında farklar raporlanmış; farkın kaynağını kesinleştiremedim ve öyle yazdım.
 
 İki ders:
 1. Yakınsama zayıfsa (p düşükse) araç belirsizlik payını (Fs = 3) büyütüyor ve güveni "düşük" işaretliyor.
@@ -25,7 +25,7 @@ araç bunu tekillik olarak ayırıp tasarım değerini o bölgenin dışından a
    aracını da doğrulamak gerekiyor.
 
 Bir de performans notu: Mechanical'ın betik konsolu her Python satırını izliyor; bunu koşu süresince kapatınca
-116 bin düğümlü dört seviyeli kontrol 30 dakikadan 34 saniyeye indi. Şimdi sekiz kıyas arayüzsüz Mechanical'da tek
+116 bin düğümlü dört seviyeli kontrol 30 dakikadan 34 saniyeye indi. Şimdi dokuz kıyas ve 12 kör test parçası arayüzsüz Mechanical'da tek
 komutla yeniden koşuluyor (~5 dakika).
 
 İKA ve rover parçalarımda kullanmak için başladım; MIT lisansıyla açık:
