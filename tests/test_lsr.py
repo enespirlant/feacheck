@@ -190,3 +190,38 @@ def test_incelmeyen_kaba_seviye_atlanir():
     ns, m = _plan_ns(lambda h: 30789 if h > 5 else 32854 if h > 4 else 47609 * (3.186 / h) ** 1.32)  # gerçek: 81 189 @ 2,124
     new = ns["plan_sizes"](m, [7.167, 4.778, 3.186], 1.5)
     assert new[0] == 4.778 and ns["R"]["coarse_shift"]["dropped_mm"] == [7.167]
+
+
+# ---------------------------------------------------------------- kör testten gelen kurallar
+def test_mesh_incelmediyse_supheli():
+    from feacheck.analysis import evaluate
+    # düğüm 30 000 → 31 000 → 32 000: gerçek h oranı ~1,01; tepe değişmiyor ama bu bilgi taşımaz
+    lv = [{"element_size_mm": s, "nodes": n, "max_vm": 100.0 + i * 0.01, "max_def": 0.1}
+          for i, (s, n) in enumerate([(7.0, 30000), (4.7, 31000), (3.1, 32000)])]
+    r = evaluate({"levels": lv}, {"exclusion_mm": 1.0, "gci_tol_pct": 5})
+    ds = r.get("design_stress") or {}
+    assert ds.get("verdict", "").startswith("şüpheli") and any("gerçekte incelmedi" in f for f in r["findings"])
+
+
+def test_simetri_onerisi_yalniz_dugum_siniri_ve_genis_belirsizlikte():
+    from feacheck.analysis import symmetry_hint
+    raw = {"levels": [{"nodes": 1}, {"nodes": 2, "skipped": "dugum limiti (200000 > 128000)"}]}
+    assert symmetry_hint(raw, {"design_stress": {"gci_pct": 6.0, "verdict": "güvenilir (geniş belirsizlik)"}})
+    assert symmetry_hint(raw, {"design_stress": {"gci_pct": 0.5, "verdict": "güvenilir"}}) is None
+    assert symmetry_hint({**raw, "symmetry_bcs": ["F1"]}, {}) is None
+
+
+def test_bozuk_govde_bastirilir_ve_tek_govdede_dokunulmaz():
+    from feacheck.mech_converge import TEMPLATE
+    a, b = TEMPLATE.index("def drop_invalid_bodies("), TEMPLATE.index("def read_s1(")
+
+    class B:
+        def __init__(self, name, v):
+            self.Name, self.Volume, self.Suppressed = name, v, False
+    ns = {"q_mm": lambda q: float(q), "ST": {}, "warn": lambda m: None, "geometry_extent_mm": lambda: 100.0}
+    exec(TEMPLATE[a:b], ns)
+    good, zero, huge = B("parca", 5e5), B("NONE", 0.0), B("bozuk", 5e7)
+    assert ns["drop_invalid_bodies"]([good, zero, huge]) == [good]
+    assert zero.Suppressed and huge.Suppressed and len(ns["ST"]["suppressed"]) == 2
+    only = B("tek", 0.0)
+    assert ns["drop_invalid_bodies"]([only]) == [only] and not only.Suppressed
