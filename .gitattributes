@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.png binary
+*.step binary
+*.mechdb binary
+*.bat text eol=crlf
