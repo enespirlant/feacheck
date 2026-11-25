@@ -3,6 +3,10 @@
 ## Yayınlanmamış
 
 ### Eklendi
+- **Masaüstü paneli** (`feacheck panel`, masaüstünde "feacheck paneli.bat"): tüm koşular tek sayfada; özet kutuları,
+  aranabilir/sıralanabilir tablo (karar, tasarım gerilmesi, GCI, LSR, emniyet, el hesabı farkı, düğüm, süre),
+  iki koşunun yan yana karşılaştırması (fark, yüzde fark), aynı modelin koşular boyunca tasarım gerilmesi ve GCI
+  bandı. Statik HTML, açık/koyu tema; her rapordan sonra kendiliğinden yenilenir.
 - **İkinci belirsizlik tahmini (LSR, Eça & Hoekstra 2014):** 4+ mesh seviyesinde tüm seviyelere en küçük kareler
   uydurması (ağırlıklı/ağırlıksız, δ_RE/δ1/δ2/δ12, σ ile seçim, Δφ, Fs 1,25/3). Rapor tablosunda "LSR U %" sütunu
   ve tasarım büyüklüğü için GCI ile kıyas; LSR belirgin büyükse "GCI iyimser olabilir" uyarısı. Kararı değiştirmez.

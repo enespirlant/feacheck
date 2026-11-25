@@ -69,7 +69,8 @@ teker çapı, motor torku, bağlantı şekli).
 - [x] Hazır el hesabı şablonları (sablonlar.py)
 - [x] Ansys içi giriş penceresi (pencere.py), model başına hafıza
 - [ ] Pencereyi Mechanical'da dene (feacheck_pencere_onizleme.py) ve düzelt
-- [ ] Masaüstü kontrol paneli: geçmiş koşular, rapor açma, iki koşuyu karşılaştırma, ayarlar
+- [x] Masaüstü kontrol paneli: geçmiş koşular, rapor açma, iki koşuyu karşılaştırma (ayar düzenleme yok: pencere yapıyor)
+- [x] LSR (Eça & Hoekstra 2014) ikinci belirsizlik tahmini
 
 ## Yol haritası (21.11, kullanıcının 70 maddelik listesinden seçilen sıra)
 - [x] #21 belirsizlik bütçesi, #27 yorulma ön değerlendirmesi, #38 varsayılan malzeme uyarısı

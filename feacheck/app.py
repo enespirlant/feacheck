@@ -202,6 +202,11 @@ def finalize(raw: dict, *, model_name: str | None = None, yield_mpa: float | Non
     attach_vehicle(res, raw, store.root, yuk_tipi)
     rid, folder = store.save(res)
     html = write(res, folder / "report.html")
+    try:
+        from .panel import write_panel
+        write_panel(store)
+    except Exception as e:  # panel yardımcı; raporu engellemesin
+        res.setdefault("warnings", []).append(f"Panel güncellenemedi: {e}")
     if open_browser:
         webbrowser.open(html.as_uri())
     return rid, html, res
@@ -448,5 +453,14 @@ def setup(home: Path | None = None, desktop: Path | None = None, pyexe: str | No
     except OSError:
         bat = home / "feacheck.bat"
         bat.write_text(BAT.replace("__PYEXE__", pyexe).replace("__ACTIVATE__", activate), encoding="utf-8")
-    return {"button": button, "oztest": oztest, "kiyas": kiyas, "bat": bat, "home": home,
+    # panel kısayolu: tüm koşular, karşılaştırma, eğilim (feacheck panel)
+    panel_bat = bat.parent / "feacheck paneli.bat"
+    panel_bat.write_text("@echo off\r\n" + (activate + "\r\n" if activate else "")
+                         + f'"{pyexe}" -m feacheck panel\r\n', encoding="utf-8")
+    try:
+        from .panel import write_panel
+        write_panel(Store(home))
+    except Exception:
+        pass
+    return {"button": button, "oztest": oztest, "kiyas": kiyas, "bat": bat, "panel_bat": panel_bat, "home": home,
             "one_liner": f'execfile(r"{button}")', "oztest_one_liner": f'execfile(r"{oztest}")'}

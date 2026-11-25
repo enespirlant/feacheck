@@ -63,6 +63,8 @@ def main(argv=None):
     c.add_argument("--gui", action="store_true", help="Mechanical penceresini göster")
     c.add_argument("--no-open", action="store_true", help="raporu tarayıcıda açma")
 
+    pn = sub.add_parser("panel", help="tüm koşuların paneli (karşılaştırma, eğilim)")
+    pn.add_argument("--no-open", action="store_true")
     lg = sub.add_parser("log", help="geçmiş kontroller")
     lg.add_argument("-n", type=int, default=15)
     sh = sub.add_parser("show", help="bir kontrolü göster")
@@ -144,6 +146,13 @@ Raporlar ve geçmiş: {r['home']}   (feacheck log ile listele)
         _print_summary(rid, res, html)
         if not a.no_open:
             webbrowser.open(html.as_uri())
+        return
+    if a.cmd == "panel":
+        from .panel import write_panel
+        out = write_panel(store)
+        print(f"Panel: {out}")
+        if not a.no_open:
+            webbrowser.open(out.as_uri())
         return
     if a.cmd == "log":
         for e in store.log(a.n):
