@@ -111,6 +111,8 @@ feacheck R1'de tasarım değeri vermeyip "gösterge" dedi; beklenen davranış b
 | R5 | 6 vakanın 6'sı doğru tespit edildi | Bkz. `docs/HATA_KATALOGU.md` |
 | R2 | 4 geçti, 2 vaka Ansys'te çözülemedi (NotSolved) | Çözülemeyen vakalar ayrı sayılır |
 | K3 (arayüzsüz, 25.11) | ilk koşuda 5/6, düzeltmeden sonra 6/6 | `feacheck kiyas oztest`; ikinci Fixed kaçtı, bkz. §5 madde 7 |
+| K1 (arayüzsüz) | 5 geçti, 1 atlandı (Force yok) | basınç yüklü model |
+| K5 (arayüzsüz) | 4 geçti, 1 kaldı, 1 atlandı (eğri yüz yok) | "temel" kaldı: yük bilerek akma üstünde, temiz referans değil. Yük×5 oranı önce yanlış seviyeler kıyaslandığı için 4,41 görünüyordu (katalog hatası, düzeltildi; aynı seviyede 5,00) |
 
 ### 4.3 Kıyas seti K1–K5
 

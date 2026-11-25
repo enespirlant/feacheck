@@ -273,8 +273,14 @@ def _peak(r):
 
 
 def _ratio(r, base):
-    a, b = _peak(r), _peak(base) if base else None
-    return a / b if a and b else None
+    """Aynı mesh seviyesinde oran: bozuk vakalarda ek seviye kapalı olduğundan seviye sayıları farklı olabilir
+    (K5 öz testi 25.11: temel 4, yük×5 3 seviye; son seviyeler kıyaslanınca 4,41 çıktı, aynı seviyede 5,00)."""
+    if not base:
+        return None
+    a = [x["max_vm"] for x in r.get("levels", []) if "max_vm" in x]
+    b = [x["max_vm"] for x in base.get("levels", []) if "max_vm" in x]
+    k = min(len(a), len(b))
+    return a[k - 1] / b[k - 1] if k and b[k - 1] else None
 
 
 def run_catalog(folder: Path, open_browser: bool = True) -> Path:
