@@ -235,6 +235,10 @@ Doğrulama çalışmasının asıl değeri aracın kendi hatalarını ortaya ç�
   *J. Fluids Eng.* 116(3), 405–413.
 - Roache, P. J. (1998). *Verification and Validation in Computational Science and Engineering*.
   Hermosa.
+- Eça, L., Hoekstra, M. (2014). A procedure for the estimation of the numerical uncertainty of CFD calculations
+  based on grid refinement studies. *J. Comput. Phys.* 262, 104–130 (LSR).
+- Zienkiewicz, O. C., Zhu, J. Z. (1987). A simple error estimator and adaptive procedure for practical engineering
+  analysis. *Int. J. Numer. Methods Eng.* 24(2), 337–357 (ZZ).
 - Williams, M. L. (1952). Stress singularities resulting from various boundary conditions in angular
   corners of plates in extension. *J. Appl. Mech.* 19, 526–528.
 - Timoshenko, S. P., Goodier, J. N. *Theory of Elasticity*, kalın cidarlı silindir (Lamé).
