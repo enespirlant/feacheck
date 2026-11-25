@@ -73,6 +73,22 @@ GCI = %2,2). Bu bir testtir; kodun formülü doğru uyguladığının kanıtı.
 durumda **salınım ya da küçülen adım** varsa sonuç "güvenilir (küçük değişim)" sayılır. **Aynı yönde büyüyen** adımlar ise
 gürültü değildir: seri yakınsamıyordur. (Bu ayrım R5'te gerçek bir hatayı düzeltti, bkz. §7.)
 
+### 4b. İkinci tahmin: en küçük kareler (LSR)
+
+GCI yalnız son üç seviyeyi kullanır ve seviyeler arasındaki saçılmayı göremez. Dört ve daha fazla seviye varsa
+feacheck tüm seviyelere Eça & Hoekstra (2014) yöntemiyle eğri uydurur (`lsr.py`):
+
+1. φᵢ = φ₀ + α·hᵢᵖ en küçük kareler anlamında, ağırlıksız ve ağırlıklı (wᵢ ∝ 1/hᵢ, ince mesh daha değerli)
+   çözülür; uydurmanın standart sapması σ saçılmanın ölçüsüdür.
+2. 0,5 ≤ p ≤ 2 ise hata ε = α·hᵖ. p > 2 ise sabit üslü δ₁ = α·h ve δ₂ = α·h², p < 0,5 ya da p bulunamazsa ayrıca
+   δ₁₂ = α₁h + α₂h² uydurulur; en küçük σ'lı uydurma seçilir.
+3. Veri aralığı Δφ = (φmax − φmin)/(n − 1). Fs = 1,25 yalnız 0,5 ≤ p < 2,1 ve σ < Δφ ise, değilse 3.
+4. σ < Δφ: U = Fs·|ε| + σ + |φᵢ − φfit|. σ ≥ Δφ: U = 3(σ/Δφ)(|ε| + σ + |φᵢ − φfit|).
+
+Saçılmasız, beklenen mertebede veride sonuç GCI'ye iner. LSR belirgin büyük çıkarsa rapor "GCI iyimser olabilir"
+der. LSR kararı değiştirmez; GCI'yi denetler. **Doğrulama:** ITTC 7.5-03-01-01'deki JBC örneğini (5 grid)
+%5 içinde üretir (fark: σ tanımındaki ağırlık normalizasyonu). K3'te LSR %1,0, GCI %2,85.
+
 ## 5. Tekillik ayrımı
 
 Ham tepe değer yakınsamıyorsa, büyüme üssü q ölçülür: σ ∝ h^(−q), q = ln(σ_ince/σ_kaba) / ln(h_kaba/h_ince).

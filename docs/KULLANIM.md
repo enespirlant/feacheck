@@ -28,11 +28,21 @@ Düğmeyi kalıcı yapmak için satırı Mechanical › Automation › Manage (U
 
 1. Modelini her zamanki gibi kur: geometri, malzeme, mesnetler, yükler. Mesh'i varsayılanda bırak.
 2. Ağaçta analizine tıkla, feacheck düğmesine bas.
-3. Malzeme penceresinde akma dayanımını onayla ya da değiştir.
+3. **Kontrol ayarları penceresi** açılır (çözüm başlamadan önce). Çoğu zaman hiçbir şeyi değiştirmeden
+   "Kontrolü başlat"a basmak yeter:
+   - *Akma dayanımı* malzemeden dolu gelir; doğru değilse düzelt.
+   - *El hesabı* isteğe bağlı: "Yok", "elle değer gir" ya da hazır şablon (delikli levha, kademeli mil, kiriş,
+     burulma, Lamé silindiri...). Şablonda kuvvet/moment modeldeki tek Force/Moment'ten doldurulur; ölçüleri sen girersin.
+   - *Belirsizlik bütçesi* (yük, akma, E toleransı) ve *yorulma* (Sut, yüzey, R) isteğe bağlı.
+   - Girdiklerin bu model için hatırlanır. "İptal" modele dokunmaz.
 4. Birkaç dakika sonra rapor tarayıcıda açılır.
 5. feacheck mesh'i son seviyede bırakır: kendi sonuçların için bir kez daha **Solve** et.
 
 Raporlar ve geçmiş veri klasöründedir (`C:\Users\<sen>\feacheck`): `feacheck log` listeler, `feacheck show <no>` açar.
+
+**Panel.** Masaüstündeki "feacheck paneli" (ya da `feacheck panel`) tüm koşuları tek sayfada gösterir: aranabilir
+tablo, iki koşunun yan yana karşılaştırması ve aynı modelin koşular boyunca tasarım gerilmesi. Her rapordan sonra
+kendiliğinden güncellenir.
 
 ## 3. Raporu okumak
 
@@ -55,7 +65,7 @@ aralığın kenarında), **düşük** (yakınsama zayıf doğrulandı; değer GC
 
 ## 4. El hesabıyla karşılaştırma
 
-Veri klasöründeki `elhesap.yaml`'a model adında geçen bir anahtarla değer ya da aralık yaz:
+En kolayı Ansys penceresindeki hazır şablonlardır (bkz. §2). Kalıcı ya da şablona uymayan durumlar için veri klasöründeki `elhesap.yaml`'a model adında geçen bir anahtarla değer, aralık ya da şablon yaz (pencerede girilen el hesabı bu dosyanın önüne geçer):
 
 ```yaml
 Konsol aks:
@@ -65,6 +75,10 @@ L_braket_R5:
   alt: 168              # iki bağımsız el hesabıyla sınırlanan durum
   ust: 201
   aciklama: "Alt: omuz radyusu Kt (Peterson). Üst: Winkler eğri kiriş."
+K3_delikli_levha:
+  sablon: delikli_levha  # feacheck/sablonlar.py
+  girdiler: {F: 50000, W: 100, d: 30, t: 10}
+  tolerans: 5
 ```
 
 Hesaplar için `feacheck/handcalc.py`: kiriş eğilme/burulma, konsol sehimi, von Mises, Winkler eğri kiriş, delikli levha
