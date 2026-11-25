@@ -193,7 +193,8 @@ toleransın içinde; gerilmeler §4.3'teki arayüzlü koşularla aynı (K3 169,2
 K2 25 s, K3 33 s, K4 53 s, K5 31 s (Mechanical açılışı dahil). İlk arayüzsüz koşu bir hata buldu: Workbench'siz
 Mechanical'da `analysis.SystemCaption` istisna atıyordu.
 
-Kıyas setine iki L-braket eklendi (aynı sınır şartları betikle kurulur): keskin köşe 133,7 MPa (kiriş teorisi 133,3, %+0,3; geometrik tekillik, q = 0,497) ve R5 183,6 MPa (aralık 168–201; radyus yerel serisi, GCI %8,04). İkisi de 15–17.11'deki arayüzlü koşularla birebir aynı. Yedi kıyasın yedisi toleransta.
+Kıyas setine iki L-braket eklendi (aynı sınır şartları betikle kurulur): keskin köşe 133,7 MPa (kiriş teorisi 133,3, %+0,3; geometrik tekillik, q = 0,497) ve R5 183,6 MPa (aralık 168–201; radyus yerel serisi, GCI %8,04). İkisi de 15–17.11'deki arayüzlü koşularla birebir aynı. Simetrisiz tam model olarak delikli plaka (200×50×5, Ø10, bir uç ankastre, 10 kN) eklendi: 127,4 MPa, Peterson
+Kt ile 125,3 MPa (%+1,7), GCI %0,19, tekillik yok. Sekiz kıyasın sekizi toleransta.
 
 **ZZ enerji normu hatası** (Zienkiewicz & Zhu 1987; η = √(ΣSERR/(ΣSENE+ΣSERR)), hız log-log en küçük kareler):
 
@@ -206,6 +207,7 @@ Kıyas setine iki L-braket eklendi (aynı sınır şartları betikle kurulur): k
 | K5 konsol | – → 1,27 (en ince) | 0,95 | tekillik baskın | sınır şartı tekilliği |
 | L-braket keskin köşe | 15,3 → 11,9 → 9,4 | 0,68 | tekillik baskın (kuram: 90° köşede λ ≈ 0,545) | geometrik tekillik, q = 0,497 |
 | L-braket R5 (global seviyeler) | 5,5 → 3,0 → 1,9 | 1,58 | ara: radyus global mesh'te tam çözülmüyor | çözülmemiş radyus → yerel seri |
+| Delikli plaka (tam model) | 5,45 → 2,51 → 1,22 → 0,76 | 2,02 | düzgün (kuadratik elemanın kuramsal hızı) | yok |
 
 Kuramsal kestirim ‖e‖_E ∝ h^min(p, λ): tekillik ve çözülmemiş radyus hızı düşürüyor, düzgün çözümler yüksek hızda.
 ZZ sonucu tepe gerilmesinden bağımsız bir global ölçü olduğu için tekillik kararını çapraz doğruluyor. Düzgün

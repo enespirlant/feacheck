@@ -1,5 +1,7 @@
 # feacheck: Ansys Mechanical için otomatik FEA çözüm doğrulama
 
+[![tests](https://github.com/enespirlant/feacheck/actions/workflows/tests.yml/badge.svg)](https://github.com/enespirlant/feacheck/actions/workflows/tests.yml)
+
 > "Bu FEA sonucuna güvenebilir miyim?" sorusunu tek düğmeyle, ölçülmüş bir belirsizlik ve gerekçeli bir kararla
 > cevaplar. (English: [README.en.md](README.en.md))
 
@@ -10,10 +12,10 @@ tasarımda **hangi değeri** kullanmalısın ve kurulumda **hangi hatalar** var.
 
 | | |
 |---|---|
-| **7 / 7** kıyas problemi toleransın içinde, en büyük sapma **%3,2** | Lamé, NAFEMS LE1, delikli levha, kademeli mil, konsol kiriş, L-braket (keskin köşe, R5) |
+| **8 / 8** kıyas problemi toleransın içinde, en büyük sapma **%3,2** | Lamé, NAFEMS LE1, delikli levha, kademeli mil, konsol kiriş, L-braket (keskin köşe, R5), tam modelli delikli plaka |
 | **3 bağımsız** sayısal belirsizlik tahmini | GCI (Celik 2008), en küçük kareler (Eça & Hoekstra 2014), ZZ enerji normu (Zienkiewicz & Zhu 1987) |
 | **~30 dk → 34 s** | 116 bin düğümlü dört seviyeli koşu; Mechanical konsolunun satır izleme kipi kapatılarak |
-| **Arayüzsüz regresyon** | `feacheck kiyas batch`: yedi kıyası STEP'ten kurup Mechanical'da `-b` kipinde koşar; `kiyas oztest` öz test kataloğunu koşar |
+| **Arayüzsüz regresyon** | `feacheck kiyas batch`: sekiz kıyası STEP'ten kurup Mechanical'da `-b` kipinde koşar; `kiyas oztest` öz test kataloğunu koşar |
 | **152** birim testi | karar mantığı Ansys olmadan sınanır; yayımlanmış örnekler (Celik Tablo 1, ITTC) yeniden üretilir |
 
 ![K3 raporu](docs/gorseller/rapor_k3.png)
@@ -53,12 +55,13 @@ Ansys 2024 R1. Geometriler betikle üretildi, araç hiçbir ayar değiştirilmed
 | K5 konsol kiriş | 278,2 (x = 14,6 mm'de kiriş teorisi) | 278,1 | %−0,03 | %0,36 |
 | L-braket keskin köşe | 133,3 (kiriş teorisi, köşeden uzakta) | 133,7 | %+0,3 | %0,05 |
 | L-braket R5 | 168–201 (Peterson Kt / Winkler) | 183,6 (radyus serisi) | aralıkta | %8,0 |
+| Delikli plaka, tam model, bir uç ankastre | 125,3 (Peterson Kt) | 127,4 | %+1,7 | %0,19 |
 
 K5'te ankastre kenardaki tepe 313 → 356 → 406 → 461 MPa büyüdü (sabit q ≈ 0,37); araç bunu sınır şartı tekilliği
 olarak ayırdı ve değeri dışlama bölgesinin dışından aldı. Keskin köşeli L-brakette ölçülen q = 0,497, Williams'ın
 90° köşe değeri 0,455. ZZ enerji hatasının azalma hızı bağımsız bir çapraz kontrol veriyor: düzgün vakalarda
-k = 2,7–3,2, çözülmemiş radyusta (K4 global) 1,2, ankastre tekilliğinde (K5) 0,95, keskin köşede 0,68 (kuram 0,545). Yedi kıyas `feacheck kiyas batch`
-ile arayüzsüz Mechanical'da tek komutla yeniden koşulur (~4 dk). Kıyas ve öz test çalışması araçta beş hata buldu ve düzeltildi.
+k = 2,7–3,2, çözülmemiş radyusta (K4 global) 1,2, ankastre tekilliğinde (K5) 0,95, keskin köşede 0,68 (kuram 0,545). Sekiz kıyas `feacheck kiyas batch`
+ile arayüzsüz Mechanical'da tek komutla yeniden koşulur (~5 dk). Kıyas ve öz test çalışması araçta beş hata buldu ve düzeltildi.
 Ayrıntı: [docs/DOGRULAMA.md](docs/DOGRULAMA.md) · Öz test kataloğu: [docs/HATA_KATALOGU.md](docs/HATA_KATALOGU.md)
 
 ## Panel

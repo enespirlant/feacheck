@@ -123,6 +123,13 @@ KIYASLAR = {
         "aciklama": "L-braket, R5 iç köşe radyusu (yerel sıklaştırma ile çözülmeli), dikey kol ucunda 1000 N",
         "ref": _lb_r5,
     },
+    # Simetrisiz tam model: bir ucu ankastre, diğer ucu çekme (ankastre Poisson daralmasını engeller; delik
+    # 100 mm uzakta, Saint-Venant etkisi küçük)
+    "delikli_plaka": {
+        "olcu": {"L": 200.0, "W": 50.0, "t": 5.0, "d": 10.0, "F": 10000.0},
+        "aciklama": "Delikli plaka 200×50×5, Ø10, tam model, bir uç ankastre, diğer uçta 10 kN çekme",
+        "ref": _levha,
+    },
 }
 
 
@@ -183,6 +190,11 @@ SINIR_SARTLARI = {
     "L_braket_R5": [
         ("Fixed", (80.0, 15.0, 5.0), 300.0, None, None),
         ("Force", (5.0, 15.0, 70.0), 300.0, -1000.0, "x"),
+    ],
+    # plaka_kuvvet.json ile aynı yüzler (merkez orijinde)
+    "delikli_plaka": [
+        ("Fixed", (-100.0, 0.0, 0.0), 250.0, None, None),
+        ("Force", (100.0, 0.0, 0.0), 250.0, 10000.0, "x"),
     ],
 }
 

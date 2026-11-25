@@ -24,12 +24,12 @@ Mechanical 2024 R1 içinde tek düğmeyle çalışan, modeli değiştirmeden sis
 4. Her seviyede Zienkiewicz–Zhu (1987) enerji normu hata tahmincisini okur ve azalma hızını kuramsal
    h^min(p, λ) kestirimiyle karşılaştırır.
 
-Yedi kıyas probleminde (Lamé silindiri, NAFEMS LE1, delikli levha, kademeli mil, konsol kiriş, keskin köşeli ve
-R5 radyuslu L-braket) aracın verdiği tasarım gerilmesi bağımsız referanslardan en çok %3,2 sapmıştır; yedisi de
-önceden belirlenen toleransın içindedir.
+Sekiz kıyas probleminde (Lamé silindiri, NAFEMS LE1, simetrik ve tam modelli delikli levha, kademeli mil, konsol
+kiriş, keskin köşeli ve R5 radyuslu L-braket) aracın verdiği tasarım gerilmesi bağımsız referanslardan en çok
+%3,2 sapmıştır; sekizi de önceden belirlenen toleransın içindedir.
 Bilerek bozulmuş kurulumlardan oluşan öz test kataloğunun R5 modelinde koşulan altı vakasının altısı doğru tespit edilmiştir.
 Kıyas ve öz test çalışmaları araçta beş hata ortaya çıkarmış ve bunlar düzeltilmiştir. Enerji normu hatasının azalma hızı
-tekillik kararını bağımsız olarak doğrulamış (düzgün vakalarda 2,7–3,2, ankastre tekilliğinde 0,95, keskin köşede 0,68); yedi kıyas
+tekillik kararını bağımsız olarak doğrulamış (düzgün vakalarda 2,7–3,2, ankastre tekilliğinde 0,95, keskin köşede 0,68); sekiz kıyas
 arayüzsüz Mechanical'da tek komutla yeniden koşulabilmektedir. Ayrıca Mechanical betik konsolunun satır izleme kipinin Python adımlarını
 ~1000 kat yavaşlattığı ölçülmüş, bu kip koşu süresince kapatılarak 116 bin düğümlü dört seviyeli bir koşunun süresi
 ~30 dakikadan 34 saniyeye indirilmiştir.
@@ -193,6 +193,7 @@ beş K vakası için toplam ~165 s, iki L-braket için ~72 s. ZZ hatasının mes
 | K5 konsol | – → 1,27 (en ince) | 0,95 | tekillik baskın | sınır şartı tekilliği |
 | L-braket keskin köşe | 15,3 → 11,9 → 9,4 | 0,68 | tekillik baskın (kuram: 90° köşede λ ≈ 0,545) | geometrik tekillik, q = 0,497 |
 | L-braket R5 (global seviyeler) | 5,5 → 3,0 → 1,9 | 1,58 | ara: radyus global mesh'te tam çözülmüyor | çözülmemiş radyus → yerel seri |
+| Delikli plaka (tam model) | 5,45 → 2,51 → 1,22 → 0,76 | 2,02 | düzgün (kuadratik elemanın kuramsal hızı) | yok |
 
 Düzgün vakalarda k ≥ 2,6, çözülmemiş radyuslarda 1,2–1,6, ankastre tekilliğinde 0,95, keskin iç köşede 0,68
 (kuramsal λ ≈ 0,545). Bu, tepe gerilmesinin büyüme üssüne
@@ -224,7 +225,7 @@ kaldı. Sürenin tamamı artık mesh ve çözücüdedir.
 
 feacheck, FE kullanıcısının çoğunlukla atladığı çözüm doğrulama adımını tek düğmeye indirger ve "bu sayıya
 güvenebilir miyim?" sorusuna ölçülmüş bir belirsizlik, gerekçeli bir karar izi ve kaynaklı bir el hesabı kıyası
-ile cevap verir. Yedi kıyas probleminde tasarım değerleri referansların %3,2 içinde kalmış, tekillikler gerçek
+ile cevap verir. Sekiz kıyas probleminde tasarım değerleri referansların %3,2 içinde kalmış, tekillikler gerçek
 gerilmelerden doğru ayrılmış ve araç kendi hatalarını kıyas çalışması sırasında ortaya çıkarmıştır.
 
 **Gelecek çalışma**: ZZ tahmincisinin yerel (eleman bazlı) haritası ile yerel sıklaştırma bölgesinin otomatik

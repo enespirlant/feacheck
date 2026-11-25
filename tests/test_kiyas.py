@@ -71,7 +71,10 @@ def _faces(ad):
     pytest.importorskip("cadquery")
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
     import make_kiyas
-    if ad.startswith("L_braket"):
+    if ad == "delikli_plaka":   # parts/delikli_plaka.step: orijinde ortalanmış 200×50×5, Ø10 delik
+        import cadquery as cq
+        s = cq.Workplane("XY").box(200, 50, 5).faces(">Z").workplane().hole(10).val()
+    elif ad.startswith("L_braket"):
         import make_lbraket
         s = make_lbraket.lbraket(0.0 if ad.endswith("keskin") else 5.0).val()
     else:
