@@ -35,7 +35,8 @@ def test_mechanical_scripti_ascii_ve_sozdizimi(tmp_path):
     p = K.build_kiyas(tmp_path, tmp_path / "feacheck_button.py")
     src = p.read_bytes().decode("ascii").replace("\r\n", "\n")  # Windows'ta CRLF yazılır
     ast.parse(src)
-    assert "finally:\n    FEACHECK_SESSIZ = False" in src  # konsolda açık kalmasın
+    assert "finally:\n        FEACHECK_SESSIZ = False" in src  # konsolda açık kalmasın
+    assert "FEACHECK_SADECE_KURULUM" in src  # öz test toplu koşusu yalnız sınır şartlarını kurar
     assert "FEACHECK_SESSIZ = True" in src and "AddFrictionlessSupport" in src and "K5_konsol" in src
 
 

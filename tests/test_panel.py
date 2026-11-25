@@ -66,3 +66,25 @@ def test_kiyas_batch_surucu_ve_sonuc(tmp_path, monkeypatch):
     monkeypatch.setattr(subprocess, "run", fake_run)
     out = K.batch(tmp_path, ["K1_Lame", "K2_NAFEMS_LE1"], exe=exe)
     assert out[0]["ok"] and not out[1]["ok"] and "STEP yok" in out[1]["log"]
+
+
+def test_oztest_batch_surucusu_derlenir(tmp_path, monkeypatch):
+    import ast
+    import subprocess
+
+    from feacheck import kiyas as K
+    (tmp_path / "parts").mkdir()
+    exe = tmp_path / "AnsysWBU.exe"
+    exe.write_text("", encoding="ascii")
+    monkeypatch.setattr(K, "build_kiyas", lambda home, button: tmp_path / "feacheck_kiyas.py")
+    seen = {}
+
+    def fake_run(cmd, timeout, capture_output):
+        src = Path(cmd[-1]).read_text(encoding="ascii")
+        ast.parse(src)
+        seen["src"] = src
+        (tmp_path / "batch" / "oztest_K3_delikli_levha.log").write_text("ok=True\nlineer: tamam", encoding="utf-8")
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    out = K.batch_oztest(tmp_path, ["K3_delikli_levha"], exe=exe)
+    assert out[0]["ok"] and "FEACHECK_SADECE_KURULUM = True" in seen["src"]
+    assert seen["src"].index("FEACHECK_SADECE_KURULUM") < seen["src"].index("feacheck_oztest.py")

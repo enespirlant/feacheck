@@ -226,11 +226,12 @@ _app.ActiveUnitSystem = _old_u
 ExtAPI.DataModel.Tree.Activate([_A])
 FEACHECK_SESSIZ = True
 FEACHECK_YUK_TIPI = "yok"
-try:
-    execfile(r"__BUTTON__")
-finally:
-    FEACHECK_SESSIZ = False  # konsol oturumunda kalirsa sonraki normal buton da soru sormadan calisir
-    FEACHECK_YUK_TIPI = None
+if not globals().get("FEACHECK_SADECE_KURULUM"):   # oz test toplu kosusu yalniz sinir sartlarini kurar
+    try:
+        execfile(r"__BUTTON__")
+    finally:
+        FEACHECK_SESSIZ = False  # konsol oturumunda kalirsa sonraki normal buton da soru sormadan calisir
+        FEACHECK_YUK_TIPI = None
 '''
 
 
@@ -405,6 +406,60 @@ def batch(home, names: list[str] | None = None, exe=None, timeout_s: int = 1800)
         drv = work / f"{ad}_surucu.py"
         drv.write_text(BATCH_DRIVER.replace("__LOG__", str(log)).replace("__STEP__", str(step))
                        .replace("__KIYAS__", str(kiyas_py)), encoding="ascii")
+        t0 = time.time()
+        try:
+            subprocess.run([str(exe), "-DSApplet", "-AppModeMech", "-nosplash", "-notabctrl", "-b", "-script",
+                            str(drv)], timeout=timeout_s, capture_output=True)
+        except subprocess.TimeoutExpired:
+            pass
+        text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else "günlük yazılmadı"
+        out.append({"ad": ad, "ok": "ok=True" in text, "sure_s": round(time.time() - t0, 1), "log": text})
+    return out
+
+
+OZTEST_DRIVER_TAIL = r'''
+try:
+    FEACHECK_SADECE_KURULUM = True
+    execfile(r"__KIYAS__")
+    FEACHECK_SADECE_KURULUM = False
+    FEACHECK_BATCH = True
+    execfile(r"__OZTEST__")
+    _log("ok=True")
+    _log("katalog=%s" % R.get("katalog_dir"))
+    for _s in R.get("katalog_ozet") or []:
+        _log(_s)
+except Exception:
+    _log("HATA " + traceback.format_exc())
+'''
+
+
+def batch_oztest(home, names: list[str], exe=None, timeout_s: int = 3600) -> list[dict]:
+    """Öz test kataloğunu (bilerek bozulmuş kurulumlar) kıyas parçalarında arayüzsüz koşar."""
+    import subprocess
+    import time
+    from pathlib import Path
+    home = Path(home)
+    exe = Path(exe) if exe else find_mechanical()
+    if exe is None or not exe.exists():
+        raise FileNotFoundError("AnsysWBU.exe bulunamadı")
+    kiyas_py = build_kiyas(home, home / "feacheck_button.py")
+    work = home / "batch"
+    work.mkdir(exist_ok=True)
+    head = BATCH_DRIVER[:BATCH_DRIVER.index("    FEACHECK_BATCH = True")]
+    head = head[:head.rindex("try:")]
+    setup = BATCH_DRIVER[BATCH_DRIVER.index("try:"):BATCH_DRIVER.index("    FEACHECK_BATCH = True")]
+    setup = setup.replace("try:\n", "", 1)
+    out = []
+    for ad in names:
+        step = home / "parts" / f"{ad}.step"
+        log = work / f"oztest_{ad}.log"
+        log.unlink(missing_ok=True)
+        drv = work / f"oztest_{ad}_surucu.py"
+        src = (head + "try:\n" + setup + "except Exception:\n    _log(\"HATA kurulum \" + traceback.format_exc())\n"
+               + OZTEST_DRIVER_TAIL)
+        drv.write_text(src.replace("__LOG__", str(log)).replace("__STEP__", str(step))
+                       .replace("__KIYAS__", str(kiyas_py)).replace("__OZTEST__", str(home / "feacheck_oztest.py")),
+                       encoding="ascii")
         t0 = time.time()
         try:
             subprocess.run([str(exe), "-DSApplet", "-AppModeMech", "-nosplash", "-notabctrl", "-b", "-script",

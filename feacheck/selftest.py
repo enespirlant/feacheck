@@ -231,11 +231,17 @@ else:
         _f.close()
         _KAT_SUM.append("%s: %s" % (_cid, "tamam" if R["ok"] else "durdu (" + "; ".join(R["errors"])[:80] + ")"))
     from System.Diagnostics import Process, ProcessStartInfo
-    _psi = ProcessStartInfo(PYEXE, '-m feacheck katalog "%s"' % _KAT_OUT)
+    _KAT_BATCH = bool(globals().get("FEACHECK_BATCH"))
+    _psi = ProcessStartInfo(PYEXE, '-m feacheck katalog "%s"%s' % (_KAT_OUT, " --no-open" if _KAT_BATCH else ""))
     _psi.UseShellExecute = False
     _psi.CreateNoWindow = True
-    Process.Start(_psi)
-    MessageBox.Show("Oz test bitti, model eski haline getirildi.\n\n" + "\n".join(_KAT_SUM) +
+    _kp = Process.Start(_psi)
+    if _KAT_BATCH:
+        _kp.WaitForExit(600000)
+        R["katalog_dir"] = _KAT_OUT
+        R["katalog_ozet"] = _KAT_SUM
+    else:
+      MessageBox.Show("Oz test bitti, model eski haline getirildi.\n\n" + "\n".join(_KAT_SUM) +
                     "\n\nOzet rapor tarayicida acilacak. Kendi sonuclarin icin tekrar Solve et.", "feacheck")
 '''
 
