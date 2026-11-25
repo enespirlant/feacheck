@@ -225,3 +225,10 @@ def test_bozuk_govde_bastirilir_ve_tek_govdede_dokunulmaz():
     assert zero.Suppressed and huge.Suppressed and len(ns["ST"]["suppressed"]) == 2
     only = B("tek", 0.0)
     assert ns["drop_invalid_bodies"]([only]) == [only] and not only.Suppressed
+
+
+def test_en_kaba_mesh_sigmazsa_aciklayici_hata():
+    from feacheck.analysis import evaluate
+    r = evaluate({"levels": [{"element_size_mm": 114.49, "nodes": 157794,
+                              "skipped": "dugum limiti (157794 > 128000)"}]}, {"exclusion_mm": 1, "gci_tol_pct": 5})
+    assert "157.794 düğüm, eleman boyu 114.49 mm" in r["errors"][0] and "defeaturing" in r["errors"][0]

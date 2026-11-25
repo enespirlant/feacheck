@@ -464,11 +464,12 @@ def evaluate(raw: dict, cfg: dict) -> dict:
         if first_skip is not None and len(levels) == 0:
             # NIST CTC-02/04 (25.11): yüzlerce küçük delik mesh'i belirliyor; 114 mm global boyda bile 157 bin düğüm
             out["errors"].append(
-                f"Parça en kaba mesh'te bile düğüm sınırına sığmıyor ({int(first_skip.get('nodes', 0)):,} düğüm, "
-                f"eleman boyu {float(first_skip.get('element_size_mm', 0)):g} mm): küçük özellikler (delikler, "
-                "radyuslar, pahlar) mesh'i belirliyor, global boyu büyütmek düğüm sayısını düşürmüyor. İncelenen "
-                "bölgeyle ilgisiz küçük özellikleri bastır (defeaturing), parçanın yalnız ilgili bölümünü modelle "
-                "ya da simetri kullan.".replace(",", "."))
+                "Parça en kaba mesh'te bile düğüm sınırına sığmıyor ("
+                + f"{int(first_skip.get('nodes', 0)):,}".replace(",", ".")
+                + f" düğüm, eleman boyu {float(first_skip.get('element_size_mm', 0)):g} mm): küçük özellikler "
+                "(delikler, radyuslar, pahlar) mesh'i belirliyor, global boyu büyütmek düğüm sayısını düşürmüyor. "
+                "İncelenen bölgeyle ilgisiz küçük özellikleri bastır (defeaturing), parçanın yalnız ilgili bölümünü "
+                "modelle ya da simetri kullan.")
         else:
             out["errors"].append("En az iki çözülmüş mesh seviyesi gerekli.")
         return out
