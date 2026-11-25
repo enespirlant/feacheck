@@ -65,6 +65,12 @@ teker çapı, motor torku, bağlantı şekli).
       ayarlar.yaml orada uygulanmıyor; şablonun kendi hesabına bırakılmalı
 - [x] 12. Radyus serisi gerçek veriyle gelince sentetik fixture'ların yanına gerçek golden test ekle
 
+## Arayüz (25.11, kullanıcı seçti: önce Ansys penceresi, sonra panel; el hesabı yerine hazır şablonlar)
+- [x] Hazır el hesabı şablonları (sablonlar.py)
+- [x] Ansys içi giriş penceresi (pencere.py), model başına hafıza
+- [ ] Pencereyi Mechanical'da dene (feacheck_pencere_onizleme.py) ve düzelt
+- [ ] Masaüstü kontrol paneli: geçmiş koşular, rapor açma, iki koşuyu karşılaştırma, ayarlar
+
 ## Yol haritası (21.11, kullanıcının 70 maddelik listesinden seçilen sıra)
 - [x] #21 belirsizlik bütçesi, #27 yorulma ön değerlendirmesi, #38 varsayılan malzeme uyarısı
 - [ ] Shigley f kesri eğri uydurmasını kitaptaki şekille teyit et (`fatigue.f_fraction`)

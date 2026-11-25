@@ -62,6 +62,8 @@ ELHESAP_HELP = """# feacheck el hesabı karşılaştırmaları.
 # Her giriş, adı Mechanical model adında geçen (büyük/küçük harf duyarsız) modele uygulanır.
 # Tek değer:   deger: 113.3            (tolerans: 10  → ±%10)
 # Aralık:      alt: 168, ust: 201      (iki bağımsız el hesabıyla sınırlanan durumlar için)
+# Şablon:      sablon: delikli_levha, girdiler: {F: 50000, W: 100, d: 30, t: 10}  (feacheck/sablonlar.py)
+# Ansys penceresinde girilen el hesabı bu dosyadaki girişin önüne geçer.
 # Hesap için feacheck/handcalc.py: kiriş, burulma, Winkler eğri kiriş, delikli levha ve mil omzu Kt.
 # İsteğe bağlı belirsizlik bütçesi (%):  yuk_toleransi: 5, akma_toleransi: 8, e_toleransi: 3
 # İsteğe bağlı yorulma ön değerlendirmesi (çelik, Shigley):
@@ -97,7 +99,20 @@ def load_handcalc(model: str, home: Path | None = None) -> dict | None:
 
 
 def attach_handcalc(res: dict, hc: dict | None) -> None:
-    """Tasarım değerini (yoksa gösterge değeri) el hesabıyla karşılaştırıp sonuca ekler."""
+    """Tasarım değerini (yoksa gösterge değeri) el hesabıyla karşılaştırıp sonuca ekler.
+
+    Girişte `sablon` + `girdiler` varsa referans değer hazır şablondan (sablonlar.py) hesaplanır."""
+    sab = None
+    if hc and hc.get("sablon"):
+        from .sablonlar import hesapla
+        try:
+            sab = hesapla(str(hc["sablon"]), hc.get("girdiler") or {})
+        except (TypeError, ValueError) as e:
+            res.setdefault("warnings", []).append(f"El hesabı şablonu '{hc.get('sablon')}' hesaplanamadı: {e}")
+            return
+        hc = {**hc, "deger": round(sab["value"], 4),
+              "aciklama": hc.get("aciklama") or f"{sab['ad']}: {sab['formula']}. Kaynak: {sab['source']}. "
+                                                 f"Uygunluk: {sab['uygun']}"}
     if not hc or all(hc.get(k) is None for k in ("deger", "alt", "ust")):
         return  # giriş yalnız tolerans/yorulma verisi taşıyor olabilir
     from .handcalc import compare
@@ -114,8 +129,10 @@ def attach_handcalc(res: dict, hc: dict | None) -> None:
     except (KeyError, TypeError, ValueError) as e:
         res.setdefault("warnings", []).append(f"elhesap.yaml '{hc.get('key')}' girişi okunamadı: {e}")
         return
-    c.update({"key": hc["key"], "note": hc.get("aciklama", ""), "fea_mpa": float(fea),
+    c.update({"key": hc.get("key", "pencere girişi"), "note": hc.get("aciklama", ""), "fea_mpa": float(fea),
               "fea_kind": "ince mesh tasarım değeri" if ds else "gösterge değer"})
+    if sab:
+        c["sablon"] = {"id": sab["sablon"], "ad": sab["ad"], "girdiler": sab["girdiler"]}
     res["hand_calc"] = c
     if not c["ok"]:
         res.setdefault("findings", []).append(
@@ -173,6 +190,10 @@ def finalize(raw: dict, *, model_name: str | None = None, yield_mpa: float | Non
         check_default_material(res)
     store = store or Store.default()
     hc = load_handcalc(res["model"], store.root)
+    if raw.get("girdi"):
+        from .pencere import girdi_to_hc
+        res["girdi"] = raw["girdi"]
+        hc = girdi_to_hc(raw["girdi"], hc)
     attach_handcalc(res, hc)
     from . import fatigue, uncertainty
     uncertainty.attach(res, hc)
@@ -233,6 +254,9 @@ elif R["ok"]:
         if not File.Exists(_MATXML):
             _MATXML = ""
 _YSRC = ""
+_G = R.get("girdi") or {}
+if _G.get("akma"):
+    _YIELD, _YSRC, _MATXML = _G["akma"], _G.get("akma_kaynak") or "kullanici girisi (pencere)", ""
 _SESSIZ = bool(globals().get("FEACHECK_SESSIZ"))  # kiyas kurulumu: pencere sormadan calis
 if not _YIELD and not _MATXML and R["ok"]:
     _lib = R.get("yield_lib_mpa")
@@ -368,9 +392,10 @@ def build_button(home: Path | None = None, pyexe: str | None = None) -> Path:
     inbox.mkdir(parents=True, exist_ok=True)
     pyexe = pyexe or sys.executable
     cfg = template_cfg(load_settings(home), analysis="__ACTIVE__")
+    from .pencere import pencere_kodu
     body = TEMPLATE.replace("__CFG_LITERAL__", pylit(cfg)).replace(
         'R["ok"] = bool(main())',
-        'try:\n    R["ok"] = bool(main())\nexcept Exception as _e:\n    R["errors"].append(str(_e))')
+        pencere_kodu() + 'try:\n    R["ok"] = bool(main())\nexcept Exception as _e:\n    R["errors"].append(str(_e))')
     head = BUTTON_HEAD.replace("__PYEXE__", pyexe).replace("__OUTDIR__", str(inbox))
     full = home / "feacheck_button_full.py"
     full.write_text(head + body + BUTTON_FOOT, encoding="ascii")

@@ -2,6 +2,14 @@
 
 ## Yayınlanmamış
 
+### Eklendi
+- **Ansys içi giriş penceresi:** düğmeye basınca çözümden önce form açılır: akma (malzemeden ön dolu), Sut,
+  el hesabı (yok / elle değer / hazır şablon), belirsizlik toleransları, yorulma. YAML gerekmez; girilenler model
+  başına hatırlanır (`pencere_son.txt`), pencere girişi elhesap.yaml'ın önüne geçer. İptal modele dokunmaz.
+- **Hazır el hesabı şablonları** (`sablonlar.py`): çekme çubuğu, delikli levha, kademeli mil (çekme/eğilme/burulma),
+  dolu mil burulması, konsol kiriş (dikdörtgen/daire), basit kiriş, Lamé silindiri. Kıyas setinin K1/K3/K4/K5
+  referanslarını yeniden üretiyor (test). elhesap.yaml'da `sablon:` + `girdiler:` ile de kullanılır.
+
 ### Düzeltildi
 - **Hız:** Mechanical konsolunun satır izlemesi (settrace) koşu boyunca kapatılıyor; tepe taraması ızgara aramasıyla yapılıyor. K3 (116 bin düğüm, 4 seviye) ~30 dk → 34 s, sonuç değişmedi.
 

@@ -226,8 +226,23 @@ def _handcalc_section(hc: dict | None) -> str:
     return (f"<h2 id='elhesap'>El hesabıyla karşılaştırma</h2>"
             f"<p>FEA ({html.escape(hc['fea_kind'])}) <b>{tr(hc['fea_mpa'])} MPa</b>, el hesabı {ref}: <b>{verdict}</b>.</p>"
             + (f"<p class='sub'>{html.escape(str(hc['note']))}</p>" if hc.get("note") else "")
-            + f"<p class='sub'>{why}Karşılaştırma girişi: elhesap.yaml › {html.escape(hc['key'])}. Hesap formülleri "
-            "ve kaynakları feacheck/handcalc.py içinde.</p>")
+            + _sablon_line(hc)
+            + f"<p class='sub'>{why}Karşılaştırma girişi: {_hc_source(hc)}. Hesap formülleri "
+            "ve kaynakları feacheck/handcalc.py ve feacheck/sablonlar.py içinde.</p>")
+
+
+def _hc_source(hc: dict) -> str:
+    if hc.get("key") == "pencere girişi":
+        return "Ansys penceresi" + (f" (hazır şablon: {html.escape(hc['sablon']['ad'])})" if hc.get("sablon") else "")
+    return f"elhesap.yaml › {html.escape(str(hc['key']))}"
+
+
+def _sablon_line(hc: dict) -> str:
+    s = hc.get("sablon")
+    if not s:
+        return ""
+    g = ", ".join(f"{html.escape(k)} = {tr(v)}" for k, v in s["girdiler"].items())
+    return f"<p class='sub'>Şablon girdileri: {g} (N, mm, MPa, N·mm).</p>"
 
 
 def _times(t: dict | None) -> str:
