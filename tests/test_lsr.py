@@ -95,6 +95,7 @@ def test_capraz_kontrol_delikli_plaka_gci_iyimser():
     from feacheck.analysis import cross_check
     c = cross_check(_cc_res(0.19, 2.45, True, k=2.02))
     assert not c["ok"] and "GCI iyimser" in c["items"][0] and "düzgün" in c["items"][1]
+    assert c["gci_optimistic"] and c["lsr_pct"] == 2.45
 
 
 def test_capraz_kontrol_duzensiz_lsr_uyari_degil():
@@ -115,3 +116,18 @@ def test_butce_lsr_buyukse_mesh_payi_lsr():
     assert b["stress"]["rows"][0][0].startswith("Mesh (LSR") and b["stress"]["total_pct"] == pytest.approx(2.45)
     b2 = budget(_cc_res(0.36, 2.08, False), {"load": 0})
     assert b2["stress"]["rows"][0][0] == "Mesh (GCI)"
+
+
+def test_gercek_delikli_plaka_guven_duser():
+    """GERÇEK arayüzsüz koşu (25.11): GCI %0,19 (p = 3,8), LSR %2,45 güvenilir → güven 'yüksek'ten 'orta'ya."""
+    import json
+    from pathlib import Path
+
+    from feacheck.analysis import evaluate
+    raw = json.loads((Path(__file__).parent / "fixtures" / "delikli_plaka_arayuzsuz.json").read_text(encoding="utf-8"))
+    r = evaluate(raw, {"exclusion_mm": raw["settings_used"]["exclusion_mm"], "gci_tol_pct": 5})
+    ds = r["design_stress"]
+    assert ds["confidence"] == "orta" and ds["lsr_pct"] == pytest.approx(2.45, abs=0.01)
+    lsr = r["quantities"][ds["source"]]["lsr"]
+    assert lsr["phi0"] == pytest.approx(125.32, abs=0.05)   # Peterson Kt referansı 125,32 MPa
+    assert r["energy_error"]["rate"] == pytest.approx(2.02, abs=0.01)

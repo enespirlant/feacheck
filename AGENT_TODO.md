@@ -82,6 +82,15 @@ teker çapı, motor torku, bağlantı şekli).
 - [ ] #62 kodu modüllere ayırma (mech_converge 974 satır)
 
 ## Kullanıcıya sorulacak / kullanıcının yapacağı
+- **25.11 akşam (kullanıcının yapacakları):**
+  1. GitHub'a gönderme (push) onayı: 0.3.0 ve sonrası yerelde commit'li, gönderilmedi.
+  2. LinkedIn taslağını (`docs/LINKEDIN_TASLAK.md`) okuyup onayla; yayınlamayı kendin yap.
+  3. Ansys'te bir kez gerçek bir parçayla (rover/İKA) düğmeye bas: pencere, şablon, panel uçtan uca.
+  4. GrabCAD kör testi: indirilecek parça(lar)ı sen seç (dosya indirmek onay gerektiriyor); `parts/` altına koy,
+     sınır şartlarını söyle, `feacheck kiyas batch` benzeri koşuyu ben kurayım.
+  5. `rover_girdi.yaml` ve eski `_v2` fixture'larını silme izni.
+- **Araçta açık kalanlar:** Shigley f-kesri eğri uydurmasının kitap tablosuyla kontrolü; sınır şartı tekilliklerinin
+  kuramsal üsleri; düzgün vakalarda ZZ hızının 2'nin üstünde çıkması (2,7–3,2) incelenmedi; NAFEMS LE10.
 - **Kıyas seti (18.11):** `%USERPROFILE%\feacheck\parts\K1..K5_*.step` için her birinde: Workbench'te Static
   Structural → Geometry'ye STEP'i ver → Mechanical'ı aç → `execfile(r"%USERPROFILE%\feacheck\feacheck_kiyas.py")`.
   Bitince `feacheck kiyas ozet`. Sonuçlar `docs/DOGRULAMA.md` §4.3'e ve golden testlere işlenecek.

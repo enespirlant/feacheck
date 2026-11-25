@@ -384,7 +384,10 @@ def cross_check(res: dict) -> dict | None:
             items.append(f"ZZ hızı k = {k:.2f}: düzgün çözüm, tekillik yok kararıyla tutarlı")
     if not items:
         return None
-    return {"ok": not warn, "items": items}
+    out = {"ok": not warn, "items": items}
+    if g is not None and L is not None and bad:
+        out.update({"gci_optimistic": True, "lsr_pct": round(L, 3)})
+    return out
 
 
 def evaluate(raw: dict, cfg: dict) -> dict:
@@ -767,5 +770,10 @@ def evaluate(raw: dict, cfg: dict) -> dict:
         out["cross_check"] = cc
         if not cc["ok"]:
             out["findings"].append("Çapraz kontrol: " + "; ".join(x for x in cc["items"]) + ".")
+        ds_ = out.get("design_stress")
+        if ds_ and cc.get("gci_optimistic"):
+            # GCI'nin görmediği saçılma var: güven bir düzey düşer, LSR belirsizliği yanında gösterilir
+            ds_["lsr_pct"] = cc["lsr_pct"]
+            ds_["confidence"] = {"yüksek": "orta", "orta": "düşük"}.get(ds_.get("confidence"), ds_.get("confidence"))
     out["ok"] = not out["errors"]
     return out

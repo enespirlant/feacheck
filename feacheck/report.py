@@ -395,8 +395,9 @@ def write(result: dict, out_html: Path) -> Path:
     checks = []
     if ds:
         checks.append(("ok" if ds.get("verdict", "").startswith("güvenilir") else "warn", "Mesh yakınsaması",
-                       f"İnce mesh {tr(ds['fine_mesh_mpa'])} MPa, sayısal belirsizlik %{tr(ds.get('gci_pct'), 2)} (GCI), "
-                       f"güven {ds.get('confidence', '–')}.",
+                       f"İnce mesh {tr(ds['fine_mesh_mpa'])} MPa, sayısal belirsizlik %{tr(ds.get('gci_pct'), 2)} (GCI"
+                       + (f"; LSR %{tr(ds['lsr_pct'], 2)}" if ds.get("lsr_pct") is not None else "")
+                       + f"), güven {ds.get('confidence', '–')}.",
                        "Mesh inceldikçe değer sabitlendi mi? GCI, sonucun mesh'e bağlı hata payıdır."))
     else:
         checks.append(("bad", "Mesh yakınsaması", "Güvenilir bir değer yakınsamadı.",
