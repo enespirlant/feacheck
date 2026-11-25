@@ -352,6 +352,29 @@ def energy_error(levels: list[dict], h: list[float]) -> dict | None:
     return out
 
 
+def symmetry_hint(raw: dict, res: dict) -> str | None:
+    """Düğüm sınırı çözünürlüğü kısıtladıysa ve modelde simetri mesnedi yoksa yarım/çeyrek model önerisi.
+
+    Öğrenci lisansında (128 bin düğüm) belirsizliği büyük tutan şey çoğu zaman mesh değil düğüm bütçesidir
+    (L-braket R5: GCI %8). Bir simetri düzlemi düğüm sayısını yarıya indirir; aynı bütçeyle eleman boyu ≈ 2^(1/3)
+    = 1,26 kat küçülür. Araç geometriyi okumadığı için simetrinin varlığını bilemez; yalnız öneri yapar."""
+    if raw.get("symmetry_bcs"):
+        return None
+    lv = raw.get("levels") or []
+    rs = raw.get("radius_series") or {}
+    limited = (any("dugum limiti" in str(x.get("skipped", "")) for x in lv + list(rs.get("levels") or []))
+               or rs.get("global_coarsened_from_mm") is not None)
+    if not limited:
+        return None
+    ds = res.get("design_stress") or res.get("indicative_stress") or {}
+    wide = ds.get("gci_pct") is None or ds.get("gci_pct") > 2.0 or not str(ds.get("verdict", "güvenilir")).startswith("güvenilir")
+    if not wide:
+        return None
+    return ("Düğüm sınırına ulaşıldı ve çözünürlük bununla kısıtlandı. Parça, malzeme ve yük bir düzleme göre "
+            "simetrikse yarım model (simetri düzlemine Frictionless Support) düğüm sayısını yarıya, çeyrek model "
+            "dörtte birine indirir; aynı bütçeyle kritik bölge daha ince çözülür. Simetri yoksa bu öneriyi yok say.")
+
+
 def principal_at_design(res: dict, raw: dict) -> dict | None:
     """Tasarım değerinin okunduğu serideki en büyük asal gerilme (S1) maksimumu.
 
@@ -362,14 +385,22 @@ def principal_at_design(res: dict, raw: dict) -> dict | None:
     ds = res.get("design_stress") or {}
     src = ds.get("source")
     if src == "radius_peak":
-        lv = [x for x in (raw.get("radius_series") or {}).get("levels", []) if x.get("max_s1") is not None]
+        lv = [x for x in (raw.get("radius_series") or {}).get("levels", []) if "max_vm" in x]
     elif src == "max_von_mises":
-        lv = [x for x in raw.get("levels", []) if "max_vm" in x and x.get("max_s1") is not None]
+        lv = [x for x in raw.get("levels", []) if "max_vm" in x]
     else:
         return None
-    if not lv:
+    # Tercih: von Mises tepesinin düğümündeki S1 (s1_at_peak). Yalnız global S1 maksimumu varsa (eski koşular) o
+    # da tepedeki değerin üst sınırıdır; ama tekil bir kenardan gelebileceği için yalnız tepe tekil değilken ve
+    # global S1, tepe S1 bilgisi olmadığında kullanılır.
+    if lv and all(x.get("s1_at_peak") is not None for x in lv):
+        key, where = "s1_at_peak", "tepe düğümü"
+    elif lv and all(x.get("max_s1") is not None for x in lv):
+        key, where = "max_s1", "global maksimum (tepe düğümü okunmadı)"
+    else:
         return None
-    return {"values": [round(x["max_s1"], 3) for x in lv], "fine_mpa": round(lv[-1]["max_s1"], 3), "source": src}
+    return {"values": [round(x[key], 3) for x in lv], "fine_mpa": round(lv[-1][key], 3), "source": src,
+            "where": where}
 
 
 def cross_check(res: dict) -> dict | None:
@@ -796,6 +827,9 @@ def evaluate(raw: dict, cfg: dict) -> dict:
     s1 = principal_at_design(out, raw)
     if s1:
         out["s1_at_design"] = s1
+    hint = symmetry_hint(raw, out)
+    if hint:
+        out["findings"].append(hint)
     cc = cross_check(out)
     if cc:
         out["cross_check"] = cc

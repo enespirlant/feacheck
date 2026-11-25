@@ -139,8 +139,11 @@ def test_kiyas_buyuklugu_eski_yaml_icin():
 def test_tasarim_noktasinda_s1():
     from feacheck.analysis import principal_at_design
     raw = {"levels": [{"max_vm": 1, "max_s1": 2.0}, {"max_vm": 1, "max_s1": 3.0}],
-           "radius_series": {"levels": [{"max_s1": 5.0}, {"max_s1": 6.0}]}}
+           "radius_series": {"levels": [{"max_vm": 1, "max_s1": 5.0, "s1_at_peak": 4.0},
+                                        {"max_vm": 1, "max_s1": 9.0, "s1_at_peak": 4.5}]}}
     assert principal_at_design({"design_stress": {"source": "max_von_mises"}}, raw)["fine_mpa"] == 3.0
-    assert principal_at_design({"design_stress": {"source": "radius_peak"}}, raw)["fine_mpa"] == 6.0
+    # tepe düğümündeki S1 tercih edilir: global S1 (9,0) başka yerden (tekil kenar) gelebilir
+    r = principal_at_design({"design_stress": {"source": "radius_peak"}}, raw)
+    assert r["fine_mpa"] == 4.5 and r["where"] == "tepe düğümü"
     # tekil modelde global S1 tepedeki sahte değerdir: kullanılmaz
     assert principal_at_design({"design_stress": {"source": "von_mises_outside_zone"}}, raw) is None

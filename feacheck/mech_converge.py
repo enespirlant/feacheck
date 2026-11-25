@@ -571,6 +571,18 @@ def radius_needs_more(vals, tol_pct):
     return d1 * d2 < 0 or abs(d2) > abs(d1)
 
 
+def radius_slow(vals, ratio):
+    """Son uc seviye ayni yonde ve adimlar yavas kuculuyor: gozlenen mertebe p = ln(d1/d2)/ln(r) < 1."""
+    if len(vals) < 3:
+        return False
+    a, b, c = vals[-3], vals[-2], vals[-1]
+    d1, d2 = b - a, c - b
+    if d1 * d2 <= 0 or abs(d2) >= abs(d1) or abs(d2) <= 1e-6 * max(abs(c), 1e-30):
+        return False
+    import math
+    return math.log(abs(d1 / d2)) / math.log(ratio) < 1.0
+
+
 def global_needs_more(levels, tol_pct, max_nodes):
     """Global seri bittiginde: tasarim degeri adaylarindan biri gurultu duzeyinde ama yonu belirsiz
     degisiyorsa ve bir sonraki seviye dugum limitine sigacak gibiyse True. Tekil tepe her adimda
@@ -654,13 +666,28 @@ def run_radius_series(mesh, sol, eqv, dfm, fids, rad, hf):
     for size in sizes:
         if not radius_level(mesh, sol, eqv, dfm, fids, rad, sz, size, RS):
             return
-    vals = [x["max_vm"] for x in RS["levels"] if "max_vm" in x]
-    if CFG.get("radius_extra_level", True) and len(vals) == len(sizes) and \
-            radius_needs_more(vals, float(CFG.get("gci_tol_pct", 5.0))):
-        extra = round(sizes[-1] / ratio, 4)
-        RS["sizes_mm"] = sizes + [extra]
-        RS["extra_level"] = "degisim gurultu duzeyinde ama yonu belirsiz; bir seviye daha cozuldu"
-        radius_level(mesh, sol, eqv, dfm, fids, rad, sz, extra, RS)
+    # Ek seviyeler: yon belirsizse (gurultu) ya da yakinsama yavassa (gozlenen p < 1, GCI Fs = 3 ile genis cikar)
+    # ve dugum butcesi yetiyorsa en fazla 3 seviye daha. L-braket R5 (25.11): 4 seviyede 181,9 -> 179,8 -> 182,0 ->
+    # 183,6 MPa (p = 0,70, GCI %8); 6 seviyede 185,4 -> 185,0 ile oturdu, dugum 111 bin.
+    tol = float(CFG.get("gci_tol_pct", 5.0))
+    for _k in range(int(CFG.get("radius_max_extra", 3))):
+        vals = [x["max_vm"] for x in RS["levels"] if "max_vm" in x]
+        if not CFG.get("radius_extra_level", True) or len(vals) != len(RS["sizes_mm"]):
+            break
+        why = None
+        if radius_needs_more(vals, tol):
+            why = "degisim gurultu duzeyinde ama yonu belirsiz"
+        elif radius_slow(vals, ratio):
+            why = "yakinsama yavas (gozlenen p < 1)"
+        if why is None:
+            break
+        # dugum tahmini yapilmaz (R5: tahmin 142 bin, gercek 111 bin); seviye mesh'lenir, sinir asilirsa
+        # radius_level onu 'dugum limiti' diye atlar ve seri durur
+        extra = round(RS["sizes_mm"][-1] / ratio, 4)
+        RS["sizes_mm"] = RS["sizes_mm"] + [extra]
+        RS["extra_level"] = "%s; %d ek seviye cozuldu" % (why, _k + 1)
+        if not radius_level(mesh, sol, eqv, dfm, fids, rad, sz, extra, RS):
+            break
 
 
 def radius_level(mesh, sol, eqv, dfm, fids, rad, sz, size, RS):
@@ -691,6 +718,7 @@ def radius_level(mesh, sol, eqv, dfm, fids, rad, sz, size, RS):
         S = length_scale(md)
         v, xyz, nid = peak_node(eqv, md, S, lv["max_vm"])
         lv["max_location"] = {"value": v, "xyz_mm": xyz, "node_id": nid}
+        lv["s1_at_peak"] = s1_at_node(nid)
         on = faces_containing_node(md, nid)
         lv["on_target"] = len([f for f in on if f in fids]) > 0
     except Exception as e:
@@ -736,6 +764,26 @@ def read_s1(lv):
     except Exception as e:
         warn("en buyuk asal gerilme okunamadi: %s" % e)
         ST["s1"] = None
+
+
+def s1_at_node(nid):
+    """Von Mises tepesinin dugumundeki en buyuk asal gerilme. Global S1 maksimumu baska bir yerde (or. tekil bir
+    mesnet kenarinda) olabilir (L-braket R5, 25.11: radyusta vM 185 MPa'da otururken global S1 198 -> 217
+    ankastre kenardan buyuyordu); el hesabi kiyasi icin tepe noktasindaki deger gerekir."""
+    s1 = ST.get("s1")
+    if s1 is None or nid is None:
+        return None
+    try:
+        pd = s1.PlotData
+        ns = [int(x) for x in pd["Node"]]
+        vs = [float(x) for x in pd["Values"]]
+        i = ns.index(int(nid))
+        vmax = max(vs)
+        k = q_mm(s1.Maximum) / vmax if vmax > 0 else 1.0   # PlotData birimini Maximum'a esitle
+        return vs[i] * k
+    except Exception as e:
+        warn("tepe dugumunde asal gerilme okunamadi: %s" % e)
+        return None
 
 
 def _plot_sum(res):
@@ -824,6 +872,8 @@ def read_nodes(lv, eqv, size, excl, singular_faces, local):
         lv["t_s"]["top"] = round(now_s() - _ts, 1)
         _ts = now_s()
         lv["max_location"] = first
+        if first is not None:
+            lv["s1_at_peak"] = s1_at_node(first["node_id"])
         if first is not None:
             try:
                 lv["max_faces"] = face_info(faces_containing_node(md, first["node_id"]))

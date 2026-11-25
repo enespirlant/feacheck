@@ -89,7 +89,7 @@ def _lb_r5(p):
     # üst sınır Winkler eğri kiriş iç lifi + F/A.
     return {"gerilme": None, "alt": 168.0, "ust": 201.0, "deformasyon": None,
             "formul": "alt: omuz radyusu Kt ≈ 1,27 (Peterson); üst: Winkler eğri kiriş iç lifi 198 + F/A 3,3",
-            "kaynak": "Pilkey & Pilkey, Peterson's SCF; Winkler-Bach eğri kiriş", "tol": None,
+            "kaynak": "Pilkey & Pilkey, Peterson's SCF; Winkler-Bach eğri kiriş", "tol": None, "buyukluk": "S1",
             "tekillik_beklenir": False}
 
 

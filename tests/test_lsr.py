@@ -139,3 +139,15 @@ def test_zz_adim_hizlari():
     eta = [3 * 4.0 ** 3, 3 * 2.0 ** 2.5, 3 * 1.0 ** 2.5]   # ilk adım hızlı (asimptotik öncesi)
     r = energy_error([{"zz": {"eta_pct": e}} for e in eta], h)
     assert r["step_rates"][0] == pytest.approx(3.5) and r["last_rate"] == pytest.approx(2.5)
+
+
+def test_radyus_yavas_yakinsama_ek_seviye_kurali():
+    """Gerçek R5 serisi (25.11): 179,84 → 181,97 → 183,57 aynı yönde, p ≈ 0,70 < 1 → ek seviye; 185,44 → 185,04
+    salınım (gürültü kuralı ayrı) ve K4'ün 154,6 → 152,78 → 152,73'ü hızlı yakınsıyor → ek seviye yok."""
+    from feacheck.mech_converge import TEMPLATE
+    a, b = TEMPLATE.index("def radius_slow("), TEMPLATE.index("def global_needs_more(")
+    ns = {}
+    exec(TEMPLATE[a:b], ns)
+    assert ns["radius_slow"]([179.84, 181.97, 183.57], 1.5)
+    assert not ns["radius_slow"]([183.57, 185.44, 185.04], 1.5)
+    assert not ns["radius_slow"]([154.6, 152.78, 152.73], 1.5)
