@@ -75,6 +75,13 @@ All runs on one page, with side-by-side comparison and per-model trends:
 
 ![dashboard](docs/gorseller/panel.png)
 
+## Blind test: real design parts
+
+Two of NIST's freely usable test parts (FTC-09 thin perforated sheet, FTC-10 bracket) were run without a reference.
+They exposed four weaknesses the benchmarks had not: node-budget planning of the size series, skipping coarse
+levels that Mechanical does not actually refine, tying the ZZ cross-check to the verdict (FTC-10: peak inside the
+clamped region → "suspect"), and a wider scan outside the exclusion zone. All fixed; see docs/DOGRULAMA.md §4.6.
+
 ## Example reports
 
 | Sharp corner (singularity separated; 133.7 MPa away from the corner) | R5 fillet (converged with local refinement) |

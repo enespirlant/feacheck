@@ -3,6 +3,9 @@
 ## 0.3.0 (2026-11-25)
 
 ### Eklendi
+- **Kör test (NIST FTC-09/10)** ve bulduklarının düzeltmeleri: düğüm bütçesi planı (yalnız mesh), mesh'i
+  inceltmeyen kaba seviyeyi atlama, mesh incelmediyse ya da ZZ tekillik gösteriyorsa karar 'şüpheli', bölge dışı
+  tarama 30 bin düğüm.
 - **El hesabı doğru büyüklükle:** Kt tabanlı referanslar (Peterson/Roark) en büyük asal gerilmeyle (S1, von Mises
   tepesinin düğümünde) kıyaslanır; burulma/Lamé von Mises kalır. K4 %+3,2 'geçti' yerine %+13,7 (klasik eğrinin
   bilinen sapması, Tipton vd.). Kıyas özetine 'Büyüklük' sütunu ve referans notu.

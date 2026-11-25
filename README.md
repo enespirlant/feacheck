@@ -82,6 +82,13 @@ Tüm koşular tek sayfada; iki koşuyu yan yana karşılaştırma ve model baş�
 
 ![panel](docs/gorseller/panel.png)
 
+## Kör test: gerçek tasarım parçaları
+
+NIST'in serbest kullanımlı test parçalarından ikisi (FTC-09 ince delikli sac, FTC-10 braket) referanssız koşuldu. Kıyas
+setinde görünmeyen dört zayıflık çıktı ve düzeltildi: düğüm bütçesine göre seri planı, Mechanical'ın inceltmediği
+kaba seviyelerin atlanması, ZZ çapraz kontrolünün karara bağlanması (FTC-10'da tepe ankastre bölgesinde: karar
+"şüpheli"), bölge dışı taramanın genişletilmesi. Ayrıntı: [docs/DOGRULAMA.md](docs/DOGRULAMA.md) §4.6.
+
 ## Örnek raporlar
 
 | Keskin köşe (tekillik ayrıldı, köşe hariç 133,7 MPa) | R5 radyus (yerel sıklaştırmayla yakınsadı) |

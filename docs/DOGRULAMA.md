@@ -252,6 +252,29 @@ global S1 maksimumu başka bir yerde olabilir (R5'te ankastre kenardan 198 → 2
 - **R5:** radyus serisi 4 seviyede p = 0,70 ile kalıp GCI %8 veriyordu; yavaş yakınsamada ek seviye kuralıyla 6 seviyeye
   çıktı (111 bin düğüm) ve 185,4 → 185,0 MPa ile oturdu: GCI %0,51.
 
+### 4.6 Kör test: NIST test parçaları (25.11)
+
+Kaynak: NIST MBE PMI doğrulama projesi STEP dosyaları (`nist-pmi-step-files`, 14 MB, nist.gov; "The test cases,
+CAD models, and STEP files can be used without any restrictions"). Yalnız "AP203 geometry only" dosyaları kullanıldı;
+on bir parçanın hepsi tek gövdeli. Büyük CTC parçaları (1 m'ye kadar) öğrenci düğüm sınırına sığmadığı için iki FTC
+parçası seçildi. Sınır şartları tipik bir kurulumdur, parçanın gerçek kullanımı değildir; analitik referans yoktur.
+Değerlendirilen: aracın davranışı.
+
+| Parça | Kurulum | İlk koşuda | Düzeltmeden sonra |
+|---|---|---|---|
+| FTC-09, 190×279×3 mm delikli sac | alt kenar ankastre, üst kenarda 5 kN çekme | 3. seviye 178 bin düğümle sınırın üstünde; yalnız 2 seviye, GCI yok, tasarım değeri yok | seri bütçeye sığdırıldı (3,54 / 2,36 / 1,57 mm, 110 bin düğüm); ankastre kenar tekilliği ayrıldı (q = 1,0); bölge dışı 57,8 → 62,9 → 66,2 MPa, GCI %6,3, güven düşük |
+| FTC-10, 158×31×75 mm braket | taban yüzü ankastre, uç yüzde 2 kN düşey | kaba seviyelerde düğüm 30,8k → 32,9k (mesh incelmedi); tepe 9,28 → 9,73 MPa "güvenilir (salınımlı)"; bölge dışı tarama 3000 düğümde boş | etkisiz seviye atlandı; ZZ k = 0,87 ile tekillik işareti → karar "şüpheli"; bölge dışında gerilme 0,75–0,83 MPa: tepe ankastre bölgesinde |
+
+Kör testin ortaya çıkardığı ve düzeltilen dört zayıflık:
+1. **Düğüm bütçesi planı yoktu:** ince sacta üçüncü seviye sınırı aşınca GCI hesaplanamıyordu. Artık yalnız mesh
+   atılarak düğüm/eleman boyu üssü ölçülür ve seri üç seviye sığacak şekilde büyütülür.
+2. **Mechanical mesh'i inceltmeyebiliyor:** küçük özelliklerin eğrilik/yakınlık boyutlandırması global boyu
+   bastırınca kaba seviyeler bilgi taşımıyor. Düğüm oranı 1,3'ün altındaki kaba seviyeler atlanır; son iki gerçek
+   oran 1,1'in altındaysa karar "şüpheli (mesh gerçekte incelmedi)".
+3. **ZZ çapraz kontrolü karara bağlanmamıştı:** tepe tekil sayılmadığı hâlde enerji hatası tekil bölge gösteriyorsa
+   karar artık "güvenilir" değil "şüpheli".
+4. **Bölge dışı tarama 3000 düğümle sınırlıydı:** gerektiğinde 30 bin düğüme uzar (izleme kapalıyken birkaç saniye).
+
 ## 5. Çalışma sırasında bulunan ve düzeltilen hatalar
 
 Doğrulama çalışmasının asıl değeri aracın kendi hatalarını ortaya çıkarmasıdır.
@@ -318,6 +341,8 @@ Doğrulama çalışmasının asıl değeri aracın kendi hatalarını ortaya ç�
   corners of plates in extension. *J. Appl. Mech.* 19, 526–528.
 - Timoshenko, S. P., Goodier, J. N. *Theory of Elasticity*, kalın cidarlı silindir (Lamé).
 - Pilkey, W. D., Pilkey, D. F. *Peterson's Stress Concentration Factors*, 3. bs., Wiley.
+- NIST, MBE PMI Validation and Conformance Testing, CAD models and STEP files (FTC-09, FTC-10):
+  https://www.nist.gov/el/systems-integration-division-73400/mbe-pmi-validation-and-conformance-testing/download-free-cad
 - Mraz, S. J. (2009). Shoulder-fillet stresses finesse. *Machine Design*, 9 Ocak 2009 (Tipton, S. M., Sorem, J. R.,
   Schmidt, C. A., Tulsa Üniversitesi, FEA ile mil omzu Kt değerleri): https://www.machinedesign.com/3d-printing-cad/fea-and-simulation/article/21832451/shoulderfillet-stresses-finesse
 - AmesWeb, Shoulder fillet in a stepped circular shaft (Pilkey/Roark Kt uydurma katsayıları):

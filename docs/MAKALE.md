@@ -219,7 +219,16 @@ değeri kapsamıyor. Dört seviyenin hepsine uydurulan LSR (Eça & Hoekstra 2014
 "çapraz kontrol" satırında bildirir ve LSR güvenilirse belirsizlik bütçesinde mesh payı olarak büyük olanı
 kullanır. Düzensiz (salınımlı) veride LSR tasarımı gereği ihtiyatlıdır (Fs = 3, K5) ve uyarı üretmez.
 
-### 3.5 Performans
+### 3.5 Kör test: gerçek tasarım parçaları
+
+Kıyas geometrileri araç geliştirilirken kullanıldığı için yanlılık taşıyabilir. Bu yüzden NIST'in serbest kullanımlı
+MBE PMI test parçalarından ikisi (FTC-09 ince delikli sac, FTC-10 braket) referanssız koşuldu. Kıyaslarda görünmeyen
+dört zayıflık çıktı: düğüm bütçesinin planlanmaması (ince sacta yalnız iki seviye sığdı, GCI yok), Mechanical'ın
+küçük özellikler yüzünden kaba seviyelerde mesh'i inceltmemesi (düğüm oranı 1,07), ZZ çapraz kontrolünün karara
+bağlı olmaması (FTC-10'da tepe ankastre bölgesindeydi ama "güvenilir" deniyordu) ve bölge dışı taramanın kısalığı.
+Dördü de düzeltildi; FTC-09 artık üç seviyede değer veriyor (güven düşük, GCI %6,3), FTC-10 için karar "şüpheli".
+
+### 3.6 Performans
 
 Mechanical betik konsolu hata ayıklama için her Python satırını izler (sys.settrace). Ölçüm: 2000 turluk boş
 döngü izleme açıkken 0,26 s (tur başına 0,13 ms), kapalıyken ölçülemeyecek kadar kısa. İzleme koşu süresince
