@@ -93,6 +93,8 @@ def _pencere_yukler():
         an = active_analysis()
         if an is None:
             return out
+        # Simetri (surtunmesiz mesnet) varsa modeldeki kuvvet parcanin bir kesridir; sablon tam parca ister
+        out["_simetri"] = len([c for c in an.Children if type(c).__name__ in SYMMETRY_TYPES and not c.Suppressed])
         for tip, key in (("Force", "F"), ("Moment", "M")):
             objs = [c for c in an.Children if type(c).__name__ == tip and not c.Suppressed]
             if len(objs) != 1:
@@ -234,6 +236,7 @@ def feacheck_pencere():
             l1.Visible = tb.Visible = l2.Visible = False
         l_uygun.Text = ""
         durum["sablon"] = None
+        durum["simetri_notu"] = False
         if i == 1:
             l1, tb, l2 = satirlar[0]
             l1.Text, l2.Text = u"Referans gerilme (von Mises)", u"MPa"
@@ -248,11 +251,17 @@ def feacheck_pencere():
                 l1.Text, l2.Text = etiket + " (" + key + ")", birim
                 tb.Text = mem.get("g_" + sid + "_" + key, "")
                 mk = "M" if key in ("M", "T") else key
-                if mk in yukler:
+                if mk in yukler and not yukler.get("_simetri"):
                     tb.Text = yukler[mk]
                     l2.Text = birim + u"  (modelden; kontrol et)"
+                elif mk in yukler:
+                    l2.Text = birim + u"  (modelde " + yukler[mk] + u")"
+                    durum["simetri_notu"] = True
                 l1.Visible = tb.Visible = l2.Visible = True
             l_uygun.Text = u"Ne zaman uygun: " + uygun
+            if durum.get("simetri_notu"):
+                l_uygun.Text += (u"  Modelde sürtünmesiz mesnet var (simetri olabilir): modeldeki kuvvet parçanın "
+                                 u"bir kesri olabilir; şablona TAM parçanın yükünü gir.")
         if "yerlesim" in durum:
             durum["yerlesim"]()
 
@@ -395,6 +404,7 @@ if not globals().get("FEACHECK_SESSIZ"):
         _trace_restore()
         raise Exception("feacheck iptal edildi; modelde degisiklik yapilmadi.")
 R["girdi"] = _GIRDI
+_T0 = DateTime.Now   # sure olcumu pencere kapandiktan sonra baslar
 '''
 
 

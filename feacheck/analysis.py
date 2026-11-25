@@ -318,19 +318,26 @@ def energy_error(levels: list[dict], h: list[float]) -> dict | None:
     """Zienkiewicz–Zhu (1987) enerji normu bağıl hatası η ve mesh ile azalma hızı k (η ∝ h^k, log-log en küçük
     kareler). A priori kestirim ‖e‖_E ≤ C·h^min(p, λ): düzgün çözümde k ≈ eleman mertebesi p (kuadratikte 2),
     tekillik varsa k ≈ λ < 1 (90° iç köşede λ ≈ 0,545). Global bir ölçüdür; yerel tepe gerilmesinin hatası değildir."""
-    pts = [(hh, lv["zz"]["eta_pct"]) for hh, lv in zip(h, levels)
-           if isinstance(lv.get("zz"), dict) and (lv["zz"].get("eta_pct") or 0) > 0]
-    if not pts:
-        return None
-    out = {"eta_pct": [round(e, 4) for _, e in pts], "h_mm": [round(x, 4) for x, _ in pts],
-           "fine_eta_pct": round(pts[-1][1], 4)}
+    zs = [(hh, lv["zz"]) for hh, lv in zip(h, levels) if isinstance(lv.get("zz"), dict)]
+    pts = [(hh, z["eta_pct"]) for hh, z in zs if (z.get("eta_pct") or 0) > 0]
+    power = 1.0
+    if pts:
+        out = {"eta_pct": [round(e, 4) for _, e in pts], "h_mm": [round(x, 4) for x, _ in pts],
+               "fine_eta_pct": round(pts[-1][1], 4)}
+    else:
+        # Gerinim enerjisi okunamadıysa (2024 R1 API'sinde yok): ΣSERR ∝ ‖e‖² ∝ h^2k, eğim/2 = k
+        pts = [(hh, z["serr_sum"]) for hh, z in zs if (z.get("serr_sum") or 0) > 0]
+        if not pts:
+            return None
+        power = 0.5
+        out = {"serr_sum": [e for _, e in pts], "h_mm": [round(x, 4) for x, _ in pts], "fine_serr": pts[-1][1]}
     if len(pts) >= 2:
         xs = [math.log(x) for x, _ in pts]
         ys = [math.log(e) for _, e in pts]
         mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
         sxx = sum((x - mx) ** 2 for x in xs)
         if sxx > 0:
-            k = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx
+            k = power * sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx
             out["rate"] = round(k, 3)
             out["regime"] = ("düzgün (eleman mertebesine yakın)" if k >= 1.5 else
                              "tekillik ya da çözülmemiş yerel bölge baskın" if k < 1.0 else "ara")

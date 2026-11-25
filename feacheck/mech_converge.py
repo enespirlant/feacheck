@@ -742,10 +742,12 @@ def zz_level(lv):
     try:
         zz, sene = pair
         e_sum, ne = _plot_sum(zz)
-        u_sum, nu = _plot_sum(sene)
-        rec = {"serr_sum": e_sum, "sene_sum": u_sum, "n_elem": ne, "serr_max": q_mm(zz.Maximum)}
-        if e_sum >= 0 and u_sum + e_sum > 0:
-            rec["eta_pct"] = 100.0 * (e_sum / (u_sum + e_sum)) ** 0.5
+        rec = {"serr_sum": e_sum, "n_elem": ne, "serr_max": q_mm(zz.Maximum)}
+        if sene is not None:
+            u_sum, nu = _plot_sum(sene)
+            rec["sene_sum"] = u_sum
+            if e_sum >= 0 and u_sum + e_sum > 0:
+                rec["eta_pct"] = 100.0 * (e_sum / (u_sum + e_sum)) ** 0.5
         lv["zz"] = rec
     except Exception as e:
         warn("enerji normu hata tahmini okunamadi: %s" % e)
@@ -1030,16 +1032,26 @@ def run():
     added.append(dfm)
     # Zienkiewicz-Zhu enerji normu hata tahmini: eleman basina Structural Error (SERR) ve gerinim enerjisi (SENE).
     # Ek bir cozum gerektirmez; API yoksa yalniz uyari verilir.
+    # 2024 R1'de Solution.AddStrainEnergy yok (K3 kosusu, 25.11): enerji sonucu varsa kullanilir, yoksa yalniz
+    # SERR toplami okunur; azalma hizi ondan da cikar (sum SERR ~ |e|^2 ~ h^2k).
     try:
         zz = sol.AddStructuralError()
         zz.Name = "FEACHECK_StructuralError"
         added.append(zz)
-        sene = sol.AddStrainEnergy()
-        sene.Name = "FEACHECK_StrainEnergy"
-        added.append(sene)
+        sene = None
+        for _nm in ("AddStrainEnergy", "AddStructuralStrainEnergy"):
+            _f = getattr(sol, _nm, None)
+            if _f is not None:
+                try:
+                    sene = _f()
+                    sene.Name = "FEACHECK_StrainEnergy"
+                    added.append(sene)
+                    break
+                except Exception:
+                    sene = None
         ST["zz"] = (zz, sene)
     except Exception as _ze:
-        warn("Structural Error / Strain Energy sonucu eklenemedi; enerji normu hata tahmini atlandi (%s)." % _ze)
+        warn("Structural Error sonucu eklenemedi; enerji normu hata tahmini atlandi (%s)." % _ze)
 
     bcs = bc_face_ids(analysis)
     R["bc_types"] = dict([(k, len(vv)) for k, vv in bcs.items()])

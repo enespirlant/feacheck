@@ -231,14 +231,27 @@ def _handcalc_section(hc: dict | None) -> str:
             "ve kaynakları feacheck/handcalc.py ve feacheck/sablonlar.py içinde.</p>")
 
 
+def _zz_cell(z: dict | None) -> str:
+    if not z:
+        return "–"
+    if z.get("eta_pct") is not None:
+        return "%" + tr(z["eta_pct"], 3)
+    return tr(z.get("serr_sum"), 4)
+
+
 def _zz_text(ee: dict | None) -> str:
     if not ee:
         return ""
     k = ee.get("rate")
-    rate = (f" İnceldikçe η ∝ h^{tr(k, 3)} azalıyor: {html.escape(ee['regime'])}." if k is not None else "")
-    return ("<p class='sub'><b>ZZ η</b>: Zienkiewicz–Zhu (1987) enerji normu bağıl hata tahmini (Ansys Structural "
-            "Error ve gerinim enerjisinden, η = √(ΣSERR / (ΣSENE + ΣSERR))). En ince mesh'te "
-            f"<b>%{tr(ee['fine_eta_pct'], 3)}</b>.{rate} Kuramsal hız h^min(p, λ): kuadratik elemanda düzgün çözümde ≈ 2, "
+    rate = (f" İnceldikçe hata ‖e‖ ∝ h^{tr(k, 3)} azalıyor: <b>{html.escape(ee['regime'])}</b>." if k is not None else "")
+    if ee.get("fine_eta_pct") is not None:
+        head = ("Ansys Structural Error ve gerinim enerjisinden, η = √(ΣSERR / (ΣSENE + ΣSERR))). En ince mesh'te "
+                f"<b>%{tr(ee['fine_eta_pct'], 3)}</b>.")
+    else:
+        head = ("Ansys Structural Error toplamından; gerinim enerjisi bu sürümde okunamadığı için bağıl η yerine "
+                f"azalma hızı ΣSERR ∝ h^2k eğiminden verilir). En ince mesh'te ΣSERR = {tr(ee.get('fine_serr'), 4)}.")
+    return ("<p class='sub'><b>ZZ enerji hatası</b>: Zienkiewicz–Zhu (1987) enerji normu hata tahmini (" + head +
+            f"{rate} Kuramsal hız h^min(p, λ): kuadratik elemanda düzgün çözümde ≈ 2, "
             "tekillikte λ &lt; 1 (90° iç köşede ≈ 0,545). Bu global bir ölçüdür, tepe gerilmesinin hatasını vermez; "
             "GCI'den bağımsız ikinci bir mesh göstergesi olarak okunur.</p>")
 
@@ -416,7 +429,7 @@ def write(result: dict, out_html: Path) -> Path:
                  + ('<a href="#yorulma">Yorulma</a>' if result.get("fatigue") else ""))
     if hc:
         checks.append(("ok" if hc["ok"] else "bad", "El hesabı", html.escape(hc["text"]) + ".",
-                       "FEA, bağımsız bir kapalı form çözümle tutarlı mı? (elhesap.yaml)"))
+                       "FEA, bağımsız bir kapalı form çözümle tutarlı mı? (Ansys penceresi ya da elhesap.yaml)"))
     vl = result.get("vehicle_load")
     if vl:
         checks.append(("bad" if not vl["ok"] else "warn" if vl["durum"] != "uygun" else "ok", "Araç yükü",
@@ -585,7 +598,7 @@ def write(result: dict, out_html: Path) -> Path:
         f"<td>{tr(x.get('skewness_max'), 3)}</td><td>{tr(x.get('aspect_max'), 3)}</td>"
         f"<td>{tr(x.get('max_vm'))}</td><td>{tr((x.get('max_outside_zone') or {}).get('value'))}</td>"
         f"<td>{tr((x.get('probe') or {}).get('value'))}</td>"
-        f"<td>{tr(x.get('max_def'))}</td><td>{tr((x.get('zz') or {}).get('eta_pct'), 3)}</td>"
+        f"<td>{tr(x.get('max_def'))}</td><td>{_zz_cell(x.get('zz'))}</td>"
         f"<td>{html.escape(x.get('skipped', x.get('state', '')))}</td>"
         f"<td>{_times(x.get('t_s'))}</td></tr>"
         for x in all_levels)
@@ -743,7 +756,7 @@ yüzlerde olduğunu göstermez; bunun için konum haritasına bak.</p>
 yakınsamıyorsa model kurulumunda sorun vardır.</p>{dchart}
 {"<p class='sub'>Bir tasarım değeri adayı gürültü düzeyinde ama yönü belirsiz değiştiği için düğüm limiti içinde bir global seviye daha çözüldü; GCI son üç seviyeden.</p>" if result.get("extra_level") else ""}
 <div class="scroll"><table><tr><th>h [mm]</th><th>Düğüm</th><th>Kalite min/ort</th><th>Skewness maks</th><th>Aspect maks</th>
-<th>vM maks</th><th>vM bölge dışı</th><th>vM probe</th><th>Def. maks</th><th>ZZ η %</th><th>Durum</th><th>Süre [s] mesh / çözüm / okuma / tepki</th></tr>{rows}</table></div>
+<th>vM maks</th><th>vM bölge dışı</th><th>vM probe</th><th>Def. maks</th><th>ZZ η % / ΣSERR</th><th>Durum</th><th>Süre [s] mesh / çözüm / okuma / tepki</th></tr>{rows}</table></div>
 <p class="sub">Kabul sınırları (Ansys önerileri): element quality ortalama 0,7'nin, minimum 0,1'in üstünde;
 skewness maks 0,9'un, aspect ratio maks 20'nin altında.</p>{_zz_text(result.get('energy_error'))}{meta_html}
 <h2 id="karar">Karar izi</h2>

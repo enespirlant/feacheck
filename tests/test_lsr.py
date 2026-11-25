@@ -73,3 +73,11 @@ def test_sablon_zz_kodu_derlenir():
     a = TEMPLATE.index("def _plot_sum(res):")
     b = TEMPLATE.index("def read_nodes(")
     ast.parse(TEMPLATE[a:b])
+
+
+def test_zz_yalniz_serr_ile_hiz():
+    # gerinim enerjisi yoksa ΣSERR ∝ h^2k: k = eğim/2
+    from feacheck.analysis import energy_error
+    h = [4.0, 2.0, 1.0]
+    r = energy_error([{"zz": {"serr_sum": 7 * x ** 4}} for x in h], h)
+    assert r["rate"] == pytest.approx(2.0) and "fine_eta_pct" not in r and r["fine_serr"] == pytest.approx(7.0)
