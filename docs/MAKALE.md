@@ -161,7 +161,10 @@ von Mises tepesinin düğümündeki S1 ile kıyaslanır. K4'te S1 radyus serisin
 sabittir (FEA Kt = 2,10), yani fark mesh kaynaklı değildir. Eğri katsayıları bağımsız bir kaynakla birebir
 doğrulanmıştır. Tipton, Sorem ve Schmidt'in FEA çalışması klasik Peterson mil omzu değerlerinin %24'e kadar düşük
 kalabildiğini raporlar; bu yükleme ve aralık için o sayı ayrıca doğrulanmamıştır. Deliklerdeki %2–4 fark 2B Kt'nin
-kalın levhanın orta düzlemindeki 3B artışı içermemesiyle tutarlıdır.
+kalın levhanın orta düzlemindeki 3B artışı içermemesiyle tutarlıdır. Bağımsız bir 2B eksenel simetrik model (farklı eleman tipi,
+en ince 114 bin düğüm) S1'i 168,2 MPa, von Mises'i 152,5 MPa buldu; 3B sonuçla ±%0,1 içinde örtüşüyor. Aynı geometriyi
+inceleyen bir çalışma (DAAAM 2011) sayısal Kt'yi Pilkey'den en çok %5,4 yüksek bulmuş, ancak kullandığı gerilme tanımını
+belirtmemiştir; bizim von Mises farkımız o aralıkta, S1 farkımız değildir. Farkın kaynağı kesinleştirilememiştir.
 
 K5'te ankastre kenardaki tepe 313 → 356 → 406 → 461 MPa büyüdü (adım üsleri 0,36 / 0,38 / 0,37, sabit) ve araç
 bunu sınır şartı tekilliği olarak ayırıp tasarım değerini dışlama bölgesinin dışından aldı. K3'te dört seviyede

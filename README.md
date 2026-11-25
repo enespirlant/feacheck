@@ -12,7 +12,7 @@ tasarımda **hangi değeri** kullanmalısın ve kurulumda **hangi hatalar** var.
 
 | | |
 |---|---|
-| **7 / 8** kıyas toleransın içinde; 8.si bilinen bir referans sapması | Lamé, NAFEMS LE1, iki delikli levha, konsol kiriş, iki L-braket ✓; mil omzunda FEA, klasik Peterson Kt'den %13,7 yüksek (literatürde bu eğrilerin %24'e kadar düşük kaldığı raporlanmış) |
+| **8 / 9** kıyas toleransın içinde; 9.su bilinen bir referans sapması | Lamé silindir ve küre, NAFEMS LE1, iki delikli levha, konsol kiriş, iki L-braket ✓; mil omzunda FEA, klasik Peterson Kt'den %13,7 yüksek (literatürde bu eğrilerin %24'e kadar düşük kaldığı raporlanmış) |
 | **3 bağımsız** sayısal belirsizlik tahmini ve çapraz kontrol | GCI (Celik 2008), en küçük kareler (Eça & Hoekstra 2014), ZZ enerji normu (Zienkiewicz & Zhu 1987). Delikli plakada GCI %0,19 ile gerçek hatayı (%1,7) kaçırdı; LSR'nin h→0 değeri 125,33 MPa, Peterson 125,32 MPa |
 | **~30 dk → 34 s** | 116 bin düğümlü dört seviyeli koşu; Mechanical konsolunun satır izleme kipi kapatılarak |
 | **Arayüzsüz regresyon** | `feacheck kiyas batch`: sekiz kıyası STEP'ten kurup Mechanical'da `-b` kipinde koşar; `kiyas oztest` öz test kataloğunu koşar |
@@ -53,6 +53,7 @@ Ansys 2024 R1. Geometriler betikle üretildi, araç hiçbir ayar değiştirilmed
 | K3 delikli levha | 167,6 (Peterson Kt) | 171,3 | S1 | %+2,2 | %2,85 (LSR %1,0) |
 | K4 kademeli mil | 148,0 (Roark/Peterson Kt) | 168,3 (radyus serisi) | S1 | **%+13,7** † | %0,03 |
 | K5 konsol kiriş | 278,2 (x = 14,6 mm'de kiriş teorisi) | 278,1 | von Mises | %−0,03 | %0,36 |
+| K6 Lamé kalın küre | 171,43 (tam çözüm) | 171,24 | von Mises | %−0,11 | %0,14 |
 | L-braket keskin köşe | 133,3 (kiriş teorisi, köşeden uzakta) | 133,7 | von Mises | %+0,3 | %0,05 |
 | L-braket R5 | 168–201 (Peterson Kt / Winkler) | 200,9 (radyus serisi, 6 seviye) | S1 | aralıkta | %0,51 |
 | Delikli plaka, tam model, bir uç ankastre | 125,3 (Peterson Kt) | 130,4 | S1 | %+4,1 | %0,19 (LSR %2,45) |
@@ -60,7 +61,8 @@ Ansys 2024 R1. Geometriler betikle üretildi, araç hiçbir ayar değiştirilmed
 **Kıyaslanan büyüklük.** Peterson/Roark Kt'leri en büyük asal gerilmeye (S1) göre tanımlıdır; feacheck bu
 referansları von Mises tepesinin düğümündeki S1 ile kıyaslar. Çok eksenli tepede ikisi farklıdır: mil omzunda
 vM 152,7, S1 168,3 MPa. Eskiden vM ile kıyaslanan K4 %+3,2 ile "geçiyordu"; doğru tanımla fark %+13,7.
-† S1 radyus serisinde yaydaki 6 → 32 elemanda ±%0,1 içinde sabit (FEA Kt = 2,12). Klasik Peterson mil omzu
+† S1 radyus serisinde yaydaki 6 → 32 elemanda ±%0,1 içinde sabit (FEA Kt = 2,11); bağımsız 2B eksenel simetrik model
+de 168,2 MPa verdi. Klasik Peterson mil omzu
 eğrilerinin FEA'ya göre %24'e kadar düşük kalabildiği raporlanmıştır (Tipton, Sorem & Schmidt, Tulsa Üniv.);
 bu vakanın yükleme/aralığı için o çalışmanın sayısı ayrıca doğrulanmadı. Delik vakalarındaki %2–4 fark, 2B
 (ince levha) Kt'nin kalın levhanın orta düzlemindeki 3B gerilme artışını içermemesiyle tutarlı.

@@ -226,6 +226,26 @@ sayısından (V/N)^(1/3) alınır; Ansys'e verilen eleman boyu oranı 1,5 iken g
 çıktı, eleman boyuyla hesaplanan hızlar bu yüzden sistematik olarak düşük (K3'te 2,26). Rapor artık adım adım
 hızları da verir.
 
+### 4.8 K6: Lamé kalın küre (26.11)
+
+Kalın cidarlı küre (ri = 50, ro = 100 mm), iç basınç 100 MPa; sekizde bir model, üç simetri düzlemi. Tam çözüm
+iç yüzeyde σθ = σφ = p(ro³ + 2ri³)/(2(ro³ − ri³)) = 71,43 MPa, σr = −100 MPa, σvM = 171,43 MPa; iç yüzey yer
+değiştirmesi 0,0200 mm.
+
+| | Tam çözüm | feacheck | Fark |
+|---|---|---|---|
+| σvM (iç yüzey) | 171,43 MPa | 171,24 MPa (4 seviye, GCI %0,14) | %−0,11 |
+| u (iç yüzey) | 0,0200 mm | 0,0200 mm | %0,01 |
+
+ZZ adım hızları 2,51 → 2,36 → 2,02: kuadratik elemanın kuramsal hızına iniyor. **İlk koşu iki hata buldu:**
+1. Global tepe 170,45 → 170,70 → 171,19 MPa ilerliyordu (adımlar %0,15 / %0,29). Adımlar aynı yönde büyüdüğü
+   için "hızlanan artış" kuralı tepeyi "yakınsamıyor" sayıp sabit noktaya (113,9 MPa, %−33,5) düşüyordu. Kurala taban
+   eklendi: adımların hepsi eşik/10'un (%0,5) altındaysa değer oturmuş sayılır. 120 ham sonuçta yalnız adımları
+   %0,5'in altında kalan yedi seri etkilendi.
+2. Bir önceki turda eklenen boy kontrolü parça boyunu yüz merkezlerinden ölçüyordu; küre diliminde merkezler 0–50 mm,
+   parça 100 mm. Hacmi "bozuk" sayıp mesh'i 3,3 kat yanlış ölçekledi. Boy artık yüz köşeleriyle ölçülür ve kontrol
+   1,5 kat pay bırakır.
+
 ### 4.7 Kör test, ikinci tur: NIST setinin tamamı (26.11)
 
 Aynı paketteki diğer parçalar için sınır şartları elle değil, `examples/kor_test_kurulum.py` ile otomatik üretildi:
@@ -275,6 +295,16 @@ global S1 maksimumu başka bir yerde olabilir (R5'te ankastre kenardan 198 → 2
   doğru aktarılmış. Tipton, Sorem & Schmidt'in (Tulsa Üniv.; Machine Design, 2009) FEA çalışması klasik Peterson
   mil omzu değerlerinin %24'e kadar düşük kalabildiğini raporlar; bu vakanın yükleme ve aralığı için o çalışmanın
   sayısı doğrulanmadı. Önceki "%+3,2, geçti" sonucu yanlış büyüklüğün kıyaslanmasından geliyordu.
+- **Bağımsız sayısal kontrol (26.11):** aynı mil 2B eksenel simetrik modelle (farklı eleman tipi, düzenli incelen
+  mesh, radyusta 0,25 → 0,075 mm, en ince 114 bin düğüm) çözüldü: S1 167,72 → 167,90 → 167,86 → 168,15 → 168,17,
+  vM 151,86 → 152,54 MPa. 3B sonuçla (S1 168,3, vM 152,7) ±%0,1 içinde örtüşüyor: FEA değeri sağlam, Kt_FEA = 2,11
+  (S1). Yalnız yay kenarı inceltilip global boy sabit tutulunca seri 156–181 MPa arasında salındı (bozuk geçiş
+  elemanları); düzenli incelme şart.
+- **Literatür:** Aynı geometriyi (D = 60, d = 40 mm) ANSYS eksenel simetrik modelle inceleyen bir çalışma (DAAAM 2011,
+  "Determination of the stress concentration factor...") sayısal Kt'nin Pilkey'den en çok %5,4 yüksek çıktığını
+  bildiriyor; σmax'ın tanımı (asal ya da eşdeğer) belirtilmemiş. Bizim von Mises farkımız (%3,2) o aralıkta, S1
+  farkımız (%13,7) değil. Fotoelastik ölçümde yüzeydeki meridyen gerilmesi ölçüldüğü için Kt'nin tanımı S1'dir; bu
+  yüzden doğru kıyas S1 ile, ancak klasik eğriyle aradaki farkın kaynağı bu çalışmada kesinleştirilemedi.
 - **Delikler:** %2–4'lük S1 farkı 2B (düzlem gerilme) Kt'nin kalın levhanın orta düzlemindeki 3B artışı içermemesiyle
   tutarlı (t/d = 0,5).
 - **R5:** radyus serisi 4 seviyede p = 0,70 ile kalıp GCI %8 veriyordu; yavaş yakınsamada ek seviye kuralıyla 6 seviyeye
@@ -369,6 +399,8 @@ Doğrulama çalışmasının asıl değeri aracın kendi hatalarını ortaya ç�
   corners of plates in extension. *J. Appl. Mech.* 19, 526–528.
 - Timoshenko, S. P., Goodier, J. N. *Theory of Elasticity*, kalın cidarlı silindir (Lamé).
 - Pilkey, W. D., Pilkey, D. F. *Peterson's Stress Concentration Factors*, 3. bs., Wiley.
+- DAAAM International (2011). Determination of the stress concentration factor of shoulder fillet in round bar
+  (eksenel simetrik ANSYS): https://www.daaam.info/Downloads/Pdfs/proceedings/proceedings_2011/090.pdf
 - NIST, MBE PMI Validation and Conformance Testing, CAD models and STEP files (FTC-09, FTC-10):
   https://www.nist.gov/el/systems-integration-division-73400/mbe-pmi-validation-and-conformance-testing/download-free-cad
 - Mraz, S. J. (2009). Shoulder-fillet stresses finesse. *Machine Design*, 9 Ocak 2009 (Tipton, S. M., Sorem, J. R.,
