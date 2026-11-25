@@ -774,6 +774,21 @@ def run_radius_series(mesh, sol, eqv, dfm, fids, rad, hf):
             RS["global_coarsened_from_mm"] = hf
             RS["global_size_mm"] = hf_try
             mesh.ElementSize = Quantity("%s [mm]" % hf_try)
+        n3 = float(mesh.Nodes)
+        if n3 > CFG["max_nodes"] and len(sizes) >= 2:
+            # Global boyu buyutmek yetmedi: dugumlerin cogu radyus cevresinde (NIST CTC-05, 25.11: en ince yerel
+            # seviye 142 bin, iki seviye cozuldu). Yerel seri ayni oranla buyutulur ki uc seviye sigsin.
+            import math
+            sz.ElementSize = Quantity("%s [mm]" % sizes[-2])
+            mesh.GenerateMesh()
+            n2 = float(mesh.Nodes)
+            e = math.log(n3 / max(n2, 1.0)) / math.log(ratio) if n2 > 0 else 2.0
+            e = min(max(e, 1.0), 3.0)
+            f = (n3 / (0.85 * CFG["max_nodes"])) ** (1.0 / e)
+            sizes = [round(x * f, 4) for x in sizes]
+            RS["sizes_mm"] = sizes
+            RS["local_scaled"] = round(f, 3)
+            warn("Radyus serisi dugum sinirina sigmiyordu; yerel boylar %.2f kat buyutuldu: %s mm" % (f, sizes))
     except Exception as e:
         warn("radyus serisi dugum butcesi ayarlanamadi: %s" % e)
     for size in sizes:
