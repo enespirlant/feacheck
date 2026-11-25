@@ -62,6 +62,10 @@ olarak ayırdı ve değeri dışlama bölgesinin dışından aldı. Keskin köş
 90° köşe değeri 0,455. ZZ enerji hatasının azalma hızı bağımsız bir çapraz kontrol veriyor: düzgün vakalarda
 k = 2,7–3,2, çözülmemiş radyusta (K4 global) 1,2, ankastre tekilliğinde (K5) 0,95, keskin köşede 0,68 (kuram 0,545). Sekiz kıyas `feacheck kiyas batch`
 ile arayüzsüz Mechanical'da tek komutla yeniden koşulur (~5 dk). Kıyas ve öz test çalışması araçta beş hata buldu ve düzeltildi.
+**GCI'nin iyimser kaldığı vaka.** Tam modelli delikli plakada GCI son üç seviyeden p = 3,8 bulup belirsizliği %0,19'a indirdi; gerçek hata %1,7. Dört seviyenin hepsine uydurulan LSR'nin h→0 değeri 125,33 MPa, Peterson 125,32 MPa. Çapraz kontrol bunu yakalar, güveni düşürür ve LSR bandını kullanır:
+
+![delikli plaka çapraz kontrol](docs/gorseller/rapor_plaka.png)
+
 Ayrıntı: [docs/DOGRULAMA.md](docs/DOGRULAMA.md) · Öz test kataloğu: [docs/HATA_KATALOGU.md](docs/HATA_KATALOGU.md)
 
 ## Panel

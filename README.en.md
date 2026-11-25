@@ -55,6 +55,10 @@ independent cross-check: its convergence rate is 2.7–3.2 for the smooth cases,
 global levels) 0.95 at the clamped-edge singularity (K5) and 0.68 at the sharp re-entrant corner (theory 0.545). All eight
 benchmarks re-run headless with `feacheck kiyas batch` in ~5 min. The benchmark and self-test campaigns found five bugs in the tool itself; all were fixed.
 
+**A case where GCI was optimistic.** On the full plate with a hole GCI found p = 3.8 from the last three levels and reported 0.19 %; the true error is 1.7 %. The least-squares fit over all four levels extrapolated to 125.33 MPa vs. Peterson's 125.32 MPa. The cross-check flags this, lowers the confidence and uses the LSR band:
+
+![plate cross-check](docs/gorseller/rapor_plaka.png)
+
 Details: [docs/DOGRULAMA.md](docs/DOGRULAMA.md) · technical report: [docs/MAKALE.md](docs/MAKALE.md) (Turkish)
 
 ## Dashboard
