@@ -42,7 +42,10 @@ def load_settings(home: Path | None = None) -> dict:
             "radius_refine": bool(d.get("radyus_siklastirma", True)),
             "radius_extra_level": bool(d.get("radyus_ek_seviye", True)),
             "global_extra_level": bool(d.get("global_ek_seviye", True)),
-            "radius_growth_rate": float(d.get("radyus_buyume_orani", 1.2) or 0)}
+            "radius_growth_rate": float(d.get("radyus_buyume_orani", 1.2) or 0),
+            # radyus yerel serisinin seviye sayısı (varsayılan global ile aynı); düğüm sınırı içinde daha ince
+            # seviyeler sayısal referans üretmek için (K4, 25.11)
+            "radius_levels": max(3, int(d.get("radyus_seviye_sayisi", d.get("mesh_seviye_sayisi", 3))))}
 
 
 def template_cfg(st: dict, *, analysis, sizes=None, exclusion_mm=None, max_nodes=None) -> dict:
@@ -55,7 +58,8 @@ def template_cfg(st: dict, *, analysis, sizes=None, exclusion_mm=None, max_nodes
             "local_refine": st["local_refine"], "radius_refine": st["radius_refine"],
             "radius_extra_level": st.get("radius_extra_level", True),
             "global_extra_level": st.get("global_extra_level", True), "gci_tol_pct": st["gci_tol_pct"],
-            "radius_growth_rate": st.get("radius_growth_rate", 1.2)}
+            "radius_growth_rate": st.get("radius_growth_rate", 1.2),
+            "radius_levels": st.get("radius_levels", st["levels"])}
 
 
 ELHESAP_HELP = """# feacheck el hesabı karşılaştırmaları.
@@ -110,7 +114,7 @@ def attach_handcalc(res: dict, hc: dict | None) -> None:
         except (TypeError, ValueError) as e:
             res.setdefault("warnings", []).append(f"El hesabı şablonu '{hc.get('sablon')}' hesaplanamadı: {e}")
             return
-        hc = {**hc, "deger": round(sab["value"], 4),
+        hc = {**hc, "deger": round(sab["value"], 4), "buyukluk": hc.get("buyukluk") or sab.get("buyukluk"),
               "aciklama": hc.get("aciklama") or f"{sab['ad']}: {sab['formula']}. Kaynak: {sab['source']}. "
                                                  f"Uygunluk: {sab['uygun']}"}
     if not hc or all(hc.get(k) is None for k in ("deger", "alt", "ust")):
@@ -121,6 +125,16 @@ def attach_handcalc(res: dict, hc: dict | None) -> None:
     fea = ds.get("fine_mesh_mpa") or ind.get("value_mpa")
     if fea is None:
         return
+    fea_kind = "ince mesh tasarım değeri (von Mises)" if ds else "gösterge değer (von Mises)"
+    # Kt tabanlı referanslar (Peterson/Roark) en büyük asal gerilmeye göre tanımlıdır: aynı büyüklükle kıyasla
+    if str(hc.get("buyukluk") or "").upper() == "S1":
+        s1 = res.get("s1_at_design") or {}
+        if s1.get("fine_mpa") is not None:
+            fea, fea_kind = s1["fine_mpa"], "ince mesh en büyük asal gerilme S1 (referansın Kt tanımı)"
+        else:
+            res.setdefault("warnings", []).append(
+                "El hesabı en büyük asal gerilmeye (S1) göre tanımlı, ama bu tasarım noktasında S1 okunamadı; "
+                "von Mises ile kıyaslandı (çok eksenli tepede von Mises S1'den düşük olabilir).")
     try:
         if hc.get("deger") is not None:
             c = compare(float(fea), value=float(hc["deger"]), tol_pct=float(hc.get("tolerans", 10)))
@@ -130,7 +144,7 @@ def attach_handcalc(res: dict, hc: dict | None) -> None:
         res.setdefault("warnings", []).append(f"elhesap.yaml '{hc.get('key')}' girişi okunamadı: {e}")
         return
     c.update({"key": hc.get("key", "pencere girişi"), "note": hc.get("aciklama", ""), "fea_mpa": float(fea),
-              "fea_kind": "ince mesh tasarım değeri" if ds else "gösterge değer"})
+              "fea_kind": fea_kind})
     if sab:
         c["sablon"] = {"id": sab["sablon"], "ad": sab["ad"], "girdiler": sab["girdiler"]}
     res["hand_calc"] = c
@@ -190,6 +204,11 @@ def finalize(raw: dict, *, model_name: str | None = None, yield_mpa: float | Non
         check_default_material(res)
     store = store or Store.default()
     hc = load_handcalc(res["model"], store.root)
+    if hc and not hc.get("buyukluk"):
+        from .kiyas import buyukluk
+        b = buyukluk(hc.get("key"))
+        if b:
+            hc = {**hc, "buyukluk": b}
     if raw.get("girdi"):
         from .pencere import girdi_to_hc
         res["girdi"] = raw["girdi"]

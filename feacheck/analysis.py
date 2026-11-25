@@ -352,6 +352,26 @@ def energy_error(levels: list[dict], h: list[float]) -> dict | None:
     return out
 
 
+def principal_at_design(res: dict, raw: dict) -> dict | None:
+    """Tasarım değerinin okunduğu serideki en büyük asal gerilme (S1) maksimumu.
+
+    Peterson/Roark Kt'leri en büyük asal gerilmeye göre tanımlıdır; çok eksenli tepede (mil omzu, kalın levhada
+    delik kenarının orta düzlemi) von Mises daha düşüktür (25.11: K4 omuzda vM 152,7, S1 168,3 MPa). El hesabı bu
+    tanımla kıyaslanmalıdır. S1 modelin GLOBAL maksimumudur; bu yüzden yalnız tepe tekil sayılmadığında (global
+    maksimum ya da radyus serisi) kullanılır, bölge dışı/probe değerlerinde None."""
+    ds = res.get("design_stress") or {}
+    src = ds.get("source")
+    if src == "radius_peak":
+        lv = [x for x in (raw.get("radius_series") or {}).get("levels", []) if x.get("max_s1") is not None]
+    elif src == "max_von_mises":
+        lv = [x for x in raw.get("levels", []) if "max_vm" in x and x.get("max_s1") is not None]
+    else:
+        return None
+    if not lv:
+        return None
+    return {"values": [round(x["max_s1"], 3) for x in lv], "fine_mpa": round(lv[-1]["max_s1"], 3), "source": src}
+
+
 def cross_check(res: dict) -> dict | None:
     """Üç bağımsız mesh göstergesinin (GCI, LSR, ZZ) ve tekillik kararının tutarlılığı.
 
@@ -773,6 +793,9 @@ def evaluate(raw: dict, cfg: dict) -> dict:
         out["findings"].append(f"Kullanıcı lokal mesh kontrolleri ({names}) global boyutla orantılı ölçeklendi.")
     if dfm["verdict"].startswith("güvenilir"):
         out["findings"].append("Deformasyon yakınsadı: güvenilir.")
+    s1 = principal_at_design(out, raw)
+    if s1:
+        out["s1_at_design"] = s1
     cc = cross_check(out)
     if cc:
         out["cross_check"] = cc

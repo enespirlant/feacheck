@@ -102,3 +102,45 @@ def test_girdi_elle_deger():
     from feacheck.pencere import girdi_to_hc
     hc = girdi_to_hc({"elhesap": "elle", "elle_deger": "150,5", "tol": "10"}, None)
     assert hc["deger"] == 150.5 and hc["tolerans"] == 10
+
+
+# ---------------------------------------------------------------- kıyaslanan büyüklük (S1 / von Mises)
+def test_kt_sablonu_s1_ile_kiyaslar():
+    """Peterson/Roark Kt'si en büyük asal gerilmeye göre tanımlı: S1 varsa onunla kıyaslanır (K4 25.11: omuzda
+    vM 152,7, S1 168,3 MPa; vM ile kıyas %+3,2 'geçti' gösteriyordu, doğru tanımla %+13,7)."""
+    res = {"design_stress": {"fine_mesh_mpa": 152.7, "source": "radius_peak"},
+           "s1_at_design": {"fine_mpa": 168.3, "source": "radius_peak"}}
+    attach_handcalc(res, {"sablon": "kademeli_mil_cekme", "girdiler": {"F": 25000 * 4, "D": 60, "d": 40, "r": 4},
+                          "tolerans": 5})
+    hc = res["hand_calc"]
+    assert hc["fea_mpa"] == 168.3 and "S1" in hc["fea_kind"] and not hc["ok"]
+    assert hc["diff_pct"] == pytest.approx(13.7, abs=0.1)
+
+
+def test_s1_yoksa_von_mises_ve_uyari():
+    res = {"design_stress": {"fine_mesh_mpa": 169.2, "source": "von_mises_outside_zone"}}
+    attach_handcalc(res, {"deger": 167.6, "tolerans": 5, "buyukluk": "S1"})
+    assert res["hand_calc"]["fea_mpa"] == 169.2 and "S1" in res["warnings"][0]
+
+
+def test_burulma_sablonu_von_mises_kalir():
+    res = {"design_stress": {"fine_mesh_mpa": 110.0, "source": "max_von_mises"},
+           "s1_at_design": {"fine_mpa": 64.0}}
+    attach_handcalc(res, {"sablon": "mil_burulma", "girdiler": {"T": 1e5, "d": 20}, "tolerans": 5})
+    assert res["hand_calc"]["fea_mpa"] == 110.0
+
+
+def test_kiyas_buyuklugu_eski_yaml_icin():
+    from feacheck import kiyas as K
+    assert K.buyukluk("K4_kademeli_mil") == "S1" and K.buyukluk("K1_Lame") is None
+    assert "Tipton" in K.referans("K4_kademeli_mil")["referans_notu"]
+
+
+def test_tasarim_noktasinda_s1():
+    from feacheck.analysis import principal_at_design
+    raw = {"levels": [{"max_vm": 1, "max_s1": 2.0}, {"max_vm": 1, "max_s1": 3.0}],
+           "radius_series": {"levels": [{"max_s1": 5.0}, {"max_s1": 6.0}]}}
+    assert principal_at_design({"design_stress": {"source": "max_von_mises"}}, raw)["fine_mpa"] == 3.0
+    assert principal_at_design({"design_stress": {"source": "radius_peak"}}, raw)["fine_mpa"] == 6.0
+    # tekil modelde global S1 tepedeki sahte değerdir: kullanılmaz
+    assert principal_at_design({"design_stress": {"source": "von_mises_outside_zone"}}, raw) is None

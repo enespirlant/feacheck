@@ -595,7 +595,7 @@ def run_radius_series(mesh, sol, eqv, dfm, fids, rad, hf):
     """Global boyut en ince seviyede sabit; yalnizca radyus yuzune R/4, R/6, R/9 ... yerel boyut.
     Ayni fiziksel noktanin (radyustaki tepe) yerel incelmeyle yakinsamasini olcer."""
     ratio = float(CFG.get("ratio", 1.5))
-    nlev = int(CFG.get("levels", 3))
+    nlev = int(CFG.get("radius_levels") or CFG.get("levels", 3))
     s0 = rad / 4.0
     if s0 > hf / ratio:
         s0 = hf / ratio
@@ -685,6 +685,7 @@ def radius_level(mesh, sol, eqv, dfm, fids, rad, sz, size, RS):
         return False
     lv["max_vm"] = q_mm(eqv.Maximum)
     lv["max_def"] = q_mm(dfm.Maximum)
+    read_s1(lv)
     try:
         md = DataModel.MeshDataByName("Global")
         S = length_scale(md)
@@ -722,6 +723,19 @@ def restore_model():
         for o in ST["added"]:
             o.Delete()
     ST["added"] = []
+
+
+def read_s1(lv):
+    """En buyuk asal gerilme maksimumu: Peterson/Roark Kt'leri asal (eksenel) gerilmeye gore tanimlidir; cok eksenli
+    tepede (mil omzu) von Mises'ten farklidir. El hesabi kiyasinda kullanilir."""
+    s1 = ST.get("s1")
+    if s1 is None:
+        return
+    try:
+        lv["max_s1"] = q_mm(s1.Maximum)
+    except Exception as e:
+        warn("en buyuk asal gerilme okunamadi: %s" % e)
+        ST["s1"] = None
 
 
 def _plot_sum(res):
@@ -1033,6 +1047,13 @@ def run():
     dfm = sol.AddTotalDeformation()
     dfm.Name = "FEACHECK_TotalDeformation"
     added.append(dfm)
+    try:
+        s1 = sol.AddMaximumPrincipalStress()
+        s1.Name = "FEACHECK_MaxPrincipalStress"
+        added.append(s1)
+        ST["s1"] = s1
+    except Exception as _se:
+        warn("Maximum Principal Stress eklenemedi (%s)." % _se)
     # Zienkiewicz-Zhu enerji normu hata tahmini: eleman basina Structural Error (SERR) ve gerinim enerjisi (SENE).
     # Ek bir cozum gerektirmez; API yoksa yalniz uyari verilir.
     # 2024 R1'de Solution.AddStrainEnergy yok (K3 kosusu, 25.11): enerji sonucu varsa kullanilir, yoksa yalniz
@@ -1178,6 +1199,7 @@ def run():
             break
         lv["max_vm"] = q_mm(eqv.Maximum)
         lv["max_def"] = q_mm(dfm.Maximum)
+        read_s1(lv)
         zz_level(lv)
 
         read_nodes(lv, eqv, size, excl, singular_faces, local)

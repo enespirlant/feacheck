@@ -39,7 +39,7 @@ def _levha(p):
     return {"gerilme": kt * s_nom, "deformasyon": None, "kt": kt,
             "formul": f"σmax = Kt·F/((W−d)t), Kt = {kt:.3f} (d/W = {p['d'] / p['W']:.2f}, net kesit)",
             "kaynak": "Heywood; Pilkey & Pilkey, Peterson's Stress Concentration Factors, Chart 4.1",
-            "tol": 5.0}
+            "tol": 5.0, "buyukluk": "S1"}
 
 
 def _mil(p):
@@ -48,7 +48,14 @@ def _mil(p):
     return {"gerilme": kt * s_nom, "deformasyon": None, "kt": kt,
             "formul": f"σmax = Kt·4F/(πd²), Kt = {kt:.3f} (D/d = {p['D'] / p['d']:.2f}, r/d = {p['r'] / p['d']:.2f})",
             "kaynak": "Roark (Young & Budynas) Tablo 17.1; Pilkey & Pilkey, Peterson's SCF (kademeli mil, çekme)",
-            "tol": 5.0}
+            "tol": 5.0, "buyukluk": "S1",
+            # 25.11: FEA S1 radyus serisinde 168,3 MPa'da yakınsadı (yaydaki 6 → 32 eleman, ±0,1 %), Kt_FEA = 2,12.
+            # Fark %+13,7. Tipton, Sorem & Schmidt (Tulsa Üniv.; Machine Design, 2009) klasik Peterson mil omzu
+            # değerlerinin FEA'ya göre %24'e kadar düşük kalabildiğini raporlar; bu vakanın yükleme/aralığı için
+            # o çalışmanın sayısı doğrulanmadı.
+            "referans_notu": "Klasik Peterson/Roark mil omzu Kt eğrisi; FEA çalışmaları bu eğrilerin en büyük asal "
+                             "gerilmeyi %24'e kadar düşük tahmin edebildiğini gösterdi (Tipton, Sorem & Schmidt, "
+                             "Tulsa Üniv.). Fark referanstan kaynaklanıyor olabilir."}
 
 
 def _konsol(p):
@@ -145,7 +152,10 @@ def elhesap_girisleri() -> dict:
         r = referans(ad)
         e = ({"deger": round(r["gerilme"], 1), "tolerans": r["tol"]} if r["gerilme"] is not None
              else {"alt": round(r["alt"], 1), "ust": round(r["ust"], 1)})
-        e["aciklama"] = f"{r['formul']}. Kaynak: {r['kaynak']}."
+        e["aciklama"] = f"{r['formul']}. Kaynak: {r['kaynak']}." + (
+            f" Not: {r['referans_notu']}" if r.get("referans_notu") else "")
+        if r.get("buyukluk"):
+            e["buyukluk"] = r["buyukluk"]
         out[ad] = e
     return out
 
@@ -335,6 +345,10 @@ def ozet_satirlari(results: list[dict]) -> list[dict]:
             ds = r.get("design_stress") or {}
             fine = ds.get("fine_mesh_mpa")
             gci = ds.get("gci_pct")
+            row["buyukluk"] = "vM"
+            if ref.get("buyukluk") == "S1" and (r.get("s1_at_design") or {}).get("fine_mpa") is not None:
+                fine, row["buyukluk"] = r["s1_at_design"]["fine_mpa"], "S1"   # Kt tanımıyla aynı büyüklük
+            row["referans_notu"] = ref.get("referans_notu")
             row.update({"fea": fine, "tasarim": ds.get("value_mpa"), "gci": gci, "karar": ds.get("verdict"),
                         "tekillik": bool((r.get("singularity") or {}).get("detected"))})
             if fine is not None and ref["gerilme"] is not None:
@@ -355,19 +369,24 @@ def ozet_satirlari(results: list[dict]) -> list[dict]:
 
 def ozet_md(rows: list[dict]) -> str:
     n = lambda v, d=1: "–" if v is None else f"{v:.{d}f}".replace(".", ",")  # noqa: E731
-    out = ["| Vaka | Referans [MPa] | FEA ince mesh [MPa] | Fark | GCI | Tolerans | Deformasyon farkı |",
-           "|---|---|---|---|---|---|---|"]
+    out = ["| Vaka | Referans [MPa] | FEA ince mesh [MPa] | Büyüklük | Fark | GCI | Tolerans | Deformasyon farkı |",
+           "|---|---|---|---|---|---|---|---|"]
+    notes = []
     for r in rows:
         ref = r["ref"]
         rv = n(ref["gerilme"]) if ref["gerilme"] is not None else f"{n(ref['alt'])}–{n(ref['ust'])}"
         if not r["kosuldu"]:
-            out.append(f"| {r['ad']} | {rv} | koşulmadı | | | | |")
+            out.append(f"| {r['ad']} | {rv} | koşulmadı | | | | | |")
             continue
         fark = f"%{n(r.get('hata_pct'))}" if "hata_pct" in r else "aralık"
         tol = "✓" if r.get("tolerans_ici") else "✗"
+        if not r.get("tolerans_ici") and r.get("referans_notu"):
+            tol += " †"
+            notes.append(f"† {r['ad']}: {r['referans_notu']}")
         dfk = f"%{n(r['def_hata_pct'], 2)}" if "def_hata_pct" in r else "–"
-        out.append(f"| {r['ad']} | {rv} | {n(r['fea'])} | {fark} | %{n(r['gci'], 2)} | {tol} | {dfk} |")
-    return "\n".join(out)
+        out.append(f"| {r['ad']} | {rv} | {n(r['fea'])} | {r.get('buyukluk', 'vM')} | {fark} | %{n(r['gci'], 2)} | {tol} "
+                   f"| {dfk} |")
+    return "\n".join(out + ([""] + notes if notes else []))
 
 
 def hazirla(home) -> list[str]:
@@ -522,3 +541,11 @@ def batch_oztest(home, names: list[str], exe=None, timeout_s: int = 3600) -> lis
         text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else "günlük yazılmadı"
         out.append({"ad": ad, "ok": "ok=True" in text, "sure_s": round(time.time() - t0, 1), "log": text})
     return out
+
+
+def buyukluk(key: str | None) -> str | None:
+    """Kıyas referansının tanımlandığı büyüklük (S1 / vM). Eski elhesap.yaml girişlerinde alan yoksa kullanılır."""
+    for ad in KIYASLAR:
+        if key and ad.lower() == str(key).lower():
+            return referans(ad).get("buyukluk")
+    return None

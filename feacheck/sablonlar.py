@@ -90,20 +90,24 @@ def _lame(g):
 # girdi: (anahtar, etiket, birim)
 SABLONLAR: dict[str, dict] = {
     "cekme_cubugu": {
+        "buyukluk": "S1",
         "ad": "Çekme/basma çubuğu (çentiksiz)", "hesap": _cekme,
         "girdiler": [("F", "Eksenel kuvvet", "N"), ("A", "Kesit alanı", "mm²")],
         "uygun": "Düz, çentiksiz, eksenel yüklü çubuk; tepe uzak kesitte."},
     "delikli_levha": {
+        "buyukluk": "S1",
         "ad": "Merkezi delikli levha, çekme", "hesap": _delikli_levha,
         "girdiler": [("F", "Çekme kuvveti", "N"), ("W", "Levha genişliği", "mm"), ("d", "Delik çapı", "mm"),
                      ("t", "Kalınlık", "mm")],
         "uygun": "Sonlu genişlikte levha, ortada delik, eksenel çekme; tepe delik kenarında, net kesitte."},
     "kademeli_mil_cekme": {
+        "buyukluk": "S1",
         "ad": "Kademeli mil omzu, eksenel çekme", "hesap": _mil_cekme,
         "girdiler": [("F", "Eksenel kuvvet", "N"), ("D", "Büyük çap", "mm"), ("d", "Küçük çap", "mm"),
                      ("r", "Omuz radyusu", "mm")],
         "uygun": "Dairesel mil, tek omuz, eksenel yük; tepe omuz radyusunda."},
     "kademeli_mil_egilme": {
+        "buyukluk": "S1",
         "ad": "Kademeli mil omzu, eğilme", "hesap": _mil_egilme,
         "girdiler": [("M", "Omuzdaki eğilme momenti", "N·mm"), ("D", "Büyük çap", "mm"), ("d", "Küçük çap", "mm"),
                      ("r", "Omuz radyusu", "mm")],
@@ -118,16 +122,19 @@ SABLONLAR: dict[str, dict] = {
         "girdiler": [("T", "Burulma momenti", "N·mm"), ("d", "Çap", "mm")],
         "uygun": "Çentiksiz dolu dairesel mil, saf burulma; tepe dış yüzeyde."},
     "konsol_dikdortgen": {
+        "buyukluk": "S1",
         "ad": "Konsol kiriş, dikdörtgen kesit, uç yükü", "hesap": _konsol_dik,
         "girdiler": [("F", "Uç kuvveti", "N"), ("L", "Boy", "mm"), ("b", "Genişlik", "mm"),
                      ("h", "Yükseklik (yük yönünde)", "mm"), ("x", "Kesit konumu (ankastreden)", "mm")],
         "uygun": "Ankastre köşe tekildir: x'i dışlama bölgesinin dışında seç (rapordaki 'bölge dışı' değerle kıyas)."},
     "konsol_yuvarlak": {
+        "buyukluk": "S1",
         "ad": "Konsol kiriş, dolu daire kesit, uç yükü", "hesap": _konsol_yuv,
         "girdiler": [("F", "Uç kuvveti", "N"), ("L", "Boy", "mm"), ("d", "Çap", "mm"),
                      ("x", "Kesit konumu (ankastreden)", "mm")],
         "uygun": "Ankastre kenarı tekildir: x'i dışlama bölgesinin dışında seç."},
     "basit_kiris_orta": {
+        "buyukluk": "S1",
         "ad": "Basit mesnetli kiriş, ortada tekil yük", "hesap": _basit_kiris,
         "girdiler": [("F", "Kuvvet", "N"), ("L", "Mesnet aralığı", "mm"), ("b", "Genişlik", "mm"),
                      ("h", "Yükseklik (yük yönünde)", "mm")],
@@ -153,7 +160,8 @@ def hesapla(sablon: str, girdiler: dict) -> dict:
         if key != "x" and g[key] <= 0:
             raise ValueError(f"{label} ({key}) pozitif olmalı")
     out = s["hesap"](g)
-    out.update({"ad": s["ad"], "uygun": s["uygun"], "girdiler": g, "sablon": sablon})
+    out.update({"ad": s["ad"], "uygun": s["uygun"], "girdiler": g, "sablon": sablon,
+                "buyukluk": s.get("buyukluk", "vM")})
     return out
 
 

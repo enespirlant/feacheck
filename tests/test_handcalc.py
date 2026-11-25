@@ -66,7 +66,7 @@ def test_elhesap_yaml_eslesme_ve_karsilastirma(tmp_path):
     raw = json.loads((fx / "lbraket_r5_radyus_4seviye.json").read_text(encoding="utf-8"))
     _, _, res = finalize(raw, model_name="L_braket_R5-FreeParts", store=Store(tmp_path), open_browser=False)
     hc = res["hand_calc"]
-    assert hc["ok"] and hc["kind"] == "range" and hc["fea_kind"] == "gösterge değer"
+    assert hc["ok"] and hc["kind"] == "range" and hc["fea_kind"].startswith("gösterge değer")
     raw = json.loads((fx / "aks.json").read_text(encoding="utf-8"))
     _, html, res = finalize(raw, model_name="Konsol aks", store=Store(tmp_path), open_browser=False)
     assert not res["hand_calc"]["ok"]                                    # 113,8 vs 100: %13,8 > %10
