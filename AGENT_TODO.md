@@ -65,10 +65,16 @@ teker çapı, motor torku, bağlantı şekli).
       ayarlar.yaml orada uygulanmıyor; şablonun kendi hesabına bırakılmalı
 - [x] 12. Radyus serisi gerçek veriyle gelince sentetik fixture'ların yanına gerçek golden test ekle
 
+## Gece planı (26.11, kullanıcı uyurken; push/LinkedIn yok)
+- [ ] K6: Lamé kalın küre (iç basınç, tam çözüm) kıyası: oktant model, 3 simetri düzlemi
+- [ ] K4 bağımsız sayısal referans: 2B eksenel simetrik model, çok ince radyus mesh'i (aynı Kt'yi veriyor mu?)
+- [ ] Kendi ürettiğim gerçekçi kör test parçaları (lug, nervürlü braket) ile davranış testi
+- [ ] Belgelerde sayı tutarlılığı taraması (README / MAKALE / DOGRULAMA / LinkedIn)
+
 ## Arayüz (25.11, kullanıcı seçti: önce Ansys penceresi, sonra panel; el hesabı yerine hazır şablonlar)
 - [x] Hazır el hesabı şablonları (sablonlar.py)
 - [x] Ansys içi giriş penceresi (pencere.py), model başına hafıza
-- [ ] Pencereyi Mechanical'da dene (feacheck_pencere_onizleme.py) ve düzelt
+- [x] Pencereyi Mechanical'da dene (kullanıcı 25.11 K3'te koştu; simetri doldurma düzeltildi)
 - [x] Masaüstü kontrol paneli: geçmiş koşular, rapor açma, iki koşuyu karşılaştırma (ayar düzenleme yok: pencere yapıyor)
 - [x] LSR (Eça & Hoekstra 2014) ikinci belirsizlik tahmini
 
@@ -77,7 +83,7 @@ teker çapı, motor torku, bağlantı şekli).
 - [ ] Shigley f kesri eğri uydurmasını kitaptaki şekille teyit et (`fatigue.f_fraction`)
 - [ ] #53 radyus önerisi (keskin köşe bulununca Kt eğrisinden R önerisi; geometri tipi bilinmeli)
 - [ ] #65 raporu ASME V&V 10 / NASA-STD-7009 kontrol listesine eşle (standart metni elde olmadan yazılmamalı)
-- [ ] #10 Structural Error sonucu (Mechanical şablonu; Ansys'te denenmeli)
+- [x] #10 Structural Error sonucu (ZZ; 25.11 arayüzsüz koşularla doğrulandı)
 - [ ] #8 CalculiX ile çapraz kontrol (K1–K5 aynı parçalar)
 - [ ] #62 kodu modüllere ayırma (mech_converge 974 satır)
 

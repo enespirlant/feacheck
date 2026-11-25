@@ -47,7 +47,9 @@ def _quantity(name, unit, levels, tol_pct, h):
         d1, d2 = vals[-2] - vals[-3], vals[-1] - vals[-2]
         # Aynı yönde ve büyüyen adımlar gürültü değil: seri asimptotik bölgeye girmemiş (gerçek R5 koşusu:
         # 178,4 → 179,5 → 181,9 → 186,2; adımlar 1,0 → 2,4 → 4,4). Yalnız salınım ya da küçülen adım kabul.
-        accelerating = d1 * d2 > 0 and abs(d2) > abs(d1)
+        # Taban: adımların hepsi eşik/10'un (varsayılan %0,5) altındaysa yön önemsizdir, değer oturmuştur
+        # (K6 Lamé küre, 26.11: 170,45 → 170,70 → 171,19 MPa, adımlar %0,15 / %0,29; tam çözüm 171,43).
+        accelerating = d1 * d2 > 0 and abs(d2) > abs(d1) and max(rel) > tol_pct / 10
         if accelerating and max(rel) <= tol_pct / 2:
             g["accelerating"] = True
             g["step_changes_pct"] = [round(x, 3) for x in rel]

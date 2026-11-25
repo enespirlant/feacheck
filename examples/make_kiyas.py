@@ -64,8 +64,16 @@ def konsol():
     return cq.Workplane("XY").box(p["L"], p["b"], p["h"], centered=False)
 
 
+def lame_kure():
+    import cadquery as cq
+    p = K.KIYASLAR["K6_Lame_kure"]["olcu"]
+    ri, ro = p["ri"], p["ro"]
+    return (cq.Workplane("XY").sphere(ro).cut(cq.Workplane("XY").sphere(ri))
+            .intersect(cq.Workplane("XY").box(ro, ro, ro, centered=False)))
+
+
 URETICI = {"K1_Lame": lame, "K2_NAFEMS_LE1": nafems_le1, "K3_delikli_levha": delikli_levha,
-           "K4_kademeli_mil": kademeli_mil, "K5_konsol": konsol}
+           "K4_kademeli_mil": kademeli_mil, "K5_konsol": konsol, "K6_Lame_kure": lame_kure}
 
 
 def main(argv=None):

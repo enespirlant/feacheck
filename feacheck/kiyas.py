@@ -93,6 +93,19 @@ def _lb_r5(p):
             "tekillik_beklenir": False}
 
 
+def _lame_kure(p):
+    # Kalın cidarlı küre, iç basınç (Lamé; Timoshenko & Goodier, Theory of Elasticity, küresel kabuk):
+    # σθ = σφ = p(ro³ + 2ri³) / (2(ro³ − ri³)) iç yüzeyde, σr = −p  →  σvM = σθ − σr (iki eşit asal gerilme)
+    # u(r) = p ri³ / (E(ro³ − ri³)) · [(1 − 2ν) r + (1 + ν) ro³ / (2 r²)]
+    ri, ro, P = p["ri"], p["ro"], p["p"]
+    s_t = P * (ro ** 3 + 2 * ri ** 3) / (2 * (ro ** 3 - ri ** 3))
+    u = P * ri ** 3 / (E * (ro ** 3 - ri ** 3)) * ((1 - 2 * NU) * ri + (1 + NU) * ro ** 3 / (2 * ri ** 2))
+    return {"gerilme": s_t + P, "deformasyon": u,
+            "formul": "σθ = p(ro³+2ri³)/(2(ro³−ri³)), σr = −p (iç yüzey); σvM = σθ − σr",
+            "kaynak": "Lamé kalın cidarlı küre (Timoshenko & Goodier, Theory of Elasticity) — tam çözüm",
+            "tol": 3.0}
+
+
 def _kor(p):
     # Kör test: analitik referans yok; aracın gerçek geometride davranışı (tekillik ayrımı, kurulum uyarıları,
     # GCI/LSR/ZZ tutarlılığı, denge) değerlendirilir.
@@ -120,6 +133,11 @@ KIYASLAR = {
         "olcu": {"D": 60.0, "d": 40.0, "r": 4.0, "L1": 60.0, "L2": 80.0, "F": 100000.0},
         "aciklama": "Kademeli mil omuz radyusu, eksenel çekme (çeyrek model), F = 100 kN",
         "ref": _mil,
+    },
+    "K6_Lame_kure": {
+        "olcu": {"ri": 50.0, "ro": 100.0, "p": 100.0},
+        "aciklama": "Kalın cidarlı küre (sekizde bir), iç basınç 100 MPa; üç simetri düzlemi",
+        "ref": _lame_kure,
     },
     "K5_konsol": {
         "olcu": {"L": 200.0, "b": 10.0, "h": 20.0, "F": 1000.0},
@@ -227,6 +245,12 @@ SINIR_SARTLARI = {
         ("Frictionless", (0.0, 12.655, 62.939), 3403.4, None, None),
         ("Frictionless", (12.655, 0.0, 62.939), 3403.4, None, None),
         ("Force", (8.488, 8.488, 140.0), 314.2, 25000.0, "z"),         # F/4 (çeyrek model)
+    ],
+    "K6_Lame_kure": [
+        ("Pressure", (25.0, 25.0, 25.0), 3927.0, 100.0, None),
+        ("Frictionless", (0.0, 49.515, 49.515), 5890.5, None, None),
+        ("Frictionless", (49.515, 0.0, 49.515), 5890.5, None, None),
+        ("Frictionless", (49.515, 49.515, 0.0), 5890.5, None, None),
     ],
     "K5_konsol": [
         ("Fixed", (0.0, 5.0, 10.0), 200.0, None, None),

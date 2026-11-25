@@ -98,7 +98,7 @@ def test_sinir_sarti_yuzleri_tek_ve_dogru(ad):
 def test_hacimler_analitik():
     vols = {"K1_Lame": math.pi / 4 * (100 ** 2 - 50 ** 2) * 20,
             "K3_delikli_levha": 150 * 50 * 5 - math.pi / 4 * 15 ** 2 * 5,
-            "K5_konsol": 200 * 10 * 20}
+            "K5_konsol": 200 * 10 * 20, "K6_Lame_kure": math.pi / 6 * (100 ** 3 - 50 ** 3)}
     for ad, v in vols.items():
         assert _faces(ad)[0].Volume() == pytest.approx(v, rel=1e-6)
     # LE1 elipsler spline ile: çeyrek elips halka alanı × t, %0,01 içinde

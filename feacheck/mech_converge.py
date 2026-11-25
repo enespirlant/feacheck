@@ -439,16 +439,26 @@ def geometry_extent_mm():
     sc = length_scale(None)
     lo, hi = [1e30] * 3, [-1e30] * 3
     n = 0
+
+    def _add(p):
+        for i in range(3):
+            lo[i] = min(lo[i], float(p[i]) * sc)
+            hi[i] = max(hi[i], float(p[i]) * sc)
+
+    # Yuz merkezleri tek basina kutuyu kucuk gosterir (K6 kure diliminde merkezler 0-50 mm, parca 100 mm):
+    # yuz koseleri (vertex) de eklenir.
     try:
         for asm in DataModel.GeoData.Assemblies:
             for part in asm.Parts:
                 for body in part.Bodies:
                     for f in body.Faces:
-                        c = list(f.Centroid)
-                        for i in range(3):
-                            lo[i] = min(lo[i], float(c[i]) * sc)
-                            hi[i] = max(hi[i], float(c[i]) * sc)
+                        _add(list(f.Centroid))
                         n += 1
+                        for vx in list(getattr(f, "Vertices", None) or []):
+                            try:
+                                _add((vx.X, vx.Y, vx.Z))
+                            except Exception:
+                                pass
     except Exception:
         return None
     if n < 2:
@@ -893,7 +903,7 @@ def drop_invalid_bodies(bodies):
     ('Invalid body with zero volume'). Yalniz en az bir saglam govde kaldiysa yapilir."""
     good, bad = [], []
     ext = geometry_extent_mm()
-    vmax = ext ** 3 if ext else None   # tum geometriyi saran kutudan buyuk hacim fiziksel olamaz
+    vmax = (1.5 * ext) ** 3 if ext else None   # saran kutudan (payli) buyuk hacim fiziksel olamaz
     for b in bodies:
         try:
             v = q_mm(b.Volume)
@@ -1210,7 +1220,7 @@ def run():
     # ikinci govde) hacim anlamsiz cikar; NIST CTC-02 (25.11): eleman boyu 4424 mm hesaplandi, mesh olusmadi.
     ext = geometry_extent_mm()
     R["extent_mm"] = ext
-    if ext and (v <= 0 or lc > ext):
+    if ext and (v <= 0 or lc > 1.5 * ext):   # pay: kutu tahmini eksik kalabilir; bozuk hacimler onlarca kat
         warn("Govde hacmi (%.4g mm3) parca boyutlariyla tutarsiz (V^(1/3) = %.0f mm > en buyuk boy %.0f mm): "
              "geometri iceri aktarmasinda bozuk govde olabilir (Geometry altindaki govdeleri kontrol et). "
              "Karakteristik boy en buyuk boyun 1/3'u alindi." % (v, lc, ext))

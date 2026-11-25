@@ -218,7 +218,7 @@ def test_bozuk_govde_bastirilir_ve_tek_govdede_dokunulmaz():
     class B:
         def __init__(self, name, v):
             self.Name, self.Volume, self.Suppressed = name, v, False
-    ns = {"q_mm": lambda q: float(q), "ST": {}, "warn": lambda m: None, "geometry_extent_mm": lambda: 100.0}
+    ns = {"q_mm": lambda q: float(q), "ST": {}, "warn": lambda m: None, "geometry_extent_mm": lambda: 100.0}  # (1,5·100)³ = 3,4e6
     exec(TEMPLATE[a:b], ns)
     good, zero, huge = B("parca", 5e5), B("NONE", 0.0), B("bozuk", 5e7)
     assert ns["drop_invalid_bodies"]([good, zero, huge]) == [good]
