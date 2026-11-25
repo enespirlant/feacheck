@@ -231,6 +231,18 @@ def _handcalc_section(hc: dict | None) -> str:
             "ve kaynakları feacheck/handcalc.py ve feacheck/sablonlar.py içinde.</p>")
 
 
+def _zz_text(ee: dict | None) -> str:
+    if not ee:
+        return ""
+    k = ee.get("rate")
+    rate = (f" İnceldikçe η ∝ h^{tr(k, 3)} azalıyor: {html.escape(ee['regime'])}." if k is not None else "")
+    return ("<p class='sub'><b>ZZ η</b>: Zienkiewicz–Zhu (1987) enerji normu bağıl hata tahmini (Ansys Structural "
+            "Error ve gerinim enerjisinden, η = √(ΣSERR / (ΣSENE + ΣSERR))). En ince mesh'te "
+            f"<b>%{tr(ee['fine_eta_pct'], 3)}</b>.{rate} Kuramsal hız h^min(p, λ): kuadratik elemanda düzgün çözümde ≈ 2, "
+            "tekillikte λ &lt; 1 (90° iç köşede ≈ 0,545). Bu global bir ölçüdür, tepe gerilmesinin hatasını vermez; "
+            "GCI'den bağımsız ikinci bir mesh göstergesi olarak okunur.</p>")
+
+
 def _lsr_cell(L: dict | None) -> str:
     if not L:
         return "–"
@@ -573,7 +585,8 @@ def write(result: dict, out_html: Path) -> Path:
         f"<td>{tr(x.get('skewness_max'), 3)}</td><td>{tr(x.get('aspect_max'), 3)}</td>"
         f"<td>{tr(x.get('max_vm'))}</td><td>{tr((x.get('max_outside_zone') or {}).get('value'))}</td>"
         f"<td>{tr((x.get('probe') or {}).get('value'))}</td>"
-        f"<td>{tr(x.get('max_def'))}</td><td>{html.escape(x.get('skipped', x.get('state', '')))}</td>"
+        f"<td>{tr(x.get('max_def'))}</td><td>{tr((x.get('zz') or {}).get('eta_pct'), 3)}</td>"
+        f"<td>{html.escape(x.get('skipped', x.get('state', '')))}</td>"
         f"<td>{_times(x.get('t_s'))}</td></tr>"
         for x in all_levels)
     defo = q.get("max_deformation", {})
@@ -730,9 +743,9 @@ yüzlerde olduğunu göstermez; bunun için konum haritasına bak.</p>
 yakınsamıyorsa model kurulumunda sorun vardır.</p>{dchart}
 {"<p class='sub'>Bir tasarım değeri adayı gürültü düzeyinde ama yönü belirsiz değiştiği için düğüm limiti içinde bir global seviye daha çözüldü; GCI son üç seviyeden.</p>" if result.get("extra_level") else ""}
 <div class="scroll"><table><tr><th>h [mm]</th><th>Düğüm</th><th>Kalite min/ort</th><th>Skewness maks</th><th>Aspect maks</th>
-<th>vM maks</th><th>vM bölge dışı</th><th>vM probe</th><th>Def. maks</th><th>Durum</th><th>Süre [s] mesh / çözüm / okuma / tepki</th></tr>{rows}</table></div>
+<th>vM maks</th><th>vM bölge dışı</th><th>vM probe</th><th>Def. maks</th><th>ZZ η %</th><th>Durum</th><th>Süre [s] mesh / çözüm / okuma / tepki</th></tr>{rows}</table></div>
 <p class="sub">Kabul sınırları (Ansys önerileri): element quality ortalama 0,7'nin, minimum 0,1'in üstünde;
-skewness maks 0,9'un, aspect ratio maks 20'nin altında.</p>{meta_html}
+skewness maks 0,9'un, aspect ratio maks 20'nin altında.</p>{_zz_text(result.get('energy_error'))}{meta_html}
 <h2 id="karar">Karar izi</h2>
 <p class="sub">feacheck'in tasarım değerini seçerken sırayla denediği adaylar ve her birini neden kabul ya da
 reddettiği.</p>{trace_html}

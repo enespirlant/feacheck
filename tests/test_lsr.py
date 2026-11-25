@@ -44,3 +44,32 @@ def test_salinimli_veri_anormal():
 
 def test_dortten_az_seviye_yok():
     assert estimate([1, 2, 3], [1, 2, 3]) is None
+
+
+# ---------------------------------------------------------------- ZZ enerji normu hatası
+def test_zz_hizi_duzgun_ve_tekil():
+    from feacheck.analysis import energy_error
+    h = [4.0, 2.0, 1.0]
+    duz = energy_error([{"zz": {"eta_pct": 3 * x ** 2}} for x in h], h)
+    assert duz["rate"] == pytest.approx(2.0) and duz["regime"].startswith("düzgün")
+    tek = energy_error([{"zz": {"eta_pct": 3 * x ** 0.545}} for x in h], h)
+    assert tek["rate"] == pytest.approx(0.545) and tek["regime"].startswith("tekillik")
+    assert tek["fine_eta_pct"] == pytest.approx(3.0)
+
+
+def test_zz_yoksa_none_ve_rapor_bos():
+    from feacheck.analysis import energy_error
+    from feacheck.report import _zz_text
+    assert energy_error([{}, {"zz": None}], [2.0, 1.0]) is None
+    assert _zz_text(None) == ""
+    assert "Zienkiewicz" in _zz_text({"fine_eta_pct": 1.2, "rate": 1.9, "regime": "düzgün"})
+
+
+def test_sablon_zz_kodu_derlenir():
+    import ast
+
+    from feacheck.mech_converge import TEMPLATE
+    assert "AddStructuralError" in TEMPLATE and "def zz_level" in TEMPLATE
+    a = TEMPLATE.index("def _plot_sum(res):")
+    b = TEMPLATE.index("def read_nodes(")
+    ast.parse(TEMPLATE[a:b])

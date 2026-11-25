@@ -3,6 +3,9 @@
 ## Yayınlanmamış
 
 ### Eklendi
+- **ZZ enerji normu hatası:** her seviyede Ansys Structural Error ve Strain Energy okunur; η = √(ΣSERR/(ΣSENE+ΣSERR))
+  ve mesh ile azalma hızı k (η ∝ hᵏ). Kuramsal hız h^min(p, λ) ile yorumlanır (düzgün ≈ 2, tekillik < 1). API
+  yoksa yalnız uyarı. Mechanical'da henüz denenmedi.
 - **Masaüstü paneli** (`feacheck panel`, masaüstünde "feacheck paneli.bat"): tüm koşular tek sayfada; özet kutuları,
   aranabilir/sıralanabilir tablo (karar, tasarım gerilmesi, GCI, LSR, emniyet, el hesabı farkı, düğüm, süre),
   iki koşunun yan yana karşılaştırması (fark, yüzde fark), aynı modelin koşular boyunca tasarım gerilmesi ve GCI

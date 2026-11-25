@@ -724,6 +724,35 @@ def restore_model():
     ST["added"] = []
 
 
+def _plot_sum(res):
+    tot = 0.0
+    n = 0
+    for x in res.PlotData["Values"]:
+        tot += float(x)
+        n += 1
+    return tot, n
+
+
+def zz_level(lv):
+    """Enerji normu bagil hatasi (Ansys SEPC tanimi): eta = 100*sqrt(sum SERR / (sum SENE + sum SERR))."""
+    pair = ST.get("zz")
+    if not pair:
+        return
+    _t = now_s()
+    try:
+        zz, sene = pair
+        e_sum, ne = _plot_sum(zz)
+        u_sum, nu = _plot_sum(sene)
+        rec = {"serr_sum": e_sum, "sene_sum": u_sum, "n_elem": ne, "serr_max": q_mm(zz.Maximum)}
+        if e_sum >= 0 and u_sum + e_sum > 0:
+            rec["eta_pct"] = 100.0 * (e_sum / (u_sum + e_sum)) ** 0.5
+        lv["zz"] = rec
+    except Exception as e:
+        warn("enerji normu hata tahmini okunamadi: %s" % e)
+        ST["zz"] = None
+    lv["t_s"]["zz"] = round(now_s() - _t, 1)
+
+
 def read_nodes(lv, eqv, size, excl, singular_faces, local):
     """Seviye sonucundan dugum bazli okuma: tepe, bolge disi, tepe disi, sabit nokta. Alt sureler lv["t_s"]."""
     _t2 = now_s()
@@ -999,6 +1028,18 @@ def run():
     dfm = sol.AddTotalDeformation()
     dfm.Name = "FEACHECK_TotalDeformation"
     added.append(dfm)
+    # Zienkiewicz-Zhu enerji normu hata tahmini: eleman basina Structural Error (SERR) ve gerinim enerjisi (SENE).
+    # Ek bir cozum gerektirmez; API yoksa yalniz uyari verilir.
+    try:
+        zz = sol.AddStructuralError()
+        zz.Name = "FEACHECK_StructuralError"
+        added.append(zz)
+        sene = sol.AddStrainEnergy()
+        sene.Name = "FEACHECK_StrainEnergy"
+        added.append(sene)
+        ST["zz"] = (zz, sene)
+    except Exception as _ze:
+        warn("Structural Error / Strain Energy sonucu eklenemedi; enerji normu hata tahmini atlandi (%s)." % _ze)
 
     bcs = bc_face_ids(analysis)
     R["bc_types"] = dict([(k, len(vv)) for k, vv in bcs.items()])
@@ -1121,6 +1162,7 @@ def run():
             break
         lv["max_vm"] = q_mm(eqv.Maximum)
         lv["max_def"] = q_mm(dfm.Maximum)
+        zz_level(lv)
 
         read_nodes(lv, eqv, size, excl, singular_faces, local)
 
