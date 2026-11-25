@@ -152,6 +152,24 @@ KIYASLAR = {
         "aciklama": "Kör test: NIST FTC-10 braket, taban yüzü ankastre, uç yüzde 2 kN düşey yük",
         "ref": _kor,
     },
+    # Otomatik kurulumlu kör testler (examples/kor_test_kurulum.py): en büyük düz yüz ankastre, en uzak düz
+    # yüzde 1 kN enine yük. CTC-03 yüz eşleşmesi belirsiz olduğu için alınmadı.
+    "nist_ftc_06": {"olcu": {"kaynak": "NIST FTC-06 blok (305×107×248 mm)"}, "ref": _kor,
+                    "aciklama": "Kör test (otomatik kurulum): NIST FTC-06 blok (305×107×248 mm), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    "nist_ftc_07": {"olcu": {"kaynak": "NIST FTC-07 gövde (312×136×223 mm)"}, "ref": _kor,
+                    "aciklama": "Kör test (otomatik kurulum): NIST FTC-07 gövde (312×136×223 mm), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    "nist_ftc_08": {"olcu": {"kaynak": "NIST FTC-08 plaka (312×223×48 mm)"}, "ref": _kor,
+                    "aciklama": "Kör test (otomatik kurulum): NIST FTC-08 plaka (312×223×48 mm), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    "nist_ftc_11": {"olcu": {"kaynak": "NIST FTC-11 disk (63×63×3 mm)"}, "ref": _kor,
+                    "aciklama": "Kör test (otomatik kurulum): NIST FTC-11 disk (63×63×3 mm), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    "nist_ctc_01": {"olcu": {"kaynak": "NIST CTC-01 plaka (1170×650×150 mm)"}, "ref": _kor,
+                    "aciklama": "Kör test (otomatik kurulum): NIST CTC-01 plaka (1170×650×150 mm), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    "nist_ctc_02": {"olcu": {"kaynak": "NIST CTC-02 gövde (680×860×400 mm)"}, "ref": _kor,
+                    "aciklama": "Kör test (otomatik kurulum): NIST CTC-02 gövde (680×860×400 mm), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    "nist_ctc_04": {"olcu": {"kaynak": "NIST CTC-04 plaka (500×780×131 mm)"}, "ref": _kor,
+                    "aciklama": "Kör test (otomatik kurulum): NIST CTC-04 plaka (500×780×131 mm), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    "nist_ctc_05": {"olcu": {"kaynak": "NIST CTC-05 gövde (527×559×483 mm)"}, "ref": _kor,
+                    "aciklama": "Kör test (otomatik kurulum): NIST CTC-05 gövde (527×559×483 mm), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
     "delikli_plaka": {
         "olcu": {"L": 200.0, "W": 50.0, "t": 5.0, "d": 10.0, "F": 10000.0},
         "aciklama": "Delikli plaka 200×50×5, Ø10, tam model, bir uç ankastre, diğer uçta 10 kN çekme",
@@ -230,6 +248,38 @@ SINIR_SARTLARI = {
     "nist_ftc_10": [
         ("Fixed", (10.39, 0.0, -0.18), 6965.0, None, None),
         ("Force", (62.5, 15.93, 0.04), 952.2, -2000.0, "y"),
+    ],
+    "nist_ftc_06": [
+        ("Fixed", (0.0, 0.0, -117.459), 71263.7, None, None),
+        ("Force", (-108.585, 50.8, -247.65), 1470.7, -1000.0, 'x'),
+    ],
+    "nist_ftc_07": [
+        ("Fixed", (0.0, -120.65, -0.0), 58017.4, None, None),
+        ("Force", (-154.158, 6.563, -0.0), 2727.3, -1000.0, 'x'),
+    ],
+    "nist_ftc_08": [
+        ("Fixed", (15.96, -0.238, 48.26), 36236.8, None, None),
+        ("Force", (-155.797, 0.0, 3.556), 1540.4, -1000.0, 'x'),
+    ],
+    "nist_ftc_11": [
+        ("Fixed", (-0.0, 0.0, -1.5), 2313.0, None, None),
+        ("Force", (0.0, 0.0, 0.425), 1436.0, -1000.0, 'x'),
+    ],
+    "nist_ctc_01": [
+        ("Fixed", (-1.798, -1.407, 0.0), 222955.4, None, None),
+        ("Force", (375.0, 200.0, -50.0), 7071.1, -1000.0, 'x'),
+    ],
+    "nist_ctc_02": [
+        ("Fixed", (-0.0, 357.11, -290.0), 167006.2, None, None),
+        ("Force", (296.167, 44.337, 1.172), 4992.0, -1000.0, 'x'),
+    ],
+    "nist_ctc_04": [
+        ("Fixed", (0.0, 366.225, 30.0), 197597.9, None, None),
+        ("Force", (-0.0, 780.0, 15.0), 9000.0, -1000.0, 'x'),
+    ],
+    "nist_ctc_05": [
+        ("Fixed", (0.0, -0.0, 0.0), 179886.8, None, None),
+        ("Force", (-0.0, 6.629, 279.4), 13511.6, -1000.0, 'x'),
     ],
     # plaka_kuvvet.json ile aynı yüzler (merkez orijinde)
     "delikli_plaka": [

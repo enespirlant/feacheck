@@ -151,3 +151,42 @@ def test_radyus_yavas_yakinsama_ek_seviye_kurali():
     assert ns["radius_slow"]([179.84, 181.97, 183.57], 1.5)
     assert not ns["radius_slow"]([183.57, 185.44, 185.04], 1.5)
     assert not ns["radius_slow"]([154.6, 152.78, 152.73], 1.5)
+
+
+# ---------------------------------------------------------------- düğüm bütçesi planı (sahte mesh ile)
+def _plan_ns(nodes_of_h, max_nodes=128000):
+    from feacheck.mech_converge import TEMPLATE
+    a, b = TEMPLATE.index("def plan_sizes("), TEMPLATE.index("def global_needs_more(")
+
+    class Mesh:
+        ElementSize = None
+        Nodes = 0
+
+        def GenerateMesh(self):
+            self.Nodes = int(nodes_of_h(float(self.ElementSize)))
+
+    ns = {"Quantity": lambda s: float(s.split()[0]), "CFG": {"max_nodes": max_nodes}, "R": {}, "warns": []}
+    ns["warn"] = ns["warns"].append
+    exec(TEMPLATE[a:b], ns)
+    return ns, Mesh()
+
+
+def test_butce_plani_ince_sac_uc_seviye_sigar():
+    # NIST FTC-09 benzeri: N ∝ h^-2 (ince sac), 1,256 mm'de 178 bin düğüm
+    ns, m = _plan_ns(lambda h: 178676 * (1.256 / h) ** 2)
+    new = ns["plan_sizes"](m, [2.825, 1.883, 1.256], 1.5)
+    assert 178676 * (1.256 / new[-1]) ** 2 <= 128000 and new[0] / new[1] == pytest.approx(1.5, rel=0.01)
+    assert ns["R"]["budget_plan"]["exponent"] == pytest.approx(2.0, abs=0.05)
+
+
+def test_butce_plani_sigiyorsa_dokunmaz():
+    ns, m = _plan_ns(lambda h: 5000 * (4.15 / h) ** 3)
+    assert ns["plan_sizes"](m, [4.15, 2.77, 1.84], 1.5) == [4.15, 2.77, 1.84]
+    assert "budget_plan" not in ns["R"] and "coarse_shift" not in ns["R"]
+
+
+def test_incelmeyen_kaba_seviye_atlanir():
+    # NIST FTC-10 benzeri: 7,17 → 4,78 mm'de düğüm neredeyse sabit (özellik boyutu baskın), sonra normal büyür
+    ns, m = _plan_ns(lambda h: 30789 if h > 5 else 32854 if h > 4 else 47609 * (3.186 / h) ** 1.32)  # gerçek: 81 189 @ 2,124
+    new = ns["plan_sizes"](m, [7.167, 4.778, 3.186], 1.5)
+    assert new[0] == 4.778 and ns["R"]["coarse_shift"]["dropped_mm"] == [7.167]
