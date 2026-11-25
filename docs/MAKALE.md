@@ -24,11 +24,12 @@ Mechanical 2024 R1 içinde tek düğmeyle çalışan, modeli değiştirmeden sis
 4. Her seviyede Zienkiewicz–Zhu (1987) enerji normu hata tahmincisini okur ve azalma hızını kuramsal
    h^min(p, λ) kestirimiyle karşılaştırır.
 
-Beş kıyas probleminde (Lamé silindiri, NAFEMS LE1, delikli levha, kademeli mil, konsol kiriş) aracın verdiği
-tasarım gerilmesi bağımsız referanslardan en çok %3,2 sapmıştır; beşi de önceden belirlenen toleransın içindedir.
+Yedi kıyas probleminde (Lamé silindiri, NAFEMS LE1, delikli levha, kademeli mil, konsol kiriş, keskin köşeli ve
+R5 radyuslu L-braket) aracın verdiği tasarım gerilmesi bağımsız referanslardan en çok %3,2 sapmıştır; yedisi de
+önceden belirlenen toleransın içindedir.
 Bilerek bozulmuş kurulumlardan oluşan öz test kataloğunun R5 modelinde koşulan altı vakasının altısı doğru tespit edilmiştir.
 Kıyas ve öz test çalışmaları araçta beş hata ortaya çıkarmış ve bunlar düzeltilmiştir. Enerji normu hatasının azalma hızı
-tekillik kararını bağımsız olarak doğrulamış (düzgün vakalarda 2,7–3,2, ankastre tekilliğinde 0,95); beş kıyas
+tekillik kararını bağımsız olarak doğrulamış (düzgün vakalarda 2,7–3,2, ankastre tekilliğinde 0,95, keskin köşede 0,68); yedi kıyas
 arayüzsüz Mechanical'da tek komutla yeniden koşulabilmektedir. Ayrıca Mechanical betik konsolunun satır izleme kipinin Python adımlarını
 ~1000 kat yavaşlattığı ölçülmüş, bu kip koşu süresince kapatılarak 116 bin düğümlü dört seviyeli bir koşunun süresi
 ~30 dakikadan 34 saniyeye indirilmiştir.
@@ -180,8 +181,8 @@ altı vakanın altısı doğru tespit edildi. Aynı katalog K3 parçasında aray
 
 ### 3.4 Enerji normu hatası ve arayüzsüz regresyon
 
-Beş kıyas `feacheck kiyas batch` ile arayüzsüz Mechanical'da yeniden koşuldu; sonuçlar arayüzlü koşularla aynı,
-toplam süre ~165 s. ZZ hatasının mesh ile azalma hızı tekillik kararıyla tutarlı çıktı:
+Kıyaslar `feacheck kiyas batch` ile arayüzsüz Mechanical'da yeniden koşuldu; sonuçlar arayüzlü koşularla aynı,
+beş K vakası için toplam ~165 s, iki L-braket için ~72 s. ZZ hatasının mesh ile azalma hızı tekillik kararıyla tutarlı çıktı:
 
 | Vaka | η (kaba → ince) [%] | Hız k (η ∝ hᵏ) | Yorum | Araçtaki tekillik kararı |
 |---|---|---|---|---|
@@ -223,7 +224,7 @@ kaldı. Sürenin tamamı artık mesh ve çözücüdedir.
 
 feacheck, FE kullanıcısının çoğunlukla atladığı çözüm doğrulama adımını tek düğmeye indirger ve "bu sayıya
 güvenebilir miyim?" sorusuna ölçülmüş bir belirsizlik, gerekçeli bir karar izi ve kaynaklı bir el hesabı kıyası
-ile cevap verir. Beş kıyas probleminde tasarım değerleri referansların %3,2 içinde kalmış, tekillikler gerçek
+ile cevap verir. Yedi kıyas probleminde tasarım değerleri referansların %3,2 içinde kalmış, tekillikler gerçek
 gerilmelerden doğru ayrılmış ve araç kendi hatalarını kıyas çalışması sırasında ortaya çıkarmıştır.
 
 **Gelecek çalışma**: ZZ tahmincisinin yerel (eleman bazlı) haritası ile yerel sıklaştırma bölgesinin otomatik
