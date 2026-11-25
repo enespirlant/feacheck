@@ -69,7 +69,7 @@ def test_ozet():
 
 # ---------------------------------------------------------------- geometri (cadquery gerekir)
 def _faces(ad):
-    if ad.startswith("nist_"):
+    if ad.startswith(("nist_", "lug_")):
         pytest.skip("NIST kör test parçası depoda yok (indirilen dosya, parts/ altında)")
     pytest.importorskip("cadquery")
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))

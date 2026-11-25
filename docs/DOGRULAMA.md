@@ -268,6 +268,13 @@ parçalar) tutarlı ve dürüst davranmasıdır. CTC-03'te yüz eşleşmesi beli
 | CTC-02, CTC-04 | "en kaba mesh'te bile düğüm sınırına sığmıyor (157 794 / 154 362 düğüm)" | yüzlerce küçük delik mesh'i belirliyor; ilk koşuda bozuk ikinci gövde yüzünden 4424 / 2986 mm eleman boyu hesaplanmıştı |
 | CTC-05 gövde | **2,61 → 2,81 → 2,91 MPa, GCI %4,1** (radyus serisi) | ilk koşuda radyus serisi hiç başlamadı: yüzün kenarlarında yay yoktu; yarıçap yüzün kendisinden okunuyor ve yerel seri bütçeye sığdırılıyor |
 
+Kendi ürettiğim kulak (lug) parçası (80 mm gövde + R20 baş, t = 10, Ø20 pim deliği, 10 kN), iki kurulumla:
+
+| Kurulum | Araç sonucu |
+|---|---|
+| doğru: taban ankastre, delikten çekme | tepe pim deliği kenarında 77,9 MPa (GCI %0,27), tekillik yok, ZZ k = 1,50; net kesit nominali 50 MPa |
+| bilerek hatalı: delik ankastre, tabandan çekme | "Fixed Support silindirik yüze (R ≈ 10 mm)" uyarısı; delik kenarındaki tepe tekil sayılıp dışlandı (41,5 → 49,6 MPa büyüyor); tasarım değeri bölge dışından 29,2 MPa (brüt kesit nominali 25 MPa) |
+
 İkinci turun bulduğu ve düzeltilen altı zayıflık:
 1. **Bozuk ikinci gövde** (sıfır ya da tüm kutudan büyük hacim): koşu boyunca bastırılır, sonda geri açılır.
 2. **Karakteristik boy sağlamlığı:** V^(1/3) parçanın en büyük boyundan büyükse hacim bozuk sayılır, boyun 1/3'ü alınır.

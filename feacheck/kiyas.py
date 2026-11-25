@@ -188,6 +188,12 @@ KIYASLAR = {
                     "aciklama": "Kör test (otomatik kurulum): NIST CTC-04 plaka (500×780×131 mm), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
     "nist_ctc_05": {"olcu": {"kaynak": "NIST CTC-05 gövde (527×559×483 mm)"}, "ref": _kor,
                     "aciklama": "Kör test (otomatik kurulum): NIST CTC-05 gövde (527×559×483 mm), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    # Kendi üretilen kör test: kulak (lug), 80 mm gövde + R20 baş, t = 10, Ø20 pim deliği. (a) doğru kurulum,
+    # (b) tipik öğrenci hatası: delik ankastre (araç 'Fixed Support silindirik yüze' demeli).
+    "lug_parca": {"olcu": {"kaynak": "kulak, taban ankastre, delikten 10 kN çekme"}, "ref": _kor,
+                  "aciklama": "Kör test: kulak, taban ankastre, pim deliğine +x 10 kN"},
+    "lug_hatali": {"olcu": {"kaynak": "kulak, delik ankastre (hatalı kurulum)"}, "ref": _kor,
+                   "aciklama": "Kör test (bilerek hatalı): kulak, pim deliği ankastre, tabandan −x 10 kN"},
     "delikli_plaka": {
         "olcu": {"L": 200.0, "W": 50.0, "t": 5.0, "d": 10.0, "F": 10000.0},
         "aciklama": "Delikli plaka 200×50×5, Ø10, tam model, bir uç ankastre, diğer uçta 10 kN çekme",
@@ -304,6 +310,14 @@ SINIR_SARTLARI = {
     "nist_ctc_05": [
         ("Fixed", (0.0, -0.0, 0.0), 179886.8, None, None),
         ("Force", (-0.0, 6.629, 279.4), 13511.6, -1000.0, 'x'),
+    ],
+    "lug_parca": [
+        ("Fixed", (0.0, 0.0, 5.0), 400.0, None, None),
+        ("Force", (80.0, 0.0, 5.0), 628.32, 10000.0, "x"),
+    ],
+    "lug_hatali": [
+        ("Fixed", (80.0, 0.0, 5.0), 628.32, None, None),
+        ("Force", (0.0, 0.0, 5.0), 400.0, -10000.0, "x"),
     ],
     # plaka_kuvvet.json ile aynı yüzler (merkez orijinde)
     "delikli_plaka": [
