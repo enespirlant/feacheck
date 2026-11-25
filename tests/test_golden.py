@@ -417,7 +417,7 @@ def test_oz_test_gercek_k3_arayuzsuz(tmp_path):
 def test_oz_test_gercek_k5_yuk_orani_ayni_seviyede(tmp_path):
     """GERÇEK öz test, K5 konsol (arayüzsüz, 25.11): yük×5 vakası 3 seviye, temel 4 seviye çözdü. Oran aynı
     seviyede alınmalı (5,00); son seviyeler kıyaslanınca 4,41 çıkıp yanlışlıkla 'kaldı' deniyordu. Temel vaka
-    'kaldı' kalır: K5'in yükü bilerek akmanın üstünde (emniyet 0,9), temel kurulum temiz bir referans değil."""
+    da geçer: akma aşımı (K5'te yük bilerek yüksek, emniyet 0,9) doğru bir bulgudur, kurulum hatası değil."""
     import re
     import shutil
     from pathlib import Path as _P
@@ -428,4 +428,4 @@ def test_oz_test_gercek_k5_yuk_orani_ayni_seviyede(tmp_path):
         shutil.copy(f, tmp_path / f.name)
     html = run_catalog(tmp_path, open_browser=False).read_text(encoding="utf-8")
     assert re.search(r"tepe oranı 5[,. ]", html) and "4,41" not in html
-    assert re.search(r"4 geçti, 1 kaldı", html), re.findall(r"\d+ geçti, \d+ kaldı[^<]*", html)
+    assert re.search(r"5 geçti, 0 kaldı", html), re.findall(r"\d+ geçti, \d+ kaldı[^<]*", html)

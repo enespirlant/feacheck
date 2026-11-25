@@ -131,3 +131,11 @@ def test_gercek_delikli_plaka_guven_duser():
     lsr = r["quantities"][ds["source"]]["lsr"]
     assert lsr["phi0"] == pytest.approx(125.32, abs=0.05)   # Peterson Kt referansı 125,32 MPa
     assert r["energy_error"]["rate"] == pytest.approx(2.02, abs=0.01)
+
+
+def test_zz_adim_hizlari():
+    from feacheck.analysis import energy_error
+    h = [4.0, 2.0, 1.0]
+    eta = [3 * 4.0 ** 3, 3 * 2.0 ** 2.5, 3 * 1.0 ** 2.5]   # ilk adım hızlı (asimptotik öncesi)
+    r = energy_error([{"zz": {"eta_pct": e}} for e in eta], h)
+    assert r["step_rates"][0] == pytest.approx(3.5) and r["last_rate"] == pytest.approx(2.5)

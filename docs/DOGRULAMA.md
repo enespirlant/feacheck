@@ -112,7 +112,7 @@ feacheck R1'de tasarım değeri vermeyip "gösterge" dedi; beklenen davranış b
 | R2 | 4 geçti, 2 vaka Ansys'te çözülemedi (NotSolved) | Çözülemeyen vakalar ayrı sayılır |
 | K3 (arayüzsüz, 25.11) | ilk koşuda 5/6, düzeltmeden sonra 6/6 | `feacheck kiyas oztest`; ikinci Fixed kaçtı, bkz. §5 madde 7 |
 | K1 (arayüzsüz) | 5 geçti, 1 atlandı (Force yok) | basınç yüklü model |
-| K5 (arayüzsüz) | 4 geçti, 1 kaldı, 1 atlandı (eğri yüz yok) | "temel" kaldı: yük bilerek akma üstünde, temiz referans değil. Yük×5 oranı önce yanlış seviyeler kıyaslandığı için 4,41 görünüyordu (katalog hatası, düzeltildi; aynı seviyede 5,00) |
+| K5 (arayüzsüz) | 5 geçti, 1 atlandı (eğri yüz yok) | "temel" önce kaldı: akma aşımı kurulum hatası sayılıyordu (yük bilerek akma üstünde); ölçüt düzeltildi. Yük×5 oranı önce yanlış seviyeler kıyaslandığı için 4,41 görünüyordu (katalog hatası, düzeltildi; aynı seviyede 5,00) |
 
 ### 4.3 Kıyas seti K1–K5
 
@@ -218,9 +218,13 @@ kullanır. Düzensiz (salınımlı) veride LSR tasarımı gereği ihtiyatlıdır
 | Delikli plaka (tam model) | 5,45 → 2,51 → 1,22 → 0,76 | 2,02 | düzgün (kuadratik elemanın kuramsal hızı) | yok |
 
 Kuramsal kestirim ‖e‖_E ∝ h^min(p, λ): tekillik ve çözülmemiş radyus hızı düşürüyor, düzgün çözümler yüksek hızda.
-ZZ sonucu tepe gerilmesinden bağımsız bir global ölçü olduğu için tekillik kararını çapraz doğruluyor. Düzgün
-vakalarda ölçülen k (2,7–3,2) kuadratik elemanın asimptotik değeri 2'nin üstünde; nedeni (asimptotik öncesi bölge,
-düğüm sayısından türetilen h tanımı) ayrıca incelenmedi.
+ZZ sonucu tepe gerilmesinden bağımsız bir global ölçü olduğu için tekillik kararını çapraz doğruluyor. Düzgün vakalarda ölçülen k (2,7–3,2) kuadratik elemanın asimptotik değeri 2'nin üstünde. Adım adım hızlar
+nedenini gösteriyor: K1 3,26 → 2,64, K2 3,87 → 2,85, K3 2,75 → 2,86 → 2,38, yani seri 2'ye yukarıdan yaklaşıyor
+(kaba seviyeler asimptotik öncesi). Keskin köşede 0,74 → 0,63 (kuram 0,545), tam plakada 3,05 → 1,97 → 1,39:
+ankastre kenarın tekilliği inceldikçe enerji hatasına hâkim olmaya başlıyor (h → 0'da hız λ'ya iner). h düğüm
+sayısından (V/N)^(1/3) alınır; Ansys'e verilen eleman boyu oranı 1,5 iken gerçek çözünürlük oranı 1,29–1,51
+çıktı, eleman boyuyla hesaplanan hızlar bu yüzden sistematik olarak düşük (K3'te 2,26). Rapor artık adım adım
+hızları da verir.
 
 ## 5. Çalışma sırasında bulunan ve düzeltilen hatalar
 

@@ -339,6 +339,14 @@ def energy_error(levels: list[dict], h: list[float]) -> dict | None:
         if sxx > 0:
             k = power * sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx
             out["rate"] = round(k, 3)
+            # Adım adım hızlar: kaba seviyeler asimptotik öncesidir, son adım eğilimi gösterir (25.11, 8 kıyas:
+            # düzgünlerde 3,3 → 2,6 gibi 2'ye yukarıdan iner; keskin köşede 0,74 → 0,63, kuram 0,545; tam plakada
+            # 3,05 → 1,97 → 1,39: ankastre kenarın tekilliği inceldikçe enerji hatasına hâkim olmaya başlar).
+            steps = [power * (ys[i] - ys[i + 1]) / (xs[i] - xs[i + 1]) for i in range(len(xs) - 1)
+                     if xs[i] != xs[i + 1]]
+            if steps:
+                out["step_rates"] = [round(s_, 3) for s_ in steps]
+                out["last_rate"] = round(steps[-1], 3)
             out["regime"] = ("düzgün (eleman mertebesine yakın)" if k >= 1.5 else
                              "tekillik ya da çözülmemiş yerel bölge baskın" if k < 1.0 else "ara")
     return out

@@ -251,8 +251,8 @@ def _has(res, *keys):
 
 
 EXPECT = {
-    "temel": ("Referans: kurulum uyarısı yok, tasarım ya da gösterge değeri var",
-              lambda r, base: not _has(r, "Bağlantı:", "Fixed Support'u", "LINEAR", "aşırı kısıtlanmış", "akmayı aşıyor")
+    "temel": ("Referans: kurulum uyarısı yok (akma aşımı kurulum hatası sayılmaz), tasarım ya da gösterge değeri var",
+              lambda r, base: not _has(r, "Bağlantı:", "Fixed Support'u", "LINEAR", "aşırı kısıtlanmış")
               and bool(r.get("design_stress") or r.get("indicative_stress"))),
     "lineer": ("'Eleman derecesi LINEAR' uyarısı",
                lambda r, base: _has(r, "LINEAR")),

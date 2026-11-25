@@ -253,6 +253,9 @@ def _zz_text(ee: dict | None) -> str:
         return ""
     k = ee.get("rate")
     rate = (f" İnceldikçe hata ‖e‖ ∝ h^{tr(k, 3)} azalıyor: <b>{html.escape(ee['regime'])}</b>." if k is not None else "")
+    if ee.get("step_rates") and len(ee["step_rates"]) > 1:
+        rate += (f" Adım adım hız {' → '.join(tr(x, 3) for x in ee['step_rates'])}: kaba seviyeler asimptotik "
+                 "öncesidir, son adım eğilimi gösterir.")
     if ee.get("fine_eta_pct") is not None:
         head = ("Ansys Structural Error ve gerinim enerjisinden, η = √(ΣSERR / (ΣSENE + ΣSERR))). En ince mesh'te "
                 f"<b>%{tr(ee['fine_eta_pct'], 3)}</b>.")
