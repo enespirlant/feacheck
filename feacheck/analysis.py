@@ -556,6 +556,31 @@ def evaluate(raw: dict, cfg: dict) -> dict:
     if rsr is not None:
         out["radius_series"] = rsr
     rq = (rsr or {}).get("quantity")
+    # Global tepe tekil, tasarım değerinin alınacağı bölge dışı tepe bir radyusta: şablon o radyusu yerel olarak
+    # çözdü (NIST FTC-09, 25.11). Tekillik kararı aynen kalır; radyus serisi yakınsadıysa ilk aday olur.
+    if kind in ("sınır şartı", "geometrik") and (raw.get("radius_trigger") or {}).get("source") == "bolge_disi":
+        rso = _radius_series(raw, tol)
+        if rso is not None:
+            out["radius_series"] = rso
+            rqo = rso.get("quantity")
+            if rqo and rqo["verdict"].startswith("güvenilir") and rso.get("peak_on_radius"):
+                out["quantities"]["radius_peak"] = rqo
+                cand_loc["radius_peak"] = rso.get("location_mm")
+                names["radius_peak"] = "Bölge dışı radyustaki tepe (yerel sıklaştırma)"
+                if rqo.get("confidence") == "yüksek":
+                    rqo["confidence"] = "orta"
+                order = ["radius_peak"] + order
+                out["findings"].append(
+                    f"Tekil tepe dışındaki en yüksek gerilme R = {rso.get('radius_mm'):g} mm radyusta; yerel "
+                    f"sıklaştırmayla yakınsadı (radyus boyunca {rso['elements_on_arc'][-1]} eleman). Tasarım değeri "
+                    "bu noktadan alındı.")
+            else:
+                trace.append({"source": "radius_peak", "name": "Bölge dışı radyustaki tepe (yerel sıklaştırma)",
+                              "accepted": False,
+                              "reason": ("yerel seri 3 seviyeye ulaşamadı" if not rqo else
+                                         f"yerel seri yakınsamadı ({rqo['verdict']})")})
+                if rqo:
+                    out["quantities"]["radius_peak"] = rqo
     if rq and rq["verdict"].startswith("güvenilir") and rsr.get("peak_on_radius"):
         # Radyus yerel sıklaştırmayla çözüldü: tepe gerçek bir gerilme yığılması, tasarım değeri o.
         out["quantities"]["radius_peak"] = rq

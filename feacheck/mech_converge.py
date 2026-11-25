@@ -528,12 +528,23 @@ def radius_target(levels):
     if not solved:
         return None
     last = solved[-1]
-    fids, radii = [], []
-    for f in (last.get("max_faces") or []):
-        t = f.get("type", "")
-        if [c for c in CURVED if c in t] and f.get("radii_mm"):
-            fids.append(f["id"])
-            radii.append(min(f["radii_mm"]))
+
+    def _curved(faces):
+        fids, radii = [], []
+        for f in (faces or []):
+            t = f.get("type", "")
+            if [c for c in CURVED if c in t] and f.get("radii_mm"):
+                fids.append(f["id"])
+                radii.append(min(f["radii_mm"]))
+        return fids, radii
+
+    fids, radii = _curved(last.get("max_faces"))
+    src = "global"
+    if not fids:
+        # Global tepe tekil (mesnet kenari, keskin kose) ve radyusta degilse, tasarim degerinin alinacagi bolge
+        # disi tepe bir radyustaysa onu coz (NIST FTC-09, 25.11: R6,35 kanal ucunda 57,8 -> 62,9 -> 66,2 MPa).
+        fids, radii = _curved((last.get("max_outside_zone") or {}).get("faces"))
+        src = "bolge_disi"
     if not fids:
         return None
     rad = min(radii)
@@ -541,7 +552,7 @@ def radius_target(levels):
     n_arc = rad * 1.5708 / hf
     if n_arc >= 8:
         return None
-    return fids, rad, hf, n_arc
+    return fids, rad, hf, n_arc, src
 
 
 def peak_node(eqv, md, S, vmax_q):
@@ -683,6 +694,18 @@ def run_radius_series(mesh, sol, eqv, dfm, fids, rad, hf):
     sz.Name = "FEACHECK_RadiusSizing"
     sz.Location = sel
     ST["added"].append(sz)
+    # Radyus yuzlerine kapsamli esdeger gerilme: global maksimum baska yerde (tekil mesnet kenari) olabilir
+    try:
+        eqv_r = sol.AddEquivalentStress()
+        eqv_r.Name = "FEACHECK_RadiusEquivalentStress"
+        sel2 = ExtAPI.SelectionManager.CreateSelectionInfo(SelectionTypeEnum.GeometryEntities)
+        sel2.Ids = fids
+        eqv_r.Location = sel2
+        ST["added"].append(eqv_r)
+        eqv = eqv_r
+        RS["scoped"] = True
+    except Exception as e:
+        warn("radyus yuzune kapsamli gerilme eklenemedi, global maksimum kullanilacak: %s" % e)
     mesh.ElementSize = Quantity("%s [mm]" % hf)
     # Yalniz yuzey incelirse radyusun altindaki hacim kaba kalir ve gerilme gradyani iceri dogru
     # cozulemez (gercek R5 kosusu: tepe 178->180->182->186, hizlanan artis). Buyume oranini dusurmek
@@ -938,6 +961,11 @@ def read_nodes(lv, eqv, size, excl, singular_faces, local):
                 lv["max_faces"] = face_info(faces_containing_node(md, first["node_id"]))
             except Exception as _fe:
                 warn("maksimumun yuz bilgisi okunamadi: %s" % _fe)
+        if outside is not None and first is not None and outside is not first:
+            try:
+                outside["faces"] = face_info(faces_containing_node(md, outside["node_id"]))
+            except Exception as _fe:
+                warn("bolge disi tepenin yuz bilgisi okunamadi: %s" % _fe)
         lv["t_s"]["faces"] = round(now_s() - _ts, 1)
         lv["max_outside_zone"] = outside
         lv["max_away_from_peak"] = away
@@ -1344,8 +1372,9 @@ def run():
     # ---- radyus serisi: tepe bir radyusta ve global mesh onu cozemiyorsa o yuze yerel siklastirma
     tgt = radius_target(R["levels"]) if CFG.get("radius_refine", True) and not R["errors"] else None
     if tgt and not local:
-        fids, rad, hf, n_arc = tgt
-        R["radius_trigger"] = {"face_ids": fids, "radius_mm": rad, "elements_on_arc": round(n_arc, 1)}
+        fids, rad, hf, n_arc, src = tgt
+        R["radius_trigger"] = {"face_ids": fids, "radius_mm": rad, "elements_on_arc": round(n_arc, 1),
+                               "source": src}
         run_radius_series(mesh, sol, eqv, dfm, fids, rad, hf)
 
     return True
