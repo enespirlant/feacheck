@@ -851,10 +851,43 @@ def restore_model():
             pass
     for c, sz0 in ST["usz"]:
         c.ElementSize = Quantity("%s [mm]" % sz0)
+    for b in ST.get("suppressed") or []:
+        try:
+            b.Suppressed = False
+        except Exception:
+            pass
+    ST["suppressed"] = []
     if CFG.get("cleanup", True):
         for o in ST["added"]:
             o.Delete()
     ST["added"] = []
+
+
+def drop_invalid_bodies(bodies):
+    """Ice aktarmada olusan bozuk govdeler (sifir/negatif hacim) kosu boyunca bastirilir, sonda geri acilir.
+    NIST CTC-02/04/05 (25.11): parcanin yaninda 'NONE' ya da sifir hacimli ikinci govde, mesh olusmadi
+    ('Invalid body with zero volume'). Yalniz en az bir saglam govde kaldiysa yapilir."""
+    good, bad = [], []
+    ext = geometry_extent_mm()
+    vmax = ext ** 3 if ext else None   # tum geometriyi saran kutudan buyuk hacim fiziksel olamaz
+    for b in bodies:
+        try:
+            v = q_mm(b.Volume)
+        except Exception:
+            v = 0.0
+        (good if v > 0 and (vmax is None or v <= vmax) else bad).append(b)
+    if not bad or not good:
+        return bodies
+    ST.setdefault("suppressed", [])
+    for b in bad:
+        try:
+            b.Suppressed = True
+            ST["suppressed"].append(b)
+        except Exception:
+            pass
+    warn("Hacmi sifir/gecersiz %d govde kosu boyunca bastirildi (%s); ice aktarmayi kontrol et. Kosu sonunda geri "
+         "acildi." % (len(bad), ", ".join([str(b.Name) for b in bad])))
+    return good
 
 
 def read_s1(lv):
@@ -1090,6 +1123,7 @@ def run():
     if sysc and sysc != analysis.Name:
         R["analysis"] = "%s (%s)" % (analysis.Name, sysc)
     bodies = [b for b in Model.Geometry.GetChildren(DataModelObjectCategory.Body, True) if not b.Suppressed]
+    bodies = drop_invalid_bodies(bodies)
     if bodies:
         R["model_name"] = bodies[0].Name + ("" if len(bodies) == 1 else " +%d govde" % (len(bodies) - 1))
     sol = analysis.Solution
