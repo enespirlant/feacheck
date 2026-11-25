@@ -3,6 +3,12 @@
 ## Yayınlanmamış
 
 ### Eklendi
+- **İkinci belirsizlik tahmini (LSR, Eça & Hoekstra 2014):** 4+ mesh seviyesinde tüm seviyelere en küçük kareler
+  uydurması (ağırlıklı/ağırlıksız, δ_RE/δ1/δ2/δ12, σ ile seçim, Δφ, Fs 1,25/3). Rapor tablosunda "LSR U %" sütunu
+  ve tasarım büyüklüğü için GCI ile kıyas; LSR belirgin büyükse "GCI iyimser olabilir" uyarısı. Kararı değiştirmez.
+  ITTC 7.5-03-01-01 örnek hesabını %5 içinde üretir (test).
+- **Pencere:** şablon kuvvet/moment kutuları modeldeki tek Force/Moment nesnesinden doldurulur ("modelden;
+  kontrol et"); el hesabı "Yok" iken form daralır.
 - **Ansys içi giriş penceresi:** düğmeye basınca çözümden önce form açılır: akma (malzemeden ön dolu), Sut,
   el hesabı (yok / elle değer / hazır şablon), belirsizlik toleransları, yorulma. YAML gerekmez; girilenler model
   başına hatırlanır (`pencere_son.txt`), pencere girişi elhesap.yaml'ın önüne geçer. İptal modele dokunmaz.

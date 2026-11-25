@@ -72,6 +72,49 @@ def _pencere_sayi(s):
     return float(s)
 
 
+def _pencere_q(qv, moment=False):
+    """Quantity -> N ya da N.mm. Moment birimi 'N m' ise 1000 ile carpilir; taninmayan birimde None."""
+    v = float(qv.Value)
+    if not moment:
+        return v if str(getattr(qv, "Unit", "N")).strip() in ("N", "") else None
+    u = str(getattr(qv, "Unit", "")).replace("*", " ").replace(".", " ").strip()
+    if u in ("N mm", "N  mm"):
+        return v
+    if u in ("N m", "N  m"):
+        return v * 1000.0
+    return None
+
+
+def _pencere_yukler():
+    """Secili analizdeki TEK kuvvet ve TEK moment nesnesinin buyuklugu (sablon kutularini doldurmak icin).
+    Birden fazla varsa toplamak yaniltir (farkli yerlerde olabilirler); o zaman doldurulmaz."""
+    out = {}
+    try:
+        an = active_analysis()
+        if an is None:
+            return out
+        for tip, key in (("Force", "F"), ("Moment", "M")):
+            objs = [c for c in an.Children if type(c).__name__ == tip and not c.Suppressed]
+            if len(objs) != 1:
+                continue
+            c = objs[0]
+            mom = tip == "Moment"
+            if "Component" in str(c.DefineBy):
+                comp = []
+                for ax in ("XComponent", "YComponent", "ZComponent"):
+                    comp.append(_pencere_q(list(getattr(c, ax).Output.DiscreteValues)[-1], mom))
+                if None in comp:
+                    continue
+                v = (comp[0] ** 2 + comp[1] ** 2 + comp[2] ** 2) ** 0.5
+            else:
+                v = _pencere_q(list(c.Magnitude.Output.DiscreteValues)[-1], mom)
+            if v:
+                out[key] = "%.6g" % abs(v)
+    except Exception:
+        pass
+    return out
+
+
 def feacheck_pencere():
     """Kullanici girdisi (dict, hepsi metin) ya da iptalde None."""
     import clr
@@ -86,6 +129,7 @@ def feacheck_pencere():
     mem_path = _P.GetDirectoryName(OUTDIR) + "\\pencere_son.txt"
     mem = _pencere_hafiza_oku(mem_path, model)
     mats = material_names()
+    yukler = _pencere_yukler()
     akma0, akma_src = "", u""
     try:
         api = read_yield_mpa()
@@ -179,7 +223,7 @@ def feacheck_pencere():
         yy = 60 + 28 * k
         l1 = lab(g2, "", 12, yy, 250)
         tb = box(g2, "", 270, yy, 100)
-        l2 = lab(g2, "", 378, yy, 60, 20, False, gray)
+        l2 = lab(g2, "", 378, yy, 190, 20, False, gray)
         satirlar.append((l1, tb, l2))
     l_uygun = lab(g2, "", 12, 202, W - 50, 40, False, gray)
     durum = {"sablon": None}
@@ -203,8 +247,14 @@ def feacheck_pencere():
                 l1, tb, l2 = satirlar[k]
                 l1.Text, l2.Text = etiket + " (" + key + ")", birim
                 tb.Text = mem.get("g_" + sid + "_" + key, "")
+                mk = "M" if key in ("M", "T") else key
+                if mk in yukler:
+                    tb.Text = yukler[mk]
+                    l2.Text = birim + u"  (modelden; kontrol et)"
                 l1.Visible = tb.Visible = l2.Visible = True
             l_uygun.Text = u"Ne zaman uygun: " + uygun
+        if "yerlesim" in durum:
+            durum["yerlesim"]()
 
     c_tip.SelectedIndexChanged += tip_degisti
     sec0 = 0
@@ -269,6 +319,23 @@ def feacheck_pencere():
     f.AcceptButton = b_ok
     f.CancelButton = b_no
     f.ClientSize = Size(W, y + 44)
+
+    def yerlesim():
+        # "Yok" seciliyken el hesabi kutusu daralir, alttakiler yukari kayar
+        g2.Height = 250 if c_tip.SelectedIndex > 0 else 62
+        yy = g2.Top + g2.Height + 8
+        g3.Top = yy
+        yy += 66
+        g4.Top = yy
+        yy += 120
+        l_hata.Top = yy
+        yy += 40
+        b_ok.Top = yy
+        b_no.Top = yy
+        f.ClientSize = Size(W, yy + 44)
+
+    durum["yerlesim"] = yerlesim
+    yerlesim()
     sonuc = {}
 
     def tamam(sender, args):

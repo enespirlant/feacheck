@@ -30,6 +30,14 @@ def _quantity(name, unit, levels, tol_pct, h):
         q["last_change_pct"] = round(100 * abs(vals[-1] - vals[-2]) / max(abs(vals[-1]), 1e-30), 3)
     if len(vals) >= 3:
         q["gci"] = gci3([vals[-1], vals[-2], vals[-3]], [hs[-1], hs[-2], hs[-3]])
+    if len(vals) >= 4:
+        # ikinci, bağımsız tahmin: tüm seviyelere en küçük kareler (Eça & Hoekstra 2014). Kararı değiştirmez,
+        # GCI'nin saçılmayı görmediği durumları raporda gösterir.
+        from .lsr import estimate
+        try:
+            q["lsr"] = estimate(hs, vals)
+        except (ValueError, ZeroDivisionError, OverflowError):
+            pass
     g = q.get("gci", {})
     st = g.get("status")
     # Değişimler gürültü düzeyindeyse (her adım ≤ eşik/2) ε oranı anlamsızlaşır: 0,6 → 1,3'lük iki artış

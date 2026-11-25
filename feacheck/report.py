@@ -231,6 +231,39 @@ def _handcalc_section(hc: dict | None) -> str:
             "ve kaynakları feacheck/handcalc.py ve feacheck/sablonlar.py içinde.</p>")
 
 
+def _lsr_cell(L: dict | None) -> str:
+    if not L:
+        return "–"
+    return tr(L["U_pct"], 3) + ("" if L["reliable"] else " *")
+
+
+def _lsr_text(d: dict | None) -> str:
+    """Tasarım büyüklüğü için LSR ile GCI'nin karşılaştırması (4+ seviye varsa)."""
+    if d is None:
+        return ""
+    L = d.get("lsr")
+    if not L:
+        return ("<p class='sub'>LSR U: dört ve daha fazla seviyede tüm seviyelere en küçük kareler uydurmasıyla "
+                "ikinci bir belirsizlik tahmini (Eça &amp; Hoekstra 2014); bu koşuda seviye sayısı yetmedi.</p>")
+    g = (d.get("gci") or {}).get("gci_fine_pct")
+    fit = {"RE": "φ0 + α·hᵖ", "1": "φ0 + α·h", "2": "φ0 + α·h²", "12": "φ0 + α₁h + α₂h²"}[L["fit"]]
+    pt = f"p = {tr(L['p'], 3)}" if L.get("p") is not None else "p bulunamadı (anormal veri)"
+    cmp_ = ""
+    if g is not None:
+        if L["U_pct"] > 1.5 * g and L["U_pct"] - g > 0.5:
+            cmp_ = (f" <b>LSR belirsizliği GCI'nin ({tr(g, 3)}) belirgin üstünde:</b> seviyeler arası saçılma GCI'de "
+                    "görünmüyor, GCI iyimser olabilir.")
+        else:
+            cmp_ = f" GCI ({tr(g, 3)}) ile tutarlı."
+    return (f"<p class='sub'><b>İkinci tahmin, en küçük kareler (LSR):</b> {L['n']} seviyenin hepsine {fit} "
+            f"uyduruldu ({'ağırlıklı' if L['weighted'] else 'ağırlıksız'}), {pt}, φ(h→0) ≈ {tr(L['phi0'])}, "
+            f"uydurma standart sapması σ = {tr(L['sigma'], 3)}, veri aralığı Δφ = {tr(L['delta_phi'], 3)}, "
+            f"Fs = {tr(L['fs'])}: U = <b>%{tr(L['U_pct'], 3)}</b>.{cmp_} "
+            "Yöntem: Eça &amp; Hoekstra, J. Comput. Phys. 262 (2014) 104–130; ITTC 7.5-03-01-01 §3.2. "
+            "Fs = 1,25 yalnız 0,5 ≤ p &lt; 2,1 ve σ &lt; Δφ ise; değilse 3 (* işaretli). Bu tahmin kararı "
+            "değiştirmez, GCI'yi denetler.</p>")
+
+
 def _hc_source(hc: dict) -> str:
     if hc.get("key") == "pencere girişi":
         return "Ansys penceresi" + (f" (hazır şablon: {html.escape(hc['sablon']['ad'])})" if hc.get("sablon") else "")
@@ -469,7 +502,8 @@ def write(result: dict, out_html: Path) -> Path:
         mark = " class='hl'" if key == src else ""
         qrows += (f"<tr{mark}><td>{label}</td><td>{' → '.join(tr(v) for v in d.get('values', []))}</td>"
                   f"<td>{tr(g.get('extrapolated'))}</td><td>{tr(g.get('p'), 3)}</td>"
-                  f"<td>{tr(g.get('gci_fine_pct'), 3)}</td><td>{html.escape(d.get('verdict', '–'))}</td></tr>")
+                  f"<td>{tr(g.get('gci_fine_pct'), 3)}</td><td>{_lsr_cell(d.get('lsr'))}</td>"
+                  f"<td>{html.escape(d.get('verdict', '–'))}</td></tr>")
     rs = result.get("radius_series")
     steps_html = _gci_steps(dq, [float(x["element_size_mm"]) for x in (rs or {}).get("levels", []) if "max_vm" in x]
                             if src == "radius_peak" else hs) if dq else ""
@@ -682,8 +716,9 @@ sonsuz ince olsaydı ne olacağını (Richardson ekstrapolasyonu) ve en ince mes
 olarak verir. Tasarım değerinin hesabı:</p>
 {steps_html or "<p class='sub'>Tasarım değeri için üç seviyeli hesap yok.</p>"}
 <h3>Tüm büyüklükler</h3><div class="scroll"><table><tr><th>Büyüklük</th><th>Seviyeler (kaba → ince)</th>
-<th>h→0</th><th>p</th><th>GCI %</th><th>Karar</th></tr>{qrows}</table></div>
+<th>h→0</th><th>p</th><th>GCI %</th><th>LSR U %</th><th>Karar</th></tr>{qrows}</table></div>
 <p class="sub">Vurgulu satır tasarım değerinin alındığı büyüklük.</p>
+{_lsr_text(q.get(src) if src else None)}
 {('<div id="radyus"></div>' + rs_html) if rs_html else ''}
 <h2 id="denge">Denge ve mesnet tepkileri</h2>
 {eq_vis}{eq_txt}
