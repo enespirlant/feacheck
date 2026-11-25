@@ -110,6 +110,7 @@ feacheck R1'de tasarım değeri vermeyip "gösterge" dedi; beklenen davranış b
 |---|---|---|
 | R5 | 6 vakanın 6'sı doğru tespit edildi | Bkz. `docs/HATA_KATALOGU.md` |
 | R2 | 4 geçti, 2 vaka Ansys'te çözülemedi (NotSolved) | Çözülemeyen vakalar ayrı sayılır |
+| K3 (arayüzsüz, 25.11) | ilk koşuda 5/6, düzeltmeden sonra 6/6 | `feacheck kiyas oztest`; ikinci Fixed kaçtı, bkz. §5 madde 7 |
 
 ### 4.3 Kıyas seti K1–K5
 
@@ -233,6 +234,11 @@ Doğrulama çalışmasının asıl değeri aracın kendi hatalarını ortaya ç�
 6. **Büyük deformasyon uyarısı narin parçada yanlış alarm veriyordu** (K5 kıyası, 24.11).
    - Parça boyu ∛V ile ölçülüyordu: konsolda 34 mm. Oysa boy 200 mm; δ = 2 mm boyun %1'i iken "%5'i aştı" denildi.
    - Düzeltme: mesnet ve yük yüz merkezleri arasındaki en büyük mesafe de hesaplanıyor, büyüğü alınıyor.
+7. **Eksen içi aşırı kısıtlama kaçıyordu** (arayüzsüz öz test, K3, 25.11).
+   - Yan yüze eklenen Fixed, simetri mesnediyle y yönünde ±3808 N iç kuvvet taşıdı (net tepkinin %30'u): Poisson
+     daralması engellendi, tepe 169 → 263 MPa. Toplam oran Σ|R|/|ΣR| = 1,39 (< 3) olduğu için uyarı çıkmadı.
+   - Düzeltme: eksen başına iç kuvvet (Σ|R_a| − |ΣR_a|)/2 net tepkinin %10'unu aşarsa uyarı. 90 kayıtlı ham
+     sonuçta yalnız bu vakada tetiklendi (yanlış alarm yok).
 
 ## 6. Sınırlılıklar
 

@@ -56,7 +56,7 @@ K5'te ankastre kenardaki tepe 313 → 356 → 406 → 461 MPa büyüdü (sabit q
 olarak ayırdı ve değeri dışlama bölgesinin dışından aldı. Keskin köşeli L-brakette ölçülen q = 0,497, Williams'ın
 90° köşe değeri 0,455. ZZ enerji hatasının azalma hızı bağımsız bir çapraz kontrol veriyor: düzgün vakalarda
 k = 2,7–3,2, çözülmemiş radyusta (K4 global) 1,2, ankastre tekilliğinde (K5) 0,95. Beş kıyas `feacheck kiyas batch`
-ile arayüzsüz Mechanical'da tek komutla yeniden koşulur (~165 s). Kıyas çalışması araçta dört hata buldu ve düzeltildi.
+ile arayüzsüz Mechanical'da tek komutla yeniden koşulur (~165 s). Kıyas ve öz test çalışması araçta beş hata buldu ve düzeltildi.
 Ayrıntı: [docs/DOGRULAMA.md](docs/DOGRULAMA.md) · Öz test kataloğu: [docs/HATA_KATALOGU.md](docs/HATA_KATALOGU.md)
 
 ## Panel

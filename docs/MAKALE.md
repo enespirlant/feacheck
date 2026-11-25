@@ -27,7 +27,7 @@ Mechanical 2024 R1 içinde tek düğmeyle çalışan, modeli değiştirmeden sis
 Beş kıyas probleminde (Lamé silindiri, NAFEMS LE1, delikli levha, kademeli mil, konsol kiriş) aracın verdiği
 tasarım gerilmesi bağımsız referanslardan en çok %3,2 sapmıştır; beşi de önceden belirlenen toleransın içindedir.
 Bilerek bozulmuş kurulumlardan oluşan öz test kataloğunun R5 modelinde koşulan altı vakasının altısı doğru tespit edilmiştir.
-Kıyas çalışması araçta dört hata ortaya çıkarmış ve bunlar düzeltilmiştir. Enerji normu hatasının azalma hızı
+Kıyas ve öz test çalışmaları araçta beş hata ortaya çıkarmış ve bunlar düzeltilmiştir. Enerji normu hatasının azalma hızı
 tekillik kararını bağımsız olarak doğrulamış (düzgün vakalarda 2,7–3,2, ankastre tekilliğinde 0,95); beş kıyas
 arayüzsüz Mechanical'da tek komutla yeniden koşulabilmektedir. Ayrıca Mechanical betik konsolunun satır izleme kipinin Python adımlarını
 ~1000 kat yavaşlattığı ölçülmüş, bu kip koşu süresince kapatılarak 116 bin düğümlü dört seviyeli bir koşunun süresi
@@ -164,13 +164,19 @@ yüzünden yakınsama sağlanamadı ve araç doğru biçimde tasarım değeri ve
 
 Öz test kataloğu 14 bilerek bozulmuş kurulum tanımlar (mesnetsiz model, boş kapsamlı sınır şartı, aşırı kısıtlama,
 deliğe Fixed Support, lineer eleman, kalınlık boyunca tek eleman vb.; bkz. HATA_KATALOGU). R5 modelinde koşulan
-altı vakanın altısı doğru tespit edildi. Kıyas çalışması araçta üç hata buldu ve düzeltildi:
+altı vakanın altısı doğru tespit edildi. Aynı katalog K3 parçasında arayüzsüz Mechanical'da otomatik koşuldu
+(`feacheck kiyas oztest`); ilk koşuda 5/6, aşağıdaki 5. maddenin düzeltmesinden sonra 6/6. Kıyas ve öz test
+çalışmaları araçta beş hata buldu ve düzeltildi:
 
 1. Sürtünmesiz mesnet tepkisinde paylaşılan kenar düğümlerinin teğet bileşeni iki kez sayılıyordu (K3, sahte %3,35
    denge hatası).
 2. Radyus yerel serisi düğüm sınırını aşıyordu; global boy oranla büyütülerek sınır içinde tutuldu (K4).
 3. Büyük deformasyon uyarısı narin parçada hacimden türetilen boyla yanlış tetikleniyordu; boy yük yolundan da
    ölçüldü (K5).
+4. Workbench'siz (arayüzsüz) Mechanical'da `analysis.SystemCaption` istisna atıyordu (ilk arayüzsüz koşu).
+5. Eksen içi aşırı kısıtlama kaçıyordu: yan yüze eklenen Fixed simetri mesnediyle y'de ±3808 N (net tepkinin %30'u)
+   iç kuvvet taşıdı, Poisson daralmasını engelledi ve tepeyi 169'dan 263 MPa'ya çıkardı; toplam oran 1,39 < 3
+   olduğu için önceki kontrol görmedi. Eksen başına iç kuvvet kontrolü eklendi; 90 kayıtlı sonuçta yanlış alarm yok.
 
 ### 3.4 Enerji normu hatası ve arayüzsüz regresyon
 

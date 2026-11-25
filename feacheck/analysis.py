@@ -620,6 +620,27 @@ def evaluate(raw: dict, cfg: dict) -> dict:
                 + ". Parça aşırı kısıtlanmış olabilir (ör. iki uçtan Fixed). Gerçek bağlantı gerçekten böyle mi? "
                   "Değilse mesnetlerden birini serbestlik bırakan bir tiple değiştir.")
 
+        # Eksen başına iç kuvvet: (Σ|R_a| − |ΣR_a|)/2. Toplam oran ≈ 1 iken de mesnetler bir eksende birbirine
+        # karşı çalışabilir (öz test 25.11, K3: yan yüze Fixed, Poisson daralmasını engelledi; y'de ±3808 N,
+        # uygulanan yükün %30'u; toplam oran 1,39 < 3 olduğu için önceki kontrol kaçırdı). Eşik %10 ilk ayar.
+        if len(per) >= 2 and tmag > 1e-9:
+            axes = []
+            for i, ax in enumerate("XYZ"):
+                internal = (sum(abs(s_["r_n"][i]) for s_ in per) - abs(tot[i])) / 2
+                if internal / tmag > 0.10:
+                    pair = sorted(per, key=lambda s_: s_["r_n"][i])
+                    axes.append((ax, internal, pair[0]["name"], pair[-1]["name"]))
+            out["support_reactions"]["axial_internal_n"] = {
+                ax: round((sum(abs(s_["r_n"][i]) for s_ in per) - abs(tot[i])) / 2, 2) for i, ax in enumerate("XYZ")}
+            if axes and not (ratio is None or ratio > 3.0):
+                ax, internal, a_, b_ = max(axes, key=lambda t: t[1])
+                pct = f"{100 * internal / tmag:.0f}"
+                out["findings"].append(
+                    f"Mesnetler {ax} yönünde birbirine karşı çalışıyor: '{a_}' ve '{b_}' arasında ≈ "
+                    f"{internal:.0f} N iç kuvvet var (net tepkinin %{pct}'i) ve bu yönde net yük yok. Bir mesnet "
+                    "parçanın serbestçe uzamasını/daralmasını (Poisson, ısıl) engelliyor olabilir: parça aşırı kısıtlanmış. "
+                    "Gerçek bağlantı bunu yapıyor mu? Değilse o mesneti serbestlik bırakan bir tiple değiştir.")
+
         # Yük yolu kısa devresi: mesnetler aynı yönde çalışınca oran ≈ 1 kalır, ama biri neredeyse hiç yük
         # taşımıyorsa diğeri yükü parçaya uğramadan alıyor demektir (öz test 17.11: ikinci Fixed %99,9 aldı,
         # tepe 183 → 65 MPa). Eşik %5 ilk ayar.

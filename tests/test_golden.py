@@ -395,3 +395,20 @@ def test_oz_test_gercek_r2_cozulemeyen_vakalar(tmp_path):
     assert "4 geçti, 0 kaldı, 2 çözülemedi" in html
     t = _j.loads((src / "raw_temel.json").read_text(encoding="utf-8"))
     assert [round(l["max_vm"], 1) for l in t["radius_series"]["levels"] if l.get("max_vm")] == [253.3, 261.0, 260.6]
+
+
+def test_oz_test_gercek_k3_arayuzsuz(tmp_path):
+    import re
+    """GERÇEK öz test, K3 delikli levha, arayüzsüz Mechanical (25.11, `feacheck kiyas oztest`). İlk koşuda
+    ikinci_fixed kaçtı: yan yüze eklenen Fixed simetri mesnediyle y'de ±3808 N iç kuvvet taşıdı (Poisson daralması
+    engellendi), toplam oran 1,39 < 3. Eksen başına iç kuvvet kontrolü eklendikten sonra 6/6."""
+    import shutil
+    from pathlib import Path as _P
+
+    from feacheck.selftest import run_catalog
+    src = _P(__file__).parent / "fixtures" / "katalog_k3_20261125"
+    for f in src.glob("raw_*.json"):
+        shutil.copy(f, tmp_path / f.name)
+    html = run_catalog(tmp_path, open_browser=False).read_text(encoding="utf-8")
+    assert re.search(r"6 geçti, 0 kaldı", html), re.findall(r"\d+ geçti, \d+ kaldı", html)
+    assert "Y yönünde birbirine karşı" in html

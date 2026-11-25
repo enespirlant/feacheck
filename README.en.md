@@ -48,7 +48,7 @@ classified it as a boundary-condition singularity and took the design value outs
 L-bracket the measured q = 0.497 vs. Williams' 0.455 for a 90° re-entrant corner. The ZZ energy-norm error gives an
 independent cross-check: its convergence rate is 2.7–3.2 for the smooth cases, 1.2 for the unresolved fillet (K4,
 global levels) and 0.95 at the clamped-edge singularity (K5). All five benchmarks re-run headless with
-`feacheck kiyas batch` in ~165 s. The campaign found four bugs in the tool itself; all were fixed.
+`feacheck kiyas batch` in ~165 s. The benchmark and self-test campaigns found five bugs in the tool itself; all were fixed.
 
 Details: [docs/DOGRULAMA.md](docs/DOGRULAMA.md) · technical report: [docs/MAKALE.md](docs/MAKALE.md) (Turkish)
 
