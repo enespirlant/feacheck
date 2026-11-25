@@ -12,6 +12,24 @@ DataModel = ExtAPI.DataModel
 CFG = __CFG_LITERAL__
 # CFG_END
 
+# Mechanical konsolu hata ayiklama icin her satiri izler (sys.settrace); bu Python adimlarini ~1000 kat
+# yavaslatir (hiz testi 4: dongu turu 0,13 ms -> ~0). Kosu boyunca kapatilir, sonda geri yuklenir.
+import sys as _sys
+_TRACE = None
+try:
+    _TRACE = _sys.gettrace()
+    _sys.settrace(None)
+except Exception:
+    pass
+
+
+def _trace_restore():
+    if _TRACE is not None:
+        try:
+            _sys.settrace(_TRACE)
+        except Exception:
+            pass
+
 try:
     _STR = basestring
 except NameError:
@@ -1143,4 +1161,5 @@ def run():
 
 R["ok"] = bool(main())
 tojson(R)
+_trace_restore()
 '''
