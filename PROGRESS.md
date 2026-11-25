@@ -239,3 +239,4 @@ Kaba mesh'te radyusun çokgen gibi temsil edilmesi tepeyi biraz şişiriyor olab
 
 ## 2026-11-25
 - Hız testi 3: yavaşlığın kaynağı mesnet yüzüne mesafe taraması (Mechanical konsolunda tek mesafe ~0,5 ms; 3000 düğüm × 708 nokta ≈ 25 dk). Izgara (grid) aramasıyla değiştirildi; kesin mesafe yalnız kaydedilen düğümlerde hesaplanıyor. Tam taramayla eşdeğerlik testi eklendi (124 test geçti). K3 ile süre doğrulaması bekliyor.
+- K3 yeniden koşusu: toplam 670 s (önce ~30 dk), sonuç değişmedi (169,2 MPa, el hesabı %+1,0). İnce seviyede tepe taraması hâlâ 299 s: dışlama bölgesi parçaya göre büyük, komşu hücreler yüzlerce nokta içeriyor. Kontrol "h içinde nokta var mı" sorusuna çevrildi, ilk yakın noktada duruyor; kesin mesafe yalnız kaydedilen 3 düğümde. K3 ile doğrulama bekliyor.

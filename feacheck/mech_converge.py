@@ -379,19 +379,22 @@ def grid_make(pts, h):
     return g
 
 
-def grid_near(g, h, p):
-    """h icindeki en yakin noktaya mesafe; h icinde nokta yoksa None."""
+def grid_any(g, h, p):
+    """h icinde nokta var mi; ilk bulunanda durur (kendi hucresinden baslar)."""
     cx, cy, cz = int(p[0] // h), int(p[1] // h), int(p[2] // h)
-    best = 1e30
-    for i in (cx - 1, cx, cx + 1):
-        for j in (cy - 1, cy, cy + 1):
-            for k in (cz - 1, cz, cz + 1):
-                cell = g.get((i, j, k))
-                if cell:
-                    d = min_dist(p, cell)
-                    if d < best:
-                        best = d
-    return best if best <= h else None
+    hh = h * h
+    x, y, z = p
+    for key in [(cx, cy, cz)] + [(cx + a, cy + b, cz + c) for a in (-1, 0, 1) for b in (-1, 0, 1)
+                                 for c in (-1, 0, 1) if a or b or c]:
+        cell = g.get(key)
+        if cell:
+            for q in cell:
+                dx = x - q[0]
+                dy = y - q[1]
+                dz = z - q[2]
+                if dx * dx + dy * dy + dz * dz <= hh:
+                    return True
+    return False
 
 
 def length_scale(meshdata):
@@ -735,15 +738,11 @@ def read_nodes(lv, eqv, size, excl, singular_faces, local):
         for i in top:
             n = md.NodeById(int(nodes[i]))
             p = (n.X * S, n.Y * S, n.Z * S)
-            if not bc_mm:
-                d = 1e30
-            else:
-                d = grid_near(bc_g, h, p)
-                if d is None:
-                    d = -1.0   # excl'den uzak; kesin deger yalniz kaydedilen dugumde hesaplanir
-            rec = {"value": float(vals[i]), "xyz_mm": [p[0], p[1], p[2]], "dist_to_bc_mm": d,
+            # yalniz "excl icinde nokta var mi" sorulur (ilk yakin noktada durur); kesin mesafe
+            # yalniz kaydedilen dugumlerde (first / outside / away) tam taramayla hesaplanir
+            far = (not bc_mm) or not grid_any(bc_g, h, p)
+            rec = {"value": float(vals[i]), "xyz_mm": [p[0], p[1], p[2]], "dist_to_bc_mm": None,
                    "node_id": int(nodes[i])}
-            far = d < 0 or d > excl
             if first is None:
                 first = rec
             if rec["value"] >= 0.9 * first["value"] and len(peak_pts) < 200:
@@ -753,10 +752,10 @@ def read_nodes(lv, eqv, size, excl, singular_faces, local):
                 outside = rec
             # tepe disi: hem tepe kumesinden hem mesnet/yuk bolgesinden uzak olmali
             if away is None and rec["value"] < 0.9 * first["value"] and far:
-                if grid_near(pk_g, h, p) is None:
+                if not grid_any(pk_g, h, p):
                     away = rec
-            if rec["dist_to_bc_mm"] < 0 and (rec is first or rec is outside or rec is away):
-                rec["dist_to_bc_mm"] = min_dist(p, bc_mm)
+            if rec is first or rec is outside or rec is away:
+                rec["dist_to_bc_mm"] = min_dist(p, bc_mm) if bc_mm else 1e30
             if outside is not None and away is not None:
                 break
         lv["t_s"]["top"] = round(now_s() - _ts, 1)

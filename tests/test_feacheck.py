@@ -511,7 +511,7 @@ def test_sinir_sarti_tekilliginde_0455_kiyas_degil():
 
 
 def test_izgara_en_yakin_tam_taramayla_ayni():
-    """Izgara aramasi (hiz duzeltmesi) dislama bolgesi icinde tam taramayla ayni mesafeyi, disinda None verir."""
+    """Izgara aramasi (hiz duzeltmesi) 'h icinde nokta var mi' sorusuna tam taramayla ayni cevabi verir."""
     import random
     from feacheck.mech_converge import TEMPLATE
     start = TEMPLATE.index("def min_dist(p, pts):")
@@ -525,8 +525,4 @@ def test_izgara_en_yakin_tam_taramayla_ayni():
         for _ in range(300):
             p = (rnd.uniform(-60, 60), rnd.uniform(-60, 60), rnd.uniform(-10, 10))
             exact = ns["min_dist"](p, pts)
-            got = ns["grid_near"](g, h, p)
-            if exact <= h:
-                assert got == pytest.approx(exact)
-            else:
-                assert got is None
+            assert ns["grid_any"](g, h, p) == (exact <= h)
