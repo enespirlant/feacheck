@@ -344,6 +344,49 @@ def energy_error(levels: list[dict], h: list[float]) -> dict | None:
     return out
 
 
+def cross_check(res: dict) -> dict | None:
+    """Üç bağımsız mesh göstergesinin (GCI, LSR, ZZ) ve tekillik kararının tutarlılığı.
+
+    - LSR (tüm seviyeler, saçılmayı görür) GCI'nin belirgin üstündeyse GCI iyimser olabilir.
+    - ZZ hızı k < 1 ise enerji hatasına tekil bir bölge hâkim; araç tekillik/radyus görmediyse bu bir çelişkidir
+      (ör. dışlama bölgesi içinde kalan bir kenar). Tekillik varken k ≥ 1,5 çelişki değildir: tekil bölge küçükse
+      global enerjiye katkısı da küçüktür."""
+    items, warn = [], False
+    ds = res.get("design_stress") or {}
+    q = (res.get("quantities") or {}).get(ds.get("source") or "") or {}
+    lsr = q.get("lsr") or {}
+    g, L = ds.get("gci_pct"), lsr.get("U_pct")
+    if g is not None and L is not None:
+        big = L > 1.5 * g and L - g > 0.5
+        # Yalnız LSR'nin kendi güvenilir saydığı uydurmada (Fs = 1,25) uyarı: düzensiz veride LSR tasarımı gereği
+        # ihtiyatlıdır (Fs = 3). Delikli plaka (25.11): GCI p = 3,8 ile %0,19, LSR %2,45; LSR'nin h→0 değeri
+        # 125,33 MPa, Peterson 125,32 MPa: gerçek hata (%1,7) GCI bandının dışında, LSR bandının içinde.
+        bad = big and bool(lsr.get("reliable"))
+        warn |= bad
+        items.append(f"LSR %{L:.2f} / GCI %{g:.2f}: " + (
+            "LSR belirgin büyük, GCI iyimser olabilir (bandın üst ucunu LSR'den al)" if bad else
+            "LSR düzensiz veride ihtiyatlı (Fs = 3), çelişki değil" if big else "tutarlı"))
+    ee = res.get("energy_error") or {}
+    k = ee.get("rate")
+    if k is not None:
+        sing = res.get("singularity") or {}
+        local = bool(sing.get("detected") or sing.get("kind") in ("geometrik", "çözülmemiş radyus")
+                     or sing.get("resolved_radius") or res.get("radius_series"))
+        if not local and k < 1.0:
+            warn = True
+            items.append(f"ZZ hızı k = {k:.2f} < 1 tekil bir bölgeye işaret ediyor ama tepe tekil sayılmadı: "
+                         "dışlama bölgesi içinde ya da tepe dışında bir tekillik olabilir")
+        elif local and k < 1.5:
+            items.append(f"ZZ hızı k = {k:.2f}: tekillik/radyus kararıyla tutarlı")
+        elif local:
+            items.append(f"ZZ hızı k = {k:.2f}: tekil bölge küçük, global enerjiye katkısı az")
+        else:
+            items.append(f"ZZ hızı k = {k:.2f}: düzgün çözüm, tekillik yok kararıyla tutarlı")
+    if not items:
+        return None
+    return {"ok": not warn, "items": items}
+
+
 def evaluate(raw: dict, cfg: dict) -> dict:
     levels = [lv for lv in raw.get("levels", []) if "max_vm" in lv]
     tol = float(cfg.get("gci_tol_pct", 5.0))
@@ -719,5 +762,10 @@ def evaluate(raw: dict, cfg: dict) -> dict:
         out["findings"].append(f"Kullanıcı lokal mesh kontrolleri ({names}) global boyutla orantılı ölçeklendi.")
     if dfm["verdict"].startswith("güvenilir"):
         out["findings"].append("Deformasyon yakınsadı: güvenilir.")
+    cc = cross_check(out)
+    if cc:
+        out["cross_check"] = cc
+        if not cc["ok"]:
+            out["findings"].append("Çapraz kontrol: " + "; ".join(x for x in cc["items"]) + ".")
     out["ok"] = not out["errors"]
     return out

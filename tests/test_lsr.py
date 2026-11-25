@@ -81,3 +81,37 @@ def test_zz_yalniz_serr_ile_hiz():
     h = [4.0, 2.0, 1.0]
     r = energy_error([{"zz": {"serr_sum": 7 * x ** 4}} for x in h], h)
     assert r["rate"] == pytest.approx(2.0) and "fine_eta_pct" not in r and r["fine_serr"] == pytest.approx(7.0)
+
+
+# ---------------------------------------------------------------- çapraz kontrol (GCI / LSR / ZZ)
+def _cc_res(gci, lsr_u, reliable, k=None, sing=None):
+    return {"design_stress": {"source": "max_von_mises", "gci_pct": gci, "fine_mesh_mpa": 127.43},
+            "quantities": {"max_von_mises": {"lsr": {"U_pct": lsr_u, "reliable": reliable}}},
+            "energy_error": {"rate": k} if k is not None else {}, "singularity": sing or {}}
+
+
+def test_capraz_kontrol_delikli_plaka_gci_iyimser():
+    # Gerçek koşu (25.11): GCI p = 3,8 ile %0,19; LSR %2,45 (Fs 1,25), h→0 125,33 ≈ Peterson 125,32
+    from feacheck.analysis import cross_check
+    c = cross_check(_cc_res(0.19, 2.45, True, k=2.02))
+    assert not c["ok"] and "GCI iyimser" in c["items"][0] and "düzgün" in c["items"][1]
+
+
+def test_capraz_kontrol_duzensiz_lsr_uyari_degil():
+    from feacheck.analysis import cross_check
+    c = cross_check(_cc_res(0.36, 2.08, False, k=0.95, sing={"detected": True}))
+    assert c["ok"] and "Fs = 3" in c["items"][0]
+
+
+def test_capraz_kontrol_zz_tekillik_gosteriyor_arac_gormedi():
+    from feacheck.analysis import cross_check
+    c = cross_check(_cc_res(1.0, 1.1, True, k=0.6))
+    assert not c["ok"] and "tekil" in c["items"][1]
+
+
+def test_butce_lsr_buyukse_mesh_payi_lsr():
+    from feacheck.uncertainty import budget
+    b = budget(_cc_res(0.19, 2.45, True), {"load": 0})
+    assert b["stress"]["rows"][0][0].startswith("Mesh (LSR") and b["stress"]["total_pct"] == pytest.approx(2.45)
+    b2 = budget(_cc_res(0.36, 2.08, False), {"load": 0})
+    assert b2["stress"]["rows"][0][0] == "Mesh (GCI)"

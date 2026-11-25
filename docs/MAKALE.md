@@ -199,6 +199,14 @@ Düzgün vakalarda k ≥ 2,6, çözülmemiş radyuslarda 1,2–1,6, ankastre tek
 (kuramsal λ ≈ 0,545). Bu, tepe gerilmesinin büyüme üssüne
 dayanan tekillik kararını bağımsız bir global ölçüyle destekler.
 
+**GCI'nin iyimser kaldığı bir vaka ve LSR.** Tam modelli delikli plakada dört seviye 131,0 → 130,2 → 128,0 →
+127,4 MPa. GCI yalnız son üç seviyeyi kullanır ve p = 3,8 (kuadratik elemanın ≈ 2'sinin çok üstünde) bulup
+belirsizliği %0,19'a indirir. Oysa referansa (Peterson, 125,32 MPa) göre gerçek hata %1,7: GCI bandı gerçek
+değeri kapsamıyor. Dört seviyenin hepsine uydurulan LSR (Eça & Hoekstra 2014) p = 1,12, Fs = 1,25 ve **h→0 değeri
+125,33 MPa** verdi (referanstan %0,01), belirsizliği %2,45: gerçek hata bandın içinde. Araç bu çelişkiyi
+"çapraz kontrol" satırında bildirir ve LSR güvenilirse belirsizlik bütçesinde mesh payı olarak büyük olanı
+kullanır. Düzensiz (salınımlı) veride LSR tasarımı gereği ihtiyatlıdır (Fs = 3, K5) ve uyarı üretmez.
+
 ### 3.5 Performans
 
 Mechanical betik konsolu hata ayıklama için her Python satırını izler (sys.settrace). Ölçüm: 2000 turluk boş

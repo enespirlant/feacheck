@@ -196,6 +196,14 @@ Mechanical'da `analysis.SystemCaption` istisna atıyordu.
 Kıyas setine iki L-braket eklendi (aynı sınır şartları betikle kurulur): keskin köşe 133,7 MPa (kiriş teorisi 133,3, %+0,3; geometrik tekillik, q = 0,497) ve R5 183,6 MPa (aralık 168–201; radyus yerel serisi, GCI %8,04). İkisi de 15–17.11'deki arayüzlü koşularla birebir aynı. Simetrisiz tam model olarak delikli plaka (200×50×5, Ø10, bir uç ankastre, 10 kN) eklendi: 127,4 MPa, Peterson
 Kt ile 125,3 MPa (%+1,7), GCI %0,19, tekillik yok. Sekiz kıyasın sekizi toleransta.
 
+**GCI'nin iyimser kaldığı bir vaka ve LSR.** Tam modelli delikli plakada dört seviye 131,0 → 130,2 → 128,0 →
+127,4 MPa. GCI yalnız son üç seviyeyi kullanır ve p = 3,8 (kuadratik elemanın ≈ 2'sinin çok üstünde) bulup
+belirsizliği %0,19'a indirir. Oysa referansa (Peterson, 125,32 MPa) göre gerçek hata %1,7: GCI bandı gerçek
+değeri kapsamıyor. Dört seviyenin hepsine uydurulan LSR (Eça & Hoekstra 2014) p = 1,12, Fs = 1,25 ve **h→0 değeri
+125,33 MPa** verdi (referanstan %0,01), belirsizliği %2,45: gerçek hata bandın içinde. Araç bu çelişkiyi
+"çapraz kontrol" satırında bildirir ve LSR güvenilirse belirsizlik bütçesinde mesh payı olarak büyük olanı
+kullanır. Düzensiz (salınımlı) veride LSR tasarımı gereği ihtiyatlıdır (Fs = 3, K5) ve uyarı üretmez.
+
 **ZZ enerji normu hatası** (Zienkiewicz & Zhu 1987; η = √(ΣSERR/(ΣSENE+ΣSERR)), hız log-log en küçük kareler):
 
 | Vaka | η (kaba → ince) [%] | Hız k (η ∝ hᵏ) | Yorum | Araçtaki tekillik kararı |

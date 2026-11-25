@@ -30,7 +30,12 @@ def budget(res: dict, tol: dict) -> dict | None:
     if g is None or not fine:
         return None
     u_load, u_y, u_e = (abs(float(tol.get(k) or 0)) for k in ("load", "yield", "E"))
-    rows = [("Mesh (GCI)", float(g))] + ([("Yük toleransı", u_load)] if u_load else [])
+    # İki sayısal tahmin varsa ihtiyatlı olan: LSR yalnız kendi güvenilir saydığı uydurmada (Fs = 1,25) kullanılır.
+    lsr = ((res.get("quantities") or {}).get(ds.get("source") or "") or {}).get("lsr") or {}
+    mesh_lbl, mesh_u = "Mesh (GCI)", float(g)
+    if lsr.get("reliable") and (lsr.get("U_pct") or 0) > mesh_u:
+        mesh_lbl, mesh_u = "Mesh (LSR; GCI'den büyük)", float(lsr["U_pct"])
+    rows = [(mesh_lbl, mesh_u)] + ([("Yük toleransı", u_load)] if u_load else [])
     u_s = _rss([r[1] for r in rows])
     out = {"stress": {"rows": rows, "total_pct": round(u_s, 3), "fine_mpa": fine,
                       "low_mpa": round(fine * (1 - u_s / 100), 3), "high_mpa": round(fine * (1 + u_s / 100), 3)},

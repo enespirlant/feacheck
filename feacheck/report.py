@@ -403,6 +403,12 @@ def write(result: dict, out_html: Path) -> Path:
                        "Sonsuza giden sahte bir tepe var mı?"))
     else:
         checks.append(("ok", "Tekillik", "Yok.", "Sonsuza giden sahte bir tepe var mı?"))
+    cc = result.get("cross_check")
+    if cc:
+        checks.append(("ok" if cc["ok"] else "warn", "Çapraz kontrol",
+                       html.escape("; ".join(cc["items"]).replace(".", ",")) + ".",
+                       "Bağımsız mesh göstergeleri (GCI, en küçük kareler LSR, ZZ enerji hatası) ve tekillik kararı "
+                       "birbiriyle tutarlı mı?"))
     eq = result.get("equilibrium")
     if eq and not eq.get("skipped") and eq.get("error_pct") is not None:
         checks.append(("ok" if eq.get("ok") else "bad", "Kuvvet dengesi", f"Tepki ile yük farkı %{tr(eq['error_pct'], 3)}.",

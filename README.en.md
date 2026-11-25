@@ -13,7 +13,7 @@ which value should you **design with**, and what is **wrong in the set-up**.
 | | |
 |---|---|
 | **8 / 8** benchmarks within tolerance, max. deviation **3.2 %** | Lamé cylinder, NAFEMS LE1, plate with hole, stepped shaft, cantilever, L-bracket (sharp corner, R5), full plate with hole |
-| **3 independent** discretisation-error estimates | GCI (Celik et al. 2008), least squares (Eça & Hoekstra 2014), ZZ energy norm (Zienkiewicz & Zhu 1987) |
+| **3 independent** discretisation-error estimates, cross-checked | GCI (Celik et al. 2008), least squares (Eça & Hoekstra 2014), ZZ energy norm (Zienkiewicz & Zhu 1987). On the plate with a hole GCI (0.19 %) missed the true error (1.7 %); the LSR extrapolation gave 125.33 MPa vs. Peterson's 125.32 MPa |
 | **~30 min → 34 s** | 4-level, 116 k-node run, after disabling the line tracer of Mechanical's script console |
 | **Headless regression** | `feacheck kiyas batch` imports, sets up, solves and checks all eight benchmarks in batch Mechanical; `feacheck kiyas oztest` runs the self-test catalogue |
 | **152** unit tests | decision logic is tested without Ansys; published worked examples (Celik Table 1, ITTC) are reproduced |
