@@ -434,6 +434,28 @@ def length_scale(meshdata):
     return s
 
 
+def geometry_extent_mm():
+    """Yuz merkezlerinin kapladigi kutunun en buyuk kenari (mm); bulunamazsa None."""
+    sc = length_scale(None)
+    lo, hi = [1e30] * 3, [-1e30] * 3
+    n = 0
+    try:
+        for asm in DataModel.GeoData.Assemblies:
+            for part in asm.Parts:
+                for body in part.Bodies:
+                    for f in body.Faces:
+                        c = list(f.Centroid)
+                        for i in range(3):
+                            lo[i] = min(lo[i], float(c[i]) * sc)
+                            hi[i] = max(hi[i], float(c[i]) * sc)
+                        n += 1
+    except Exception:
+        return None
+    if n < 2:
+        return None
+    return max([hi[i] - lo[i] for i in range(3)])
+
+
 def effective_thickness(v_mm3):
     """Etkin et kalinligi t = 2V/A (ince plakada kalinliga yakin, kompakt parcada buyuk)."""
     sc = length_scale(None)
@@ -1126,6 +1148,15 @@ def run():
         v += q_mm(b.Volume)
     R["volume_mm3"] = v
     lc = v ** (1.0 / 3.0) if v > 0 else 10.0
+    # Saglamlik: Lc = V^(1/3) parcanin en buyuk boyundan buyuk olamaz. Bozuk iceri aktarmada (ters yonlu yuzeyli
+    # ikinci govde) hacim anlamsiz cikar; NIST CTC-02 (25.11): eleman boyu 4424 mm hesaplandi, mesh olusmadi.
+    ext = geometry_extent_mm()
+    R["extent_mm"] = ext
+    if ext and (v <= 0 or lc > ext):
+        warn("Govde hacmi (%.4g mm3) parca boyutlariyla tutarsiz (V^(1/3) = %.0f mm > en buyuk boy %.0f mm): "
+             "geometri iceri aktarmasinda bozuk govde olabilir (Geometry altindaki govdeleri kontrol et). "
+             "Karakteristik boy en buyuk boyun 1/3'u alindi." % (v, lc, ext))
+        lc = ext / 3.0
     nlev = int(CFG.get("levels", 3))
     ratio = float(CFG.get("ratio", 1.5))
     t_eff = effective_thickness(v)
