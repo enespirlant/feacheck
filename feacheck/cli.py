@@ -37,7 +37,8 @@ def main(argv=None):
     sub.add_parser("build-button", help="(buton kullanır) güncel buton scriptini üret")
     sub.add_parser("build-selftest", help="(öz test butonu kullanır) güncel öz test scriptini üret")
     ky = sub.add_parser("kiyas", help="kıyas seti: hazırla (STEP + elhesap + Mechanical scripti) ya da özet")
-    ky.add_argument("islem", choices=["hazirla", "ozet"])
+    ky.add_argument("islem", choices=["hazirla", "ozet", "batch"])
+    ky.add_argument("--vaka", nargs="*", default=None, help="(batch) yalnız bu kıyaslar, ör. K3_delikli_levha")
     kt = sub.add_parser("katalog", help="(öz test butonu kullanır) öz test sonuçlarını değerlendir")
     kt.add_argument("folder", help="katalog_<tarih> klasörü")
     kt.add_argument("--no-open", action="store_true", help="tarayıcıda açma")
@@ -106,6 +107,12 @@ Raporlar ve geçmiş: {r['home']}   (feacheck log ile listele)
     if a.cmd == "kiyas":
         from . import kiyas as K
         home = Store.default().root
+        if a.islem == "batch":
+            for r in K.batch(home, a.vaka):
+                print(f"{r['ad']:<20} {'tamam' if r['ok'] else 'HATA'}  {r['sure_s']:.0f} s")
+                if not r["ok"]:
+                    print("   " + r["log"].strip()[-800:])
+            a.islem = "ozet"
         if a.islem == "ozet":
             res = []
             for f in sorted((home / ".feacheck" / "runs").glob("*/result.json")):

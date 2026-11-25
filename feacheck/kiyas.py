@@ -337,3 +337,80 @@ def hazirla(home) -> list[str]:
     p = build_kiyas(home, home / "feacheck_button.py")
     msg.append(f'Mechanical: her kıyas parçasında  execfile(r"{p}")')
     return msg
+
+
+# ------------------------------------------------------------------ arayüzsüz toplu koşu (regresyon)
+BATCH_DRIVER = r'''# feacheck kiyas toplu kosusu (arayuzsuz Mechanical, AnsysWBU -b) - "feacheck kiyas batch" uretir.
+import traceback
+LOG = r"__LOG__"
+_lines = []
+
+
+def _log(m):
+    _lines.append(str(m))
+    f = open(LOG, "w")
+    f.write("\n".join(_lines))
+    f.close()
+
+
+try:
+    gi = Model.GeometryImportGroup.AddGeometryImport()
+    fmt = Ansys.Mechanical.DataModel.Enums.GeometryImportPreference.Format.Automatic
+    pref = Ansys.ACT.Mechanical.Utilities.GeometryImportPreferences()
+    pref.ProcessNamedSelections = True
+    gi.Import(r"__STEP__", fmt, pref)
+    Model.AddStaticStructuralAnalysis()
+    _log("hazir: %s" % [b.Name for b in Model.Geometry.GetChildren(DataModelObjectCategory.Body, True)])
+    FEACHECK_BATCH = True
+    execfile(r"__KIYAS__")
+    _log("ok=%s" % R.get("ok"))
+    _log("hatalar=%s" % R.get("errors"))
+    if R.get("traceback"):
+        _log(R["traceback"])
+except Exception:
+    _log("HATA " + traceback.format_exc())
+'''
+
+
+def find_mechanical() -> "Path | None":
+    """Kurulu en yeni Ansys sürümündeki AnsysWBU.exe (Mechanical)."""
+    from pathlib import Path
+    base = Path(r"C:\Program Files\ANSYS Inc")
+    cands = sorted(base.glob("v*/aisol/Bin/winx64/AnsysWBU.exe"), reverse=True) if base.is_dir() else []
+    return cands[0] if cands else None
+
+
+def batch(home, names: list[str] | None = None, exe=None, timeout_s: int = 1800) -> list[dict]:
+    """Kıyasları arayüzsüz Mechanical'da sırayla koşar (her biri ayrı süreç). Dönüş: [{ad, ok, sure_s, log}].
+
+    Model değişmez (her koşu STEP'ten sıfırdan kurulur); sonuçlar normal kayıt deposuna gider, `kiyas ozet` okur."""
+    import subprocess
+    import time
+    from pathlib import Path
+    home = Path(home)
+    exe = Path(exe) if exe else find_mechanical()
+    if exe is None or not exe.exists():
+        raise FileNotFoundError("AnsysWBU.exe bulunamadı (Ansys Mechanical kurulu değil mi?)")
+    kiyas_py = build_kiyas(home, home / "feacheck_button.py")
+    work = home / "batch"
+    work.mkdir(exist_ok=True)
+    out = []
+    for ad in names or list(KIYASLAR):
+        step = home / "parts" / f"{ad}.step"
+        if not step.exists():
+            out.append({"ad": ad, "ok": False, "sure_s": 0.0, "log": f"STEP yok: {step} (önce 'feacheck kiyas hazirla')"})
+            continue
+        log = work / f"{ad}.log"
+        log.unlink(missing_ok=True)
+        drv = work / f"{ad}_surucu.py"
+        drv.write_text(BATCH_DRIVER.replace("__LOG__", str(log)).replace("__STEP__", str(step))
+                       .replace("__KIYAS__", str(kiyas_py)), encoding="ascii")
+        t0 = time.time()
+        try:
+            subprocess.run([str(exe), "-DSApplet", "-AppModeMech", "-nosplash", "-notabctrl", "-b", "-script",
+                            str(drv)], timeout=timeout_s, capture_output=True)
+        except subprocess.TimeoutExpired:
+            pass
+        text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else "günlük yazılmadı"
+        out.append({"ad": ad, "ok": "ok=True" in text, "sure_s": round(time.time() - t0, 1), "log": text})
+    return out

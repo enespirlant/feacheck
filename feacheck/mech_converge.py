@@ -910,7 +910,10 @@ def run():
     nsteps = getattr(aset, "NumberOfSteps", 1) if aset is not None else 1
     if nsteps and int(nsteps) > 1:
         warn("Analiz %d adimli; sonuclar son adimdan okunuyor." % int(nsteps))
-    sysc = getattr(analysis, "SystemCaption", None)
+    try:
+        sysc = analysis.SystemCaption   # Workbench'siz (bagimsiz/arayuzsuz) Mechanical'da istisna atar
+    except Exception:
+        sysc = None
     if sysc and sysc != analysis.Name:
         R["analysis"] = "%s (%s)" % (analysis.Name, sysc)
     bodies = [b for b in Model.Geometry.GetChildren(DataModelObjectCategory.Body, True) if not b.Suppressed]
@@ -1046,6 +1049,7 @@ def run():
                     sene = _f()
                     sene.Name = "FEACHECK_StrainEnergy"
                     added.append(sene)
+                    R["zz_energy_api"] = _nm
                     break
                 except Exception:
                     sene = None

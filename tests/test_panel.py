@@ -43,3 +43,26 @@ def test_panel_yazilir_ve_veri_gomulur(tmp_path):
 def test_bos_depo(tmp_path):
     assert collect(Store(tmp_path)) == []
     assert "feacheck paneli" in write_panel(Store(tmp_path)).read_text(encoding="utf-8")
+
+
+def test_kiyas_batch_surucu_ve_sonuc(tmp_path, monkeypatch):
+    """Toplu koşu: sürücü betiği ASCII ve derlenir; günlükteki ok=True başarı sayılır; STEP yoksa atlanır."""
+    import ast
+    import subprocess
+
+    from feacheck import kiyas as K
+    (tmp_path / "parts").mkdir()
+    (tmp_path / "parts" / "K1_Lame.step").write_text("x", encoding="ascii")
+    exe = tmp_path / "AnsysWBU.exe"
+    exe.write_text("", encoding="ascii")
+    monkeypatch.setattr(K, "build_kiyas", lambda home, button: tmp_path / "feacheck_kiyas.py")
+
+    def fake_run(cmd, timeout, capture_output):
+        drv = Path(cmd[-1])
+        src = drv.read_text(encoding="ascii")
+        ast.parse(src)
+        assert "-b" in cmd and "K1_Lame.step" in src
+        (tmp_path / "batch" / "K1_Lame.log").write_text("hazir: [K1]\nok=True\nhatalar=[]", encoding="utf-8")
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    out = K.batch(tmp_path, ["K1_Lame", "K2_NAFEMS_LE1"], exe=exe)
+    assert out[0]["ok"] and not out[1]["ok"] and "STEP yok" in out[1]["log"]

@@ -120,7 +120,7 @@ function cell(r,k){
     case 'gci': return pct(r.gci);
     case 'lsr': return r.lsr==null?'–':pct(r.lsr)+(r.lsr_ok?'':' *');
     case 'sf': return r.sf==null?'–':`<span class="${r.sf<1?'bad':r.sf<1.5?'warn':''}">${fmt(r.sf,2)}</span>`;
-    case 'hc_diff': return r.hc_diff==null?'<span class=mute>yok</span>':`<span class="${r.hc_ok?'':'bad'}">${r.hc_diff>0?'+':''}${fmt(r.hc_diff,1)}%</span>`;
+    case 'hc_diff': return r.hc_diff==null?'<span class=mute>yok</span>':`<span class="${r.hc_ok?'':'bad'}">${r.hc_diff>0?'+':''}${fmt(r.hc_diff,Math.abs(r.hc_diff)<1?2:1)}%</span>`;
     case 'nodes': return r.nodes==null?'–':r.nodes.toLocaleString('tr-TR');
     case 'dur': return fmt(r.dur,0);
     case 'warn': return r.err?`<span class=bad>${r.err} hata</span>`:(r.warn||'');

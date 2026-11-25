@@ -326,11 +326,16 @@ if _YIELD.strip():
     _args += " --yield %s" % _YIELD.strip().replace(",", ".")
 if _YSRC:
     _args += ' --yield-source "%s"' % _YSRC
+_BATCH = bool(globals().get("FEACHECK_BATCH"))  # arayuzsuz Mechanical (-b): pencere/mesaj kutusu acilmaz
+if _BATCH:
+    _args += " --no-open"
 _psi = ProcessStartInfo(PYEXE, _args)
 _psi.UseShellExecute = False
 _psi.CreateNoWindow = True
-Process.Start(_psi)
-if R["ok"]:
+_proc = Process.Start(_psi)
+if _BATCH:
+    _proc.WaitForExit(600000)   # Mechanical kapanmadan rapor yazilsin
+elif R["ok"]:
     MessageBox.Show("Bitti. Rapor birkac saniye icinde tarayicida acilacak.\n\n"
                     "Not: modelin mesh ve cozumu artik guncel degil; kendi sonuclarin icin tekrar Solve et.",
                     "feacheck")
@@ -400,7 +405,8 @@ def build_button(home: Path | None = None, pyexe: str | None = None) -> Path:
     from .pencere import pencere_kodu
     body = TEMPLATE.replace("__CFG_LITERAL__", pylit(cfg)).replace(
         'R["ok"] = bool(main())',
-        pencere_kodu() + 'try:\n    R["ok"] = bool(main())\nexcept Exception as _e:\n    R["errors"].append(str(_e))')
+        pencere_kodu() + 'try:\n    R["ok"] = bool(main())\nexcept Exception as _e:\n    R["errors"].append(str(_e))\n'
+        '    try:\n        import traceback as _tb\n        R["traceback"] = _tb.format_exc()\n    except Exception:\n        pass')
     head = BUTTON_HEAD.replace("__PYEXE__", pyexe).replace("__OUTDIR__", str(inbox))
     full = home / "feacheck_button_full.py"
     full.write_text(head + body + BUTTON_FOOT, encoding="ascii")

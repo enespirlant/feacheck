@@ -112,6 +112,19 @@ Bir modeli aç, analizine tıkla, `feacheck_oztest.py`'yi çalıştır. Araç mo
 5 kat yük, ikinci Fixed, eğri yüze Fixed, mesnetsiz), her vakada feacheck'i koşar ve **modeli her vakadan sonra geri
 alır**. Sonunda `ozet.html` hangi hatayı yakaladığını geçti/kaldı tablosuyla gösterir. Ayrıntı: `docs/HATA_KATALOGU.md`.
 
+## 5b. Kıyas seti ve otomatik regresyon
+
+```
+feacheck kiyas hazirla     # K1–K5 STEP dosyaları, referanslar (elhesap.yaml), Mechanical kurulum betiği
+feacheck kiyas batch       # beşini arayüzsüz Mechanical'da sırayla koşar, sonra özet tablo
+feacheck kiyas batch --vaka K3_delikli_levha
+feacheck kiyas ozet        # son sonuçları referanslarla karşılaştırır (kiyas_ozet.md)
+```
+
+`batch` her vakada Mechanical'ı arayüzsüz (`AnsysWBU.exe -b`) açar, STEP'i içe aktarır, statik analiz ekler, kıyas
+sınır şartlarını kurar ve feacheck'i pencere sormadan çalıştırır. Mechanical açık olmasa da olur; lisans gerekir.
+Kod değişikliğinden sonra beş kıyasın hâlâ toleransta olduğunu tek komutla görmek içindir.
+
 ## 6. Ayarlar (`ayarlar.yaml`)
 
 | Anahtar | Varsayılan | Anlamı |
