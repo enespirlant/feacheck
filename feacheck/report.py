@@ -81,6 +81,13 @@ def _verdict(result: dict) -> tuple[str, str, str]:
     v = f"{tr(ds['value_mpa'])} MPa" if ds else ""
     if result.get("errors"):
         return "bad", "Analiz tamamlanamadı", "Aşağıdaki hataları düzeltip tekrar çalıştır."
+    tol = float((result.get("settings") or {}).get("gci_tol_pct") or 5.0)
+    if sing.get("resolved_radius") and ds and ds.get("confidence") == "düşük" and (ds.get("gci_pct") or 0) <= tol / 2:
+        # bant dar ama güven düşük: salınımlı ya da düşük mertebeli yakınsama (R5, 25.11: GCI %0,51, salınımlı)
+        return "warn", "Radyus çözüldü, düşük güvenle", (
+            f"Radyustaki tepe gerçek bir gerilme yığılması ve dar bir bantta oturdu (ince mesh {tr(ds['fine_mesh_mpa'])} "
+            f"MPa, belirsizlik %{tr(ds.get('gci_pct'), 2)}), ama seviyeler arası salınım ya da düşük mertebe yüzünden "
+            f"yakınsama mertebesi doğrulanamadı. Tasarımda ihtiyatlı {v} kullan.")
     if sing.get("resolved_radius") and ds and ds.get("confidence") == "düşük":
         return "warn", "Radyus çözüldü, belirsizlik geniş", (
             f"Radyustaki tepe gerçek bir gerilme yığılması ve yakınsıyor (ince mesh {tr(ds['fine_mesh_mpa'])} MPa), "
