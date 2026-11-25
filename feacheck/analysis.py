@@ -410,7 +410,7 @@ def cross_check(res: dict) -> dict | None:
     - ZZ hızı k < 1 ise enerji hatasına tekil bir bölge hâkim; araç tekillik/radyus görmediyse bu bir çelişkidir
       (ör. dışlama bölgesi içinde kalan bir kenar). Tekillik varken k ≥ 1,5 çelişki değildir: tekil bölge küçükse
       global enerjiye katkısı da küçüktür."""
-    items, warn = [], False
+    items, warn, zz_sing = [], False, False
     ds = res.get("design_stress") or {}
     q = (res.get("quantities") or {}).get(ds.get("source") or "") or {}
     lsr = q.get("lsr") or {}
@@ -433,6 +433,7 @@ def cross_check(res: dict) -> dict | None:
                      or sing.get("resolved_radius") or res.get("radius_series"))
         if not local and k < 1.0:
             warn = True
+            zz_sing = True
             items.append(f"ZZ hızı k = {k:.2f} < 1 tekil bir bölgeye işaret ediyor ama tepe tekil sayılmadı: "
                          "dışlama bölgesi içinde ya da tepe dışında bir tekillik olabilir")
         elif local and k < 1.5:
@@ -444,6 +445,8 @@ def cross_check(res: dict) -> dict | None:
     if not items:
         return None
     out = {"ok": not warn, "items": items}
+    if zz_sing:
+        out["zz_singular"] = True
     if g is not None and L is not None and bad:
         out.update({"gci_optimistic": True, "lsr_pct": round(L, 3)})
     return out
@@ -671,6 +674,16 @@ def evaluate(raw: dict, cfg: dict) -> dict:
     if len(h) >= 2:
         rr = [h[i] / h[i + 1] for i in range(len(h) - 1) if h[i + 1] > 0]
         out["refinement_ratios"] = [round(r, 3) for r in rr]
+        ds_ = out.get("design_stress")
+        if ds_ and ds_.get("source") != "radius_peak" and len(rr) >= 2 and min(rr[-2:]) < 1.1:
+            # Seviyeler gerçekte incelmediyse (Mechanical'ın eğrilik/yakınlık boyutlandırması baskın) GCI ve
+            # tekillik ölçümü anlamsızdır: değer gösterge olur.
+            ds_["verdict"] = "şüpheli (mesh gerçekte incelmedi, oran %.2f)" % min(rr[-2:])
+            ds_["confidence"] = "düşük"
+            out["findings"].append(
+                f"Mesh seviyeleri gerçekte incelmedi: düğüm sayısından gerçek oran {min(rr[-2:]):.2f} (hedef 1,5). "
+                "Mechanical'ın eğrilik/yakınlık boyutlandırması küçük özelliklerde global boyutu bastırıyor olabilir. "
+                "Mesh > Sizing'de Capture Curvature/Proximity ayarlarını kontrol et ya da kritik bölgeye yerel boyut ver.")
         if rr and min(rr) < 1.3:
             out["warnings"].append(f"Gerçek incelme oranı {min(rr):.2f} < 1.3 (Celik 2008): GCI zayıf.")
 
@@ -836,6 +849,12 @@ def evaluate(raw: dict, cfg: dict) -> dict:
         if not cc["ok"]:
             out["findings"].append("Çapraz kontrol: " + "; ".join(x for x in cc["items"]) + ".")
         ds_ = out.get("design_stress")
+        if ds_ and cc.get("zz_singular") and ds_.get("source") == "max_von_mises":
+            # Global tepe tekil sayılmadı ama enerji hatası tekil bir bölge gösteriyor: tepe büyük olasılıkla
+            # yakınsamamış bir sınır şartı kenarında (NIST FTC-10 kör testi, 25.11: gerçek incelme oranı 1,02,
+            # tepe 9,28 → 9,73 MPa). Karar 'güvenilir' kalmamalı.
+            ds_["verdict"] = "şüpheli (çapraz kontrol: ZZ tekillik gösteriyor)"
+            ds_["confidence"] = "düşük"
         if ds_ and cc.get("gci_optimistic"):
             # GCI'nin görmediği saçılma var: güven bir düzey düşer, LSR belirsizliği yanında gösterilir
             ds_["lsr_pct"] = cc["lsr_pct"]

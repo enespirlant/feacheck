@@ -583,6 +583,65 @@ def radius_slow(vals, ratio):
     return math.log(abs(d1 / d2)) / math.log(ratio) < 1.0
 
 
+def plan_sizes(mesh, sizes, ratio):
+    """Dugum butcesi plani (yalniz mesh, cozum yok): en ince seviye sinira sigmiyorsa butun seri ayni oranla
+    buyutulur ki en az uc seviye cozulsun. NIST FTC-09 ince sac (25.11): 2,83 / 1,88 / 1,26 mm serisinde ucuncu
+    seviye 178 bin dugumle sinirin ustundeydi, yalniz iki seviye cozuldu ve GCI hesaplanamadi.
+    Dugum sayisi h^-e ile degisir (kati parcada e ~ 3, ince sacta ~ 2); e iki mesh'ten olculur."""
+    import math
+    nmax = float(CFG["max_nodes"])
+    target = 0.85 * nmax
+
+    def _nodes(h):
+        mesh.ElementSize = Quantity("%s [mm]" % h)
+        mesh.GenerateMesh()
+        return float(mesh.Nodes)
+
+    try:
+        # Kaba seviyeler mesh'i gercekte inceltmiyorsa (kucuk ozelliklerin egrilik/yakinlik boyutlandirmasi global
+        # boyu bastiriyor) seri bir seviye ince tarafa kaydirilir. NIST FTC-10 (25.11): 7,17 -> 4,78 mm'de dugum
+        # 30 789 -> 32 854 (oran 1,07), ilk adim GCI ve tekillik olcumu icin bilgi tasimiyordu.
+        shifted = []
+        for _k in range(3):
+            n0, n1 = _nodes(sizes[0]), _nodes(sizes[1])
+            if n0 <= 0 or n1 / n0 >= 1.3 or n1 > nmax:
+                break
+            shifted.append((sizes[0], int(n0), int(n1)))
+            sizes = sizes[1:] + [round(sizes[-1] / ratio, 4)]
+        if shifted:
+            R["coarse_shift"] = {"dropped_mm": [x[0] for x in shifted], "nodes": [[x[1], x[2]] for x in shifted]}
+            warn("Kaba seviye(ler) mesh'i gercekte inceltmiyordu (%s mm, dugum orani < 1,3); seri ince tarafa "
+                 "kaydirildi: %s mm." % ([x[0] for x in shifted], sizes))
+        mesh.ElementSize = Quantity("%s [mm]" % sizes[-1])
+        mesh.GenerateMesh()
+        n_fine = float(mesh.Nodes)
+        if n_fine <= nmax:
+            return sizes
+        mesh.ElementSize = Quantity("%s [mm]" % sizes[-2])
+        mesh.GenerateMesh()
+        n_mid = float(mesh.Nodes)
+        e = math.log(n_fine / max(n_mid, 1.0)) / math.log(ratio) if n_mid > 0 else 3.0
+        e = min(max(e, 1.5), 3.5)
+        f = (n_fine / target) ** (1.0 / e)
+        new = sizes
+        for _k in range(3):
+            new = [round(x * f, 4) for x in sizes]
+            mesh.ElementSize = Quantity("%s [mm]" % new[-1])
+            mesh.GenerateMesh()
+            n_new = float(mesh.Nodes)
+            if n_new <= nmax:
+                break
+            f *= (n_new / target) ** (1.0 / e)
+        R["budget_plan"] = {"from_mm": list(sizes), "to_mm": list(new), "exponent": round(e, 2),
+                            "nodes_fine_before": int(n_fine), "nodes_fine_after": int(n_new)}
+        warn("En ince seviye %d dugumle sinirin ustundeydi; seri %.2f kat buyutuldu (%s -> %s mm) ki uc seviye "
+             "sigsin." % (n_fine, f, sizes, new))
+        return new
+    except Exception as ex:
+        warn("dugum butcesi plani yapilamadi: %s" % ex)
+        return sizes
+
+
 def global_needs_more(levels, tol_pct, max_nodes):
     """Global seri bittiginde: tasarim degeri adaylarindan biri gurultu duzeyinde ama yonu belirsiz
     degisiyorsa ve bir sonraki seviye dugum limitine sigacak gibiyse True. Tekil tepe her adimda
@@ -1188,6 +1247,9 @@ def run():
     R["user_sizings"] = [{"name": c.Name, "size_mm": sz} for c, sz in usz]
 
     excl = float(CFG["exclusion_mm"])
+    if not local and CFG.get("budget_plan", True) and not CFG.get("sizes_fixed"):
+        CFG["sizes_mm"] = plan_sizes(mesh, CFG["sizes_mm"], float(CFG.get("ratio", 1.5)))
+        R["settings_used"]["sizes_mm"] = CFG["sizes_mm"]
     sizes = CFG["sizes_mm"]
     h0 = sizes[0]
     loc_sz = None

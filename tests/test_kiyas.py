@@ -25,7 +25,8 @@ def test_referanslar_elle():
 def test_elhesap_girisleri_ve_ekleme(tmp_path):
     g = K.elhesap_girisleri()
     assert g["K1_Lame"]["deger"] == 233.3 and g["K5_konsol"]["alt"] == 270.4
-    assert K.elhesap_ekle(tmp_path) == list(K.KIYASLAR)
+    assert K.elhesap_ekle(tmp_path) == [k for k in K.KIYASLAR if not K.referans(k).get("kor")]
+    assert "nist_ftc_10" not in g  # kör testin referansı yok
     assert K.elhesap_ekle(tmp_path) == []  # ikinci çağrı bir şey eklemez
     d = yaml.safe_load((tmp_path / "elhesap.yaml").read_text(encoding="utf-8"))
     assert d["K3_delikli_levha"]["tolerans"] == 5.0
@@ -68,6 +69,8 @@ def test_ozet():
 
 # ---------------------------------------------------------------- geometri (cadquery gerekir)
 def _faces(ad):
+    if ad.startswith("nist_"):
+        pytest.skip("NIST kör test parçası depoda yok (indirilen dosya, parts/ altında)")
     pytest.importorskip("cadquery")
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
     import make_kiyas

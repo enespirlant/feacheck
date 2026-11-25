@@ -93,6 +93,13 @@ def _lb_r5(p):
             "tekillik_beklenir": False}
 
 
+def _kor(p):
+    # Kör test: analitik referans yok; aracın gerçek geometride davranışı (tekillik ayrımı, kurulum uyarıları,
+    # GCI/LSR/ZZ tutarlılığı, denge) değerlendirilir.
+    return {"gerilme": None, "alt": None, "ust": None, "deformasyon": None, "kor": True,
+            "formul": "referans yok (kör test)", "kaynak": p.get("kaynak", ""), "tol": None}
+
+
 KIYASLAR = {
     "K1_Lame": {
         "olcu": {"ri": 50.0, "ro": 100.0, "L": 20.0, "p": 100.0},
@@ -132,6 +139,19 @@ KIYASLAR = {
     },
     # Simetrisiz tam model: bir ucu ankastre, diğer ucu çekme (ankastre Poisson daralmasını engeller; delik
     # 100 mm uzakta, Saint-Venant etkisi küçük)
+    # Kör test: NIST MBE PMI test parçaları (https://www.nist.gov, "can be used without any restrictions").
+    # STEP: parts/nist_ftc_09.step, parts/nist_ftc_10.step (AP203 geometry only). Sınır şartları uydurma değil,
+    # tipik bir kurulum: bir uç/taban ankastre, karşı yüzden yük.
+    "nist_ftc_09": {
+        "olcu": {"kaynak": "NIST FTC-09 (190,5×279,4×3 mm delikli sac)"},
+        "aciklama": "Kör test: NIST FTC-09 ince delikli sac, alt kısa kenar ankastre, üst kenarda 5 kN çekme",
+        "ref": _kor,
+    },
+    "nist_ftc_10": {
+        "olcu": {"kaynak": "NIST FTC-10 (158×31×75 mm braket)"},
+        "aciklama": "Kör test: NIST FTC-10 braket, taban yüzü ankastre, uç yüzde 2 kN düşey yük",
+        "ref": _kor,
+    },
     "delikli_plaka": {
         "olcu": {"L": 200.0, "W": 50.0, "t": 5.0, "d": 10.0, "F": 10000.0},
         "aciklama": "Delikli plaka 200×50×5, Ø10, tam model, bir uç ankastre, diğer uçta 10 kN çekme",
@@ -150,6 +170,8 @@ def elhesap_girisleri() -> dict:
     out = {}
     for ad in KIYASLAR:
         r = referans(ad)
+        if r.get("kor"):
+            continue
         e = ({"deger": round(r["gerilme"], 1), "tolerans": r["tol"]} if r["gerilme"] is not None
              else {"alt": round(r["alt"], 1), "ust": round(r["ust"], 1)})
         e["aciklama"] = f"{r['formul']}. Kaynak: {r['kaynak']}." + (
@@ -200,6 +222,14 @@ SINIR_SARTLARI = {
     "L_braket_R5": [
         ("Fixed", (80.0, 15.0, 5.0), 300.0, None, None),
         ("Force", (5.0, 15.0, 70.0), 300.0, -1000.0, "x"),
+    ],
+    "nist_ftc_09": [
+        ("Fixed", (0.0, 1.52, -139.7), 376.2, None, None),
+        ("Force", (0.0, 1.52, 139.7), 376.2, 5000.0, "z"),
+    ],
+    "nist_ftc_10": [
+        ("Fixed", (10.39, 0.0, -0.18), 6965.0, None, None),
+        ("Force", (62.5, 15.93, 0.04), 952.2, -2000.0, "y"),
     ],
     # plaka_kuvvet.json ile aynı yüzler (merkez orijinde)
     "delikli_plaka": [
@@ -351,7 +381,9 @@ def ozet_satirlari(results: list[dict]) -> list[dict]:
             row["referans_notu"] = ref.get("referans_notu")
             row.update({"fea": fine, "tasarim": ds.get("value_mpa"), "gci": gci, "karar": ds.get("verdict"),
                         "tekillik": bool((r.get("singularity") or {}).get("detected"))})
-            if fine is not None and ref["gerilme"] is not None:
+            if ref.get("kor"):
+                row["kor"] = True
+            elif fine is not None and ref["gerilme"] is not None:
                 row["hata_pct"] = 100 * (fine - ref["gerilme"]) / ref["gerilme"]
                 row["tolerans_ici"] = abs(row["hata_pct"]) <= ref["tol"]
                 row["ihtiyatli"] = (ds.get("value_mpa") or fine) >= ref["gerilme"]
@@ -374,12 +406,13 @@ def ozet_md(rows: list[dict]) -> str:
     notes = []
     for r in rows:
         ref = r["ref"]
-        rv = n(ref["gerilme"]) if ref["gerilme"] is not None else f"{n(ref['alt'])}–{n(ref['ust'])}"
+        rv = (n(ref["gerilme"]) if ref["gerilme"] is not None else "yok (kör)" if ref.get("kor")
+              else f"{n(ref['alt'])}–{n(ref['ust'])}")
         if not r["kosuldu"]:
             out.append(f"| {r['ad']} | {rv} | koşulmadı | | | | | |")
             continue
-        fark = f"%{n(r.get('hata_pct'))}" if "hata_pct" in r else "aralık"
-        tol = "✓" if r.get("tolerans_ici") else "✗"
+        fark = f"%{n(r.get('hata_pct'))}" if "hata_pct" in r else ("kör test" if r.get("kor") else "aralık")
+        tol = "–" if r.get("kor") else "✓" if r.get("tolerans_ici") else "✗"
         if not r.get("tolerans_ici") and r.get("referans_notu"):
             tol += " †"
             notes.append(f"† {r['ad']}: {r['referans_notu']}")

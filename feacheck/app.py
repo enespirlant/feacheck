@@ -52,8 +52,8 @@ def template_cfg(st: dict, *, analysis, sizes=None, exclusion_mm=None, max_nodes
     """Mechanical şablonuna giden yapılandırma. Buton ve `feacheck converge` aynı kuralı kullanır:
     boyutlar boş bırakılırsa şablon Lc/8'i etkin kalınlıkla (2V/A) sınırlayarak kendisi hesaplar,
     dışlama mesafesi boşsa mesnet/yük yüz alanından (√A) hesaplanır."""
-    return {"analysis": analysis, "sizes_mm": list(sizes or []), "exclusion_mm": exclusion_mm,
-            "max_nodes": int(max_nodes or st["max_nodes"]), "top_k": 3000, "cleanup": True,
+    return {"analysis": analysis, "sizes_mm": list(sizes or []), "sizes_fixed": bool(sizes), "exclusion_mm": exclusion_mm,
+            "max_nodes": int(max_nodes or st["max_nodes"]), "top_k": 30000, "cleanup": True,
             "levels": st["levels"], "ratio": st["ratio"],
             "local_refine": st["local_refine"], "radius_refine": st["radius_refine"],
             "radius_extra_level": st.get("radius_extra_level", True),
