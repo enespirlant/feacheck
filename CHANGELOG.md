@@ -3,6 +3,13 @@
 ## 0.3.0 (2026-11-25)
 
 ### Eklendi
+- **Çapraz kontrol:** GCI, LSR ve ZZ ile tekillik kararının tutarlılığı rapor satırı olarak; güvenilir LSR GCI'nin
+  belirgin üstündeyse güven bir düzey düşer, belirsizlik kutusu ve bütçe LSR'yi kullanır (delikli plaka: GCI %0,19,
+  gerçek hata %1,7, LSR h→0 = Peterson).
+- **Eksen başına aşırı kısıtlama:** mesnetler bir eksende birbirine karşı çalışıyorsa (iç kuvvet > net tepkinin %10'u)
+  uyarı; arayüzsüz öz testte K3'te bulundu.
+- **Kıyas seti 8 vaka:** L-braket keskin köşe ve R5, tam modelli delikli plaka; `feacheck kiyas oztest` öz test
+  kataloğunu arayüzsüz koşar.
 - **ZZ enerji normu hatası:** her seviyede Ansys Structural Error (ve varsa gerinim enerjisi) okunur;
   η = √(ΣSERR/(ΣSENE+ΣSERR)) ve mesh ile azalma hızı k. Enerji sonucu yoksa (2024 R1 arayüzünde) hız ΣSERR ∝ h^2k
   eğiminden. Kuramsal h^min(p, λ) ile yorumlanır. K3'te η %0,62 → 0,041, k = 2,66 (düzgün).

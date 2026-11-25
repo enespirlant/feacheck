@@ -26,7 +26,10 @@ Mechanical 2024 R1 içinde tek düğmeyle çalışan, modeli değiştirmeden sis
 
 Sekiz kıyas probleminde (Lamé silindiri, NAFEMS LE1, simetrik ve tam modelli delikli levha, kademeli mil, konsol
 kiriş, keskin köşeli ve R5 radyuslu L-braket) aracın verdiği tasarım gerilmesi bağımsız referanslardan en çok
-%3,2 sapmıştır; sekizi de önceden belirlenen toleransın içindedir.
+%3,2 sapmıştır; sekizi de önceden belirlenen toleransın içindedir. Tam modelli delikli plakada GCI son üç seviyeden
+kuramsal olarak olanaksız bir mertebe (p = 3,8) bulup belirsizliği %0,19'a indirmiş ve gerçek hatayı (%1,7)
+kapsamamıştır; tüm seviyelere uydurulan en küçük kareler tahmininin ekstrapolasyonu (125,33 MPa) analitik
+referansla (125,32 MPa) örtüşmüş ve araç çelişkiyi çapraz kontrolde bildirmiştir.
 Bilerek bozulmuş kurulumlardan oluşan öz test kataloğunun R5 modelinde koşulan altı vakasının altısı doğru tespit edilmiştir.
 Kıyas ve öz test çalışmaları araçta beş hata ortaya çıkarmış ve bunlar düzeltilmiştir. Enerji normu hatasının azalma hızı
 tekillik kararını bağımsız olarak doğrulamış (düzgün vakalarda 2,7–3,2, ankastre tekilliğinde 0,95, keskin köşede 0,68); sekiz kıyas
