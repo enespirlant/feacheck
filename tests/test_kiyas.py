@@ -71,7 +71,11 @@ def _faces(ad):
     pytest.importorskip("cadquery")
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
     import make_kiyas
-    s = make_kiyas.URETICI[ad]().val()
+    if ad.startswith("L_braket"):
+        import make_lbraket
+        s = make_lbraket.lbraket(0.0 if ad.endswith("keskin") else 5.0).val()
+    else:
+        s = make_kiyas.URETICI[ad]().val()
     return s, [((f.Center().x, f.Center().y, f.Center().z), f.Area()) for f in s.Faces()]
 
 

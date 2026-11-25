@@ -66,6 +66,26 @@ def _konsol(p):
             "tol": 3.0, "tekillik_beklenir": True}
 
 
+def _lb_keskin(p):
+    # Dikey kolun ucundaki yatay F, yatay kolda moment kolu = üst yük yüzü ile yatay kolun orta düzlemi arası
+    F, H, t, w = p["F"], p["H"], p["t"], p["w"]
+    arm = H - t / 2
+    s = 6 * F * arm / (w * t ** 2) + F / (w * t)
+    return {"gerilme": s, "alt": None, "ust": None, "deformasyon": None,
+            "formul": f"σ = 6F(H − t/2)/(w t²) + F/(w t), yatay kol, köşeden uzakta (moment kolu {arm:g} mm)",
+            "kaynak": "kiriş teorisi; iç köşe tekilliği (Williams 1952, 90° → q ≈ 0,455)", "tol": 3.0,
+            "tekillik_beklenir": True}
+
+
+def _lb_r5(p):
+    # İki bağımsız idealleştirme (bkz. DOGRULAMA §4.1): alt sınır kademeli düz çubuk omuz radyusu Kt (Peterson),
+    # üst sınır Winkler eğri kiriş iç lifi + F/A.
+    return {"gerilme": None, "alt": 168.0, "ust": 201.0, "deformasyon": None,
+            "formul": "alt: omuz radyusu Kt ≈ 1,27 (Peterson); üst: Winkler eğri kiriş iç lifi 198 + F/A 3,3",
+            "kaynak": "Pilkey & Pilkey, Peterson's SCF; Winkler-Bach eğri kiriş", "tol": None,
+            "tekillik_beklenir": False}
+
+
 KIYASLAR = {
     "K1_Lame": {
         "olcu": {"ri": 50.0, "ro": 100.0, "L": 20.0, "p": 100.0},
@@ -91,6 +111,17 @@ KIYASLAR = {
         "olcu": {"L": 200.0, "b": 10.0, "h": 20.0, "F": 1000.0},
         "aciklama": "Ankastre konsol kiriş, uçta 1000 N (tam model, kökte tekillik beklenir)",
         "ref": _konsol,
+    },
+    # L-braket: geometrik tekillik ve radyus çözümü (STEP: examples/make_lbraket.py)
+    "L_braket_keskin": {
+        "olcu": {"F": 1000.0, "H": 70.0, "t": 10.0, "w": 30.0},
+        "aciklama": "L-braket, keskin iç köşe (geometrik tekillik beklenir), dikey kol ucunda 1000 N",
+        "ref": _lb_keskin,
+    },
+    "L_braket_R5": {
+        "olcu": {"F": 1000.0, "r": 5.0},
+        "aciklama": "L-braket, R5 iç köşe radyusu (yerel sıklaştırma ile çözülmeli), dikey kol ucunda 1000 N",
+        "ref": _lb_r5,
     },
 }
 
@@ -143,6 +174,15 @@ SINIR_SARTLARI = {
     "K5_konsol": [
         ("Fixed", (0.0, 5.0, 10.0), 200.0, None, None),
         ("Force", (200.0, 5.0, 10.0), 200.0, -1000.0, "z"),
+    ],
+    # yatay kolun ucu ankastre, dikey kolun üst yüzüne -x yönünde 1000 N (lbraket_keskin_yuzbilgili.json ile aynı)
+    "L_braket_keskin": [
+        ("Fixed", (80.0, 15.0, 5.0), 300.0, None, None),
+        ("Force", (5.0, 15.0, 70.0), 300.0, -1000.0, "x"),
+    ],
+    "L_braket_R5": [
+        ("Fixed", (80.0, 15.0, 5.0), 300.0, None, None),
+        ("Force", (5.0, 15.0, 70.0), 300.0, -1000.0, "x"),
     ],
 }
 
@@ -393,6 +433,7 @@ def batch(home, names: list[str] | None = None, exe=None, timeout_s: int = 1800)
     if exe is None or not exe.exists():
         raise FileNotFoundError("AnsysWBU.exe bulunamadı (Ansys Mechanical kurulu değil mi?)")
     kiyas_py = build_kiyas(home, home / "feacheck_button.py")
+    elhesap_ekle(home)  # yeni eklenen kıyasların referansları
     work = home / "batch"
     work.mkdir(exist_ok=True)
     out = []
