@@ -231,6 +231,15 @@ def _handcalc_section(hc: dict | None) -> str:
             "ve kaynakları feacheck/handcalc.py ve feacheck/sablonlar.py içinde.</p>")
 
 
+def _u_num_text(result: dict, ds: dict) -> str:
+    """GCI; güvenilir LSR belirgin büyükse ikisi birlikte (GCI iyimser kalmış olabilir)."""
+    g = ds.get("gci_pct")
+    L = ((result.get("quantities") or {}).get(ds.get("source") or "") or {}).get("lsr") or {}
+    if g is not None and L.get("reliable") and L.get("U_pct") and L["U_pct"] > 1.5 * g and L["U_pct"] - g > 0.5:
+        return f"%{tr(L['U_pct'], 2)} (LSR; GCI %{tr(g, 2)})"
+    return f"%{tr(g, 2)}"
+
+
 def _zz_cell(z: dict | None) -> str:
     if not z:
         return "–"
@@ -474,7 +483,7 @@ def write(result: dict, out_html: Path) -> Path:
     raw_peak = (q.get("max_von_mises", {}).get("values") or [None])[-1]
     facts = [("Ham tepe gerilme", f"{tr(raw_peak)} MPa" if raw_peak is not None else "–"),
              ("Tasarım gerilmesi", f"{tr(ds['value_mpa'])} MPa" if ds else "–"),
-             ("Sayısal belirsizlik", f"%{tr(ds.get('gci_pct'), 2)}" if ds else "–"),
+             ("Sayısal belirsizlik", _u_num_text(result, ds) if ds else "–"),
              ("Maks. deformasyon", f"{tr((q.get('max_deformation', {}).get('values') or [None])[-1])} mm"),
              ("En ince mesh", f"{tr(int(lv.get('nodes', 0)))} düğüm, h = {tr(lv.get('element_size_mm'), 3)} mm" if lv else "–"),
              ("Toplam süre", f"{tr(float(result.get('duration_s', 0) or 0), 3)} s")]
