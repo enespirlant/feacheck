@@ -353,10 +353,45 @@ def nodes_of_faces(meshdata, face_ids, limit):
 def min_dist(p, pts):
     best = 1e30
     for q in pts:
-        d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2
+        dx = p[0] - q[0]
+        dy = p[1] - q[1]
+        dz = p[2] - q[2]
+        d = dx * dx + dy * dy + dz * dz
         if d < best:
             best = d
     return best ** 0.5
+
+
+# Izgara: Mechanical konsolunda tek mesafe ~0,5 ms; 3000 dugum x 700 nokta tam tarama 25 dk surer.
+# Hucre boyu h ile komsu 27 hucreye bakilir: h icindeki en yakin nokta, tum kumenin en yakinidir.
+def grid_add(g, h, q):
+    key = (int(q[0] // h), int(q[1] // h), int(q[2] // h))
+    if key in g:
+        g[key].append(q)
+    else:
+        g[key] = [q]
+
+
+def grid_make(pts, h):
+    g = {}
+    for q in pts:
+        grid_add(g, h, q)
+    return g
+
+
+def grid_near(g, h, p):
+    """h icindeki en yakin noktaya mesafe; h icinde nokta yoksa None."""
+    cx, cy, cz = int(p[0] // h), int(p[1] // h), int(p[2] // h)
+    best = 1e30
+    for i in (cx - 1, cx, cx + 1):
+        for j in (cy - 1, cy, cy + 1):
+            for k in (cz - 1, cz, cz + 1):
+                cell = g.get((i, j, k))
+                if cell:
+                    d = min_dist(p, cell)
+                    if d < best:
+                        best = d
+    return best if best <= h else None
 
 
 def length_scale(meshdata):
@@ -692,22 +727,36 @@ def read_nodes(lv, eqv, size, excl, singular_faces, local):
         away = None
         # tepe kumesi: maksimumun %90'i ustundeki dugumler (tekil kenar boyunca, simetrik ikizler dahil)
         peak_pts = []
+        # izgara mm cinsinden, hucre = dislama bolgesi (excl > 0 guvencesi: en az 1e-9)
+        h = max(excl, 1e-9)
+        bc_mm = [(q[0] * S, q[1] * S, q[2] * S) for q in bc_pts]
+        bc_g = grid_make(bc_mm, h)
+        pk_g = {}
         for i in top:
             n = md.NodeById(int(nodes[i]))
             p = (n.X * S, n.Y * S, n.Z * S)
-            d = (min_dist((n.X, n.Y, n.Z), bc_pts) if bc_pts else 1e30) * S
+            if not bc_mm:
+                d = 1e30
+            else:
+                d = grid_near(bc_g, h, p)
+                if d is None:
+                    d = -1.0   # excl'den uzak; kesin deger yalniz kaydedilen dugumde hesaplanir
             rec = {"value": float(vals[i]), "xyz_mm": [p[0], p[1], p[2]], "dist_to_bc_mm": d,
                    "node_id": int(nodes[i])}
+            far = d < 0 or d > excl
             if first is None:
                 first = rec
             if rec["value"] >= 0.9 * first["value"] and len(peak_pts) < 200:
                 peak_pts.append(p)
-            if outside is None and d > excl:
+                grid_add(pk_g, h, p)
+            if outside is None and far:
                 outside = rec
             # tepe disi: hem tepe kumesinden hem mesnet/yuk bolgesinden uzak olmali
-            if away is None and rec["value"] < 0.9 * first["value"] and d > excl:
-                if min_dist(p, peak_pts) > excl:
+            if away is None and rec["value"] < 0.9 * first["value"] and far:
+                if grid_near(pk_g, h, p) is None:
                     away = rec
+            if rec["dist_to_bc_mm"] < 0 and (rec is first or rec is outside or rec is away):
+                rec["dist_to_bc_mm"] = min_dist(p, bc_mm)
             if outside is not None and away is not None:
                 break
         lv["t_s"]["top"] = round(now_s() - _ts, 1)

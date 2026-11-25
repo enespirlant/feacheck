@@ -236,3 +236,6 @@ Kaba mesh'te radyusun çokgen gibi temsil edilmesi tepeyi biraz şişiriyor olab
 - ikinci_fixed ve egri_yuze_fixed Ansys'te NotSolved (anında, çözüm süresi yok); neden bilinmiyor, Mechanical mesajları
   görülmedi. Öz test artık bunları "kaldı" değil "çözülemedi" sayıyor. Golden test: 4 geçti, 0 kaldı, 2 çözülemedi.
 - Butondaki araç yükü penceresi hâlâ denenmedi. 98 test geçiyor.
+
+## 2026-11-25
+- Hız testi 3: yavaşlığın kaynağı mesnet yüzüne mesafe taraması (Mechanical konsolunda tek mesafe ~0,5 ms; 3000 düğüm × 708 nokta ≈ 25 dk). Izgara (grid) aramasıyla değiştirildi; kesin mesafe yalnız kaydedilen düğümlerde hesaplanıyor. Tam taramayla eşdeğerlik testi eklendi (124 test geçti). K3 ile süre doğrulaması bekliyor.

@@ -508,3 +508,25 @@ def test_sinir_sarti_tekilliginde_0455_kiyas_degil():
     from feacheck.report_viz import growth_gauge
     assert "bu tepe için kıyas değil" in growth_gauge(0.37, [0.36, 0.38, 0.37], True)
     assert "kıyas değil" not in growth_gauge(0.47, [0.47], False)
+
+
+def test_izgara_en_yakin_tam_taramayla_ayni():
+    """Izgara aramasi (hiz duzeltmesi) dislama bolgesi icinde tam taramayla ayni mesafeyi, disinda None verir."""
+    import random
+    from feacheck.mech_converge import TEMPLATE
+    start = TEMPLATE.index("def min_dist(p, pts):")
+    end = TEMPLATE.index("def length_scale(")
+    ns = {}
+    exec(TEMPLATE[start:end], ns)
+    rnd = random.Random(1)
+    pts = [(rnd.uniform(-50, 50), rnd.uniform(-50, 50), rnd.uniform(-5, 5)) for _ in range(700)]
+    for h in (0.7, 3.0, 12.5):
+        g = ns["grid_make"](pts, h)
+        for _ in range(300):
+            p = (rnd.uniform(-60, 60), rnd.uniform(-60, 60), rnd.uniform(-10, 10))
+            exact = ns["min_dist"](p, pts)
+            got = ns["grid_near"](g, h, p)
+            if exact <= h:
+                assert got == pytest.approx(exact)
+            else:
+                assert got is None
