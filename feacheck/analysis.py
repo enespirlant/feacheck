@@ -459,7 +459,18 @@ def evaluate(raw: dict, cfg: dict) -> dict:
            "warnings": list(raw.get("warnings", [])), "errors": list(raw.get("errors", [])),
            "findings": [], "bcs": _bcs(raw)}
     if len(levels) < 2:
-        out["errors"].append("En az iki çözülmüş mesh seviyesi gerekli.")
+        allv = raw.get("levels", [])
+        first_skip = next((x for x in allv if "dugum limiti" in str(x.get("skipped", ""))), None)
+        if first_skip is not None and len(levels) == 0:
+            # NIST CTC-02/04 (25.11): yüzlerce küçük delik mesh'i belirliyor; 114 mm global boyda bile 157 bin düğüm
+            out["errors"].append(
+                f"Parça en kaba mesh'te bile düğüm sınırına sığmıyor ({int(first_skip.get('nodes', 0)):,} düğüm, "
+                f"eleman boyu {float(first_skip.get('element_size_mm', 0)):g} mm): küçük özellikler (delikler, "
+                "radyuslar, pahlar) mesh'i belirliyor, global boyu büyütmek düğüm sayısını düşürmüyor. İncelenen "
+                "bölgeyle ilgisiz küçük özellikleri bastır (defeaturing), parçanın yalnız ilgili bölümünü modelle "
+                "ya da simetri kullan.".replace(",", "."))
+        else:
+            out["errors"].append("En az iki çözülmüş mesh seviyesi gerekli.")
         return out
     # Temsili eleman boyu: yerel incelmede sicak bolgedeki eleman boyu, global incelmede (1/N)^(1/3)
     if raw.get("mode") == "local":

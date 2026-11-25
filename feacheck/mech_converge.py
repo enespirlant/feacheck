@@ -519,6 +519,15 @@ def face_info(fids):
             r = getattr(e, "Radius", None)
             if r is not None and float(r) > 0:
                 rec["radii_mm"].append(round(float(r) * sc, 4))
+        if not rec["radii_mm"] and "Cylinder" in rec["type"]:
+            # Kenarlari dogru + B-spline olan radyus (NIST CTC-05, 25.11): yaricap yuzun kendisinden okunur
+            try:
+                r = getattr(ent, "Radius", None)
+                if r is not None and float(r) > 0:
+                    rec["radii_mm"].append(round(float(r) * sc, 4))
+                    rec["radius_from"] = "yuz"
+            except Exception:
+                pass
         out.append(rec)
     return out
 
