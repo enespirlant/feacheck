@@ -2,6 +2,9 @@
 
 ## Yayınlanmamış
 
+### Düzeltildi
+- **Hız:** Mechanical konsolunun satır izlemesi (settrace) koşu boyunca kapatılıyor; tepe taraması ızgara aramasıyla yapılıyor. K3 (116 bin düğüm, 4 seviye) ~30 dk → 34 s, sonuç değişmedi.
+
 ### Eklendi
 - **Belirsizlik bütçesi:** mesh (GCI) payına yük, akma ve E toleransları eklenir (RSS); raporda gerilme bandı,
   emniyet katsayısı alt sınırı ve baskın kaynak. Girişler elhesap.yaml'da (`yuk_toleransi`, `akma_toleransi`, `e_toleransi`).
