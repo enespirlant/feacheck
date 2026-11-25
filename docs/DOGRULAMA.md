@@ -182,6 +182,29 @@ K1 (21.11; 3 465 / 8 764 / 28 151 düğüm) K2 (24.11; 7 356 / 15 770 / 46 826) 
 - "İlk 3000 düğümün hepsi dışlama bölgesinde" uyarısı beklenen davranış: gerçek tepe basınç yüzünün üstünde.
   Tasarım gerilmesi yine de tekil olmayan maksimumdan doğru seçildi (tekillik tespit edilmedi).
 
+### 4.4 Arayüzsüz otomatik regresyon (25.11)
+
+`feacheck kiyas batch` beş kıyası Mechanical arayüzü açılmadan (`AnsysWBU.exe -b`) koştu: her vaka STEP'ten içe
+aktarıldı, statik analiz eklendi, sınır şartları betikle kuruldu ve feacheck varsayılan ayarlarla çalıştı. Beşi de
+toleransın içinde; gerilmeler §4.3'teki arayüzlü koşularla aynı (K3 169,232 MPa, GCI %2,848). Süreler: K1 23 s,
+K2 25 s, K3 33 s, K4 53 s, K5 31 s (Mechanical açılışı dahil). İlk arayüzsüz koşu bir hata buldu: Workbench'siz
+Mechanical'da `analysis.SystemCaption` istisna atıyordu.
+
+**ZZ enerji normu hatası** (Zienkiewicz & Zhu 1987; η = √(ΣSERR/(ΣSENE+ΣSERR)), hız log-log en küçük kareler):
+
+| Vaka | η (kaba → ince) [%] | Hız k (η ∝ hᵏ) | Yorum | Araçtaki tekillik kararı |
+|---|---|---|---|---|
+| K1 Lamé | 0,056 → 0,020 → 0,0073 | 2,91 | düzgün | yok |
+| K2 NAFEMS LE1 | 0,128 → 0,048 → 0,017 | 3,24 | düzgün | yok |
+| K3 delikli levha | 0,62 → 0,31 → 0,11 → 0,041 | 2,66 | düzgün | yok |
+| K4 kademeli mil (global seviyeler) | 7,6 → 6,1 → 3,8 → 2,7 | 1,22 | ara: radyus global mesh'te tam çözülmüyor | çözülmemiş radyus → yerel seri |
+| K5 konsol | – → 1,27 (en ince) | 0,95 | tekillik baskın | sınır şartı tekilliği |
+
+Kuramsal kestirim ‖e‖_E ∝ h^min(p, λ): tekillik ve çözülmemiş radyus hızı düşürüyor, düzgün çözümler yüksek hızda.
+ZZ sonucu tepe gerilmesinden bağımsız bir global ölçü olduğu için tekillik kararını çapraz doğruluyor. Düzgün
+vakalarda ölçülen k (2,7–3,2) kuadratik elemanın asimptotik değeri 2'nin üstünde; nedeni (asimptotik öncesi bölge,
+düğüm sayısından türetilen h tanımı) ayrıca incelenmedi.
+
 ## 5. Çalışma sırasında bulunan ve düzeltilen hatalar
 
 Doğrulama çalışmasının asıl değeri aracın kendi hatalarını ortaya çıkarmasıdır.

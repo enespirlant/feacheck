@@ -13,7 +13,10 @@ tasarımda **hangi değeri** kullanmalısın ve kurulumda **hangi hatalar** var.
 | **5 / 5** kıyas problemi toleransın içinde, en büyük sapma **%3,2** | Lamé, NAFEMS LE1, delikli levha, kademeli mil, konsol kiriş |
 | **3 bağımsız** sayısal belirsizlik tahmini | GCI (Celik 2008), en küçük kareler (Eça & Hoekstra 2014), ZZ enerji normu (Zienkiewicz & Zhu 1987) |
 | **~30 dk → 34 s** | 116 bin düğümlü dört seviyeli koşu; Mechanical konsolunun satır izleme kipi kapatılarak |
-| **151** birim testi | karar mantığı Ansys olmadan sınanır; yayımlanmış örnekler (Celik Tablo 1, ITTC) yeniden üretilir |
+| **Arayüzsüz regresyon** | `feacheck kiyas batch`: beş kıyası STEP'ten kurup Mechanical'da `-b` kipinde koşar |
+| **152** birim testi | karar mantığı Ansys olmadan sınanır; yayımlanmış örnekler (Celik Tablo 1, ITTC) yeniden üretilir |
+
+![K3 raporu](docs/gorseller/rapor_k3.png)
 
 ## Ne yapar
 
@@ -51,8 +54,16 @@ Ansys 2024 R1. Geometriler betikle üretildi, araç hiçbir ayar değiştirilmed
 
 K5'te ankastre kenardaki tepe 313 → 356 → 406 → 461 MPa büyüdü (sabit q ≈ 0,37); araç bunu sınır şartı tekilliği
 olarak ayırdı ve değeri dışlama bölgesinin dışından aldı. Keskin köşeli L-brakette ölçülen q = 0,497, Williams'ın
-90° köşe değeri 0,455. Kıyas çalışması araçta üç hata buldu ve düzeltildi.
+90° köşe değeri 0,455. ZZ enerji hatasının azalma hızı bağımsız bir çapraz kontrol veriyor: düzgün vakalarda
+k = 2,7–3,2, çözülmemiş radyusta (K4 global) 1,2, ankastre tekilliğinde (K5) 0,95. Beş kıyas `feacheck kiyas batch`
+ile arayüzsüz Mechanical'da tek komutla yeniden koşulur (~165 s). Kıyas çalışması araçta dört hata buldu ve düzeltildi.
 Ayrıntı: [docs/DOGRULAMA.md](docs/DOGRULAMA.md) · Öz test kataloğu: [docs/HATA_KATALOGU.md](docs/HATA_KATALOGU.md)
+
+## Panel
+
+Tüm koşular tek sayfada; iki koşuyu yan yana karşılaştırma ve model başına eğilim:
+
+![panel](docs/gorseller/panel.png)
 
 ## Örnek raporlar
 

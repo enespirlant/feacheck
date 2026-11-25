@@ -26,8 +26,10 @@ Mechanical 2024 R1 içinde tek düğmeyle çalışan, modeli değiştirmeden sis
 
 Beş kıyas probleminde (Lamé silindiri, NAFEMS LE1, delikli levha, kademeli mil, konsol kiriş) aracın verdiği
 tasarım gerilmesi bağımsız referanslardan en çok %3,2 sapmıştır; beşi de önceden belirlenen toleransın içindedir.
-Bilerek bozulmuş kurulumlardan oluşan öz test kataloğunun R5 modelinde koşulan altı vakasının altısı doğru tespit edilmiştir. Kıyas çalışması araçta üç hata ortaya
-çıkarmış ve bunlar düzeltilmiştir. Ayrıca Mechanical betik konsolunun satır izleme kipinin Python adımlarını
+Bilerek bozulmuş kurulumlardan oluşan öz test kataloğunun R5 modelinde koşulan altı vakasının altısı doğru tespit edilmiştir.
+Kıyas çalışması araçta dört hata ortaya çıkarmış ve bunlar düzeltilmiştir. Enerji normu hatasının azalma hızı
+tekillik kararını bağımsız olarak doğrulamış (düzgün vakalarda 2,7–3,2, ankastre tekilliğinde 0,95); beş kıyas
+arayüzsüz Mechanical'da tek komutla yeniden koşulabilmektedir. Ayrıca Mechanical betik konsolunun satır izleme kipinin Python adımlarını
 ~1000 kat yavaşlattığı ölçülmüş, bu kip koşu süresince kapatılarak 116 bin düğümlü dört seviyeli bir koşunun süresi
 ~30 dakikadan 34 saniyeye indirilmiştir.
 
@@ -170,7 +172,23 @@ altı vakanın altısı doğru tespit edildi. Kıyas çalışması araçta üç 
 3. Büyük deformasyon uyarısı narin parçada hacimden türetilen boyla yanlış tetikleniyordu; boy yük yolundan da
    ölçüldü (K5).
 
-### 3.4 Performans
+### 3.4 Enerji normu hatası ve arayüzsüz regresyon
+
+Beş kıyas `feacheck kiyas batch` ile arayüzsüz Mechanical'da yeniden koşuldu; sonuçlar arayüzlü koşularla aynı,
+toplam süre ~165 s. ZZ hatasının mesh ile azalma hızı tekillik kararıyla tutarlı çıktı:
+
+| Vaka | η (kaba → ince) [%] | Hız k (η ∝ hᵏ) | Yorum | Araçtaki tekillik kararı |
+|---|---|---|---|---|
+| K1 Lamé | 0,056 → 0,020 → 0,0073 | 2,91 | düzgün | yok |
+| K2 NAFEMS LE1 | 0,128 → 0,048 → 0,017 | 3,24 | düzgün | yok |
+| K3 delikli levha | 0,62 → 0,31 → 0,11 → 0,041 | 2,66 | düzgün | yok |
+| K4 kademeli mil (global seviyeler) | 7,6 → 6,1 → 3,8 → 2,7 | 1,22 | ara: radyus global mesh'te tam çözülmüyor | çözülmemiş radyus → yerel seri |
+| K5 konsol | – → 1,27 (en ince) | 0,95 | tekillik baskın | sınır şartı tekilliği |
+
+Düzgün vakalarda k ≥ 2,6, çözülmemiş radyusta 1,2, ankastre tekilliğinde 0,95. Bu, tepe gerilmesinin büyüme üssüne
+dayanan tekillik kararını bağımsız bir global ölçüyle destekler.
+
+### 3.5 Performans
 
 Mechanical betik konsolu hata ayıklama için her Python satırını izler (sys.settrace). Ölçüm: 2000 turluk boş
 döngü izleme açıkken 0,26 s (tur başına 0,13 ms), kapalıyken ölçülemeyecek kadar kısa. İzleme koşu süresince
@@ -187,8 +205,8 @@ kaldı. Sürenin tamamı artık mesh ve çözücüdedir.
   "gösterge" diyerek bildirir.
 - **Tekillik üssü**: rapordaki 0,455 referansı 90° iç köşe içindir; sınır şartı tekilliklerinin (ankastre–serbest
   kenar vb.) kuramsal üsleri farklıdır ve bu çalışmada ayrıca teyit edilmemiştir.
-- **ZZ tahmincisi** global bir ölçüdür; yerel tepe gerilmesinin hatasını vermez. Mechanical'daki API çağrısı
-  ilk sürümde gerçek koşuyla henüz sınanmamıştır.
+- **ZZ tahmincisi** global bir ölçüdür; yerel tepe gerilmesinin hatasını vermez. 2024 R1 arayüzlü Mechanical'da
+  gerinim enerjisi sonucu eklenemedi; o durumda hız yalnız ΣSERR'den hesaplanır.
 - **Yorulma** bölümü bir ön değerlendirmedir (tek eksenli baskın gerilme, sabit genlik, çelik); Shigley f-kesri
   eğri uydurması kitap tablosuyla ayrıca karşılaştırılmalıdır.
 

@@ -1,11 +1,13 @@
 # Değişiklik günlüğü
 
-## Yayınlanmamış
+## 0.3.0 (2026-11-25)
 
 ### Eklendi
-- **ZZ enerji normu hatası:** her seviyede Ansys Structural Error ve Strain Energy okunur; η = √(ΣSERR/(ΣSENE+ΣSERR))
-  ve mesh ile azalma hızı k (η ∝ hᵏ). Kuramsal hız h^min(p, λ) ile yorumlanır (düzgün ≈ 2, tekillik < 1). API
-  yoksa yalnız uyarı. Mechanical'da henüz denenmedi.
+- **ZZ enerji normu hatası:** her seviyede Ansys Structural Error (ve varsa gerinim enerjisi) okunur;
+  η = √(ΣSERR/(ΣSENE+ΣSERR)) ve mesh ile azalma hızı k. Enerji sonucu yoksa (2024 R1 arayüzünde) hız ΣSERR ∝ h^2k
+  eğiminden. Kuramsal h^min(p, λ) ile yorumlanır. K3'te η %0,62 → 0,041, k = 2,66 (düzgün).
+- **Arayüzsüz toplu koşu:** `feacheck kiyas batch` K1–K5'i AnsysWBU -b ile STEP'ten kurup koşar ve özetler
+  (otomatik regresyon). Workbench'siz Mechanical'daki SystemCaption istisnası giderildi.
 - **Masaüstü paneli** (`feacheck panel`, masaüstünde "feacheck paneli.bat"): tüm koşular tek sayfada; özet kutuları,
   aranabilir/sıralanabilir tablo (karar, tasarım gerilmesi, GCI, LSR, emniyet, el hesabı farkı, düğüm, süre),
   iki koşunun yan yana karşılaştırması (fark, yüzde fark), aynı modelin koşular boyunca tasarım gerilmesi ve GCI
@@ -24,9 +26,11 @@
   referanslarını yeniden üretiyor (test). elhesap.yaml'da `sablon:` + `girdiler:` ile de kullanılır.
 
 ### Düzeltildi
+- **Simetrik modelde pencere** kuvveti doldurmuyor (1/8 modelde F = 12 500 N, tam parça 50 kN); süre ölçümü
+  pencere kapandıktan sonra başlıyor; hata durumunda tam iz (traceback) ham sonuca yazılıyor.
 - **Hız:** Mechanical konsolunun satır izlemesi (settrace) koşu boyunca kapatılıyor; tepe taraması ızgara aramasıyla yapılıyor. K3 (116 bin düğüm, 4 seviye) ~30 dk → 34 s, sonuç değişmedi.
 
-### Eklendi
+### Eklendi (0.2.0 sonrası: kıyas seti, öz test, araç yükü)
 - **Belirsizlik bütçesi:** mesh (GCI) payına yük, akma ve E toleransları eklenir (RSS); raporda gerilme bandı,
   emniyet katsayısı alt sınırı ve baskın kaynak. Girişler elhesap.yaml'da (`yuk_toleransi`, `akma_toleransi`, `e_toleransi`).
 - **Yorulma ön değerlendirmesi (Shigley):** Marin katsayıları, Goodman, Basquin ömrü ve mesh belirsizliğinin ömre
@@ -41,7 +45,7 @@
 - **"Mesnet neredeyse yüksüz" kontrolü:** bir mesnet toplam tepkinin %5'inden azını taşıyorsa uyarır. Gerçek öz testte
   ikinci Fixed yükü kısa devre etti (tepkiler aynı yönde, iç kuvvet oranı 1) ve eski kontrol kaçırdı; gerilme 183 → 65 MPa.
 
-### Düzeltildi
+### Düzeltildi (0.2.0 sonrası)
 - Frictionless (simetri düzlemi) mesnetler dışlama bölgesine, tekillik yüzlerine ve "yüksüz mesnet" kontrolüne
   girmiyor; simetrik modellerde gerçek tepe simetri düzlemine değdiğinde dışlanıyordu.
 - Öz test: bir vakanın kurulum hatası tüm döngüyü durduruyordu; yük ×5 Ansys'te çalışmıyordu (SetDiscreteValue).

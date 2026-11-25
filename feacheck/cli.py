@@ -66,6 +66,9 @@ def main(argv=None):
 
     pn = sub.add_parser("panel", help="tüm koşuların paneli (karşılaştırma, eğilim)")
     pn.add_argument("--no-open", action="store_true")
+    pn.add_argument("--sadece", nargs="*", default=None, help="yalnız model adında bunlar geçen koşular")
+    pn.add_argument("--son", action="store_true", help="her modelin yalnız son koşusu")
+    pn.add_argument("--cikti", default=None, help="panel dosyası (varsayılan <kök>/panel.html)")
     lg = sub.add_parser("log", help="geçmiş kontroller")
     lg.add_argument("-n", type=int, default=15)
     sh = sub.add_parser("show", help="bir kontrolü göster")
@@ -156,7 +159,7 @@ Raporlar ve geçmiş: {r['home']}   (feacheck log ile listele)
         return
     if a.cmd == "panel":
         from .panel import write_panel
-        out = write_panel(store)
+        out = write_panel(store, Path(a.cikti) if a.cikti else None, a.sadece, a.son)
         print(f"Panel: {out}")
         if not a.no_open:
             webbrowser.open(out.as_uri())
