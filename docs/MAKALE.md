@@ -25,8 +25,10 @@ Mechanical 2024 R1 içinde tek düğmeyle çalışan, modeli değiştirmeden sis
    h^min(p, λ) kestirimiyle karşılaştırır.
 
 Sekiz kıyas probleminde (Lamé silindiri, NAFEMS LE1, simetrik ve tam modelli delikli levha, kademeli mil, konsol
-kiriş, keskin köşeli ve R5 radyuslu L-braket) aracın verdiği tasarım gerilmesi bağımsız referanslardan en çok
-%3,2 sapmıştır; sekizi de önceden belirlenen toleransın içindedir. Tam modelli delikli plakada GCI son üç seviyeden
+kiriş, keskin köşeli ve R5 radyuslu L-braket) yedisi önceden belirlenen toleransın içindedir. Sekizincide (mil omzu)
+mesh'ten bağımsız FEA değeri klasik Peterson eğrisinin %13,7 üstündedir; bu eğrilerin FEA'ya göre düşük kaldığı
+literatürde raporlanmıştır. Kt tabanlı referansların von Mises ile değil, tanımlandıkları en büyük asal gerilmeyle
+kıyaslanması gerektiği de bu vakada ortaya çıkmıştır (von Mises ile kıyas %+3,2 ile yanlışlıkla "geçiyordu"). Tam modelli delikli plakada GCI son üç seviyeden
 kuramsal olarak olanaksız bir mertebe (p = 3,8) bulup belirsizliği %0,19'a indirmiş ve gerçek hatayı (%1,7)
 kapsamamıştır; tüm seviyelere uydurulan en küçük kareler tahmininin ekstrapolasyonu (125,33 MPa) analitik
 referansla (125,32 MPa) örtüşmüş ve araç çelişkiyi çapraz kontrolde bildirmiştir.
@@ -150,9 +152,16 @@ betikle kuruldu, araç hiçbir ayar değiştirilmeden çalıştırıldı.
 |---|---|---|---|---|---|
 | K1 Lamé kalın silindir | 233,3 (tam çözüm) | 233,16 | %−0,06 | %0,08 | ±%3 ✓ |
 | K2 NAFEMS LE1 | 92,7 (hedef) | 92,69 | %−0,01 | %0,10 | ±%5 ✓ |
-| K3 delikli levha | 167,6 (Peterson Kt) | 169,2 | %+1,0 | %2,85 | ±%5 ✓ |
-| K4 kademeli mil | 148,0 (Roark Kt) | 152,7 (radyus serisi) | %+3,2 | %0,03 | ±%5 ✓ |
+| K3 delikli levha | 167,6 (Peterson Kt) | 171,3 (S1; vM 169,2) | %+2,2 | %2,85 | ±%5 ✓ |
+| K4 kademeli mil | 148,0 (Roark/Peterson Kt) | 168,3 (S1; vM 152,7), radyus serisi | %+13,7 | %0,03 | ±%5 ✗ (aşağıdaki not) |
 | K5 konsol kiriş | 270,4–300,0; x = 14,6 mm'de 278,2 | 278,1 | %−0,03 (noktasal) | %0,36 | ✓ |
+
+**Kıyaslanan büyüklük.** Kt tabanlı referanslar (Peterson, Roark) en büyük asal gerilmeye (S1) göre tanımlıdır ve
+von Mises tepesinin düğümündeki S1 ile kıyaslanır. K4'te S1 radyus serisinde yaydaki 6 → 32 elemanda ±%0,1 içinde
+sabittir (FEA Kt = 2,10), yani fark mesh kaynaklı değildir. Eğri katsayıları bağımsız bir kaynakla birebir
+doğrulanmıştır. Tipton, Sorem ve Schmidt'in FEA çalışması klasik Peterson mil omzu değerlerinin %24'e kadar düşük
+kalabildiğini raporlar; bu yükleme ve aralık için o sayı ayrıca doğrulanmamıştır. Deliklerdeki %2–4 fark 2B Kt'nin
+kalın levhanın orta düzlemindeki 3B artışı içermemesiyle tutarlıdır.
 
 K5'te ankastre kenardaki tepe 313 → 356 → 406 → 461 MPa büyüdü (adım üsleri 0,36 / 0,38 / 0,37, sabit) ve araç
 bunu sınır şartı tekilliği olarak ayırıp tasarım değerini dışlama bölgesinin dışından aldı. K3'te dört seviyede
@@ -236,7 +245,8 @@ kaldı. Sürenin tamamı artık mesh ve çözücüdedir.
 
 feacheck, FE kullanıcısının çoğunlukla atladığı çözüm doğrulama adımını tek düğmeye indirger ve "bu sayıya
 güvenebilir miyim?" sorusuna ölçülmüş bir belirsizlik, gerekçeli bir karar izi ve kaynaklı bir el hesabı kıyası
-ile cevap verir. Sekiz kıyas probleminde tasarım değerleri referansların %3,2 içinde kalmış, tekillikler gerçek
+ile cevap verir. Sekiz kıyas probleminin yedisinde sonuçlar referansın toleransı içinde kalmış, sekizincide klasik referansın
+bilinen sapması ölçülmüş, tekillikler gerçek
 gerilmelerden doğru ayrılmış ve araç kendi hatalarını kıyas çalışması sırasında ortaya çıkarmıştır.
 
 **Gelecek çalışma**: ZZ tahmincisinin yerel (eleman bazlı) haritası ile yerel sıklaştırma bölgesinin otomatik
@@ -255,6 +265,10 @@ bölgelerinin dışlanması; deneysel geçerleme (gerinim ölçerli kiriş/levha
 - ITTC (2024). *Uncertainty Analysis in CFD Verification and Validation, Methodology and Procedures*,
   7.5-03-01-01.
 - Pilkey, W. D., Pilkey, D. F. *Peterson's Stress Concentration Factors*, 3. bs., Wiley.
+- Mraz, S. J. (2009). Shoulder-fillet stresses finesse. *Machine Design*, 9 Ocak 2009 (Tipton, S. M., Sorem, J. R.,
+  Schmidt, C. A., Tulsa Üniversitesi, FEA ile mil omzu Kt değerleri): https://www.machinedesign.com/3d-printing-cad/fea-and-simulation/article/21832451/shoulderfillet-stresses-finesse
+- AmesWeb, Shoulder fillet in a stepped circular shaft (Pilkey/Roark Kt uydurma katsayıları):
+  https://amesweb.info/StressConcentrationFactor/SteppedShaftWithShoulderFillet.aspx
 - Roache, P. J. (1994). Perspective: a method for uniform reporting of grid refinement studies. *J. Fluids Eng.*
   116(3), 405–413.
 - Roache, P. J. (1998). *Verification and Validation in Computational Science and Engineering*. Hermosa.

@@ -12,7 +12,7 @@ tasarımda **hangi değeri** kullanmalısın ve kurulumda **hangi hatalar** var.
 
 | | |
 |---|---|
-| **8 / 8** kıyas problemi toleransın içinde, en büyük sapma **%3,2** | Lamé, NAFEMS LE1, delikli levha, kademeli mil, konsol kiriş, L-braket (keskin köşe, R5), tam modelli delikli plaka |
+| **7 / 8** kıyas toleransın içinde; 8.si bilinen bir referans sapması | Lamé, NAFEMS LE1, iki delikli levha, konsol kiriş, iki L-braket ✓; mil omzunda FEA, klasik Peterson Kt'den %13,7 yüksek (literatürde bu eğrilerin %24'e kadar düşük kaldığı raporlanmış) |
 | **3 bağımsız** sayısal belirsizlik tahmini ve çapraz kontrol | GCI (Celik 2008), en küçük kareler (Eça & Hoekstra 2014), ZZ enerji normu (Zienkiewicz & Zhu 1987). Delikli plakada GCI %0,19 ile gerçek hatayı (%1,7) kaçırdı; LSR'nin h→0 değeri 125,33 MPa, Peterson 125,32 MPa |
 | **~30 dk → 34 s** | 116 bin düğümlü dört seviyeli koşu; Mechanical konsolunun satır izleme kipi kapatılarak |
 | **Arayüzsüz regresyon** | `feacheck kiyas batch`: sekiz kıyası STEP'ten kurup Mechanical'da `-b` kipinde koşar; `kiyas oztest` öz test kataloğunu koşar |
@@ -46,16 +46,24 @@ Ayrıntılı kullanım: [docs/KULLANIM.md](docs/KULLANIM.md)
 
 Ansys 2024 R1. Geometriler betikle üretildi, araç hiçbir ayar değiştirilmeden çalıştırıldı.
 
-| Vaka | Referans [MPa] | feacheck [MPa] | Fark | GCI |
-|---|---|---|---|---|
-| K1 Lamé kalın silindir | 233,3 (tam çözüm) | 233,16 | %−0,06 | %0,08 |
-| K2 NAFEMS LE1 | 92,7 (hedef) | 92,69 | %−0,01 | %0,10 |
-| K3 delikli levha | 167,6 (Peterson Kt) | 169,2 | %+1,0 | %2,85 (LSR %1,0) |
-| K4 kademeli mil | 148,0 (Roark Kt) | 152,7 (radyus serisi) | %+3,2 | %0,03 |
-| K5 konsol kiriş | 278,2 (x = 14,6 mm'de kiriş teorisi) | 278,1 | %−0,03 | %0,36 |
-| L-braket keskin köşe | 133,3 (kiriş teorisi, köşeden uzakta) | 133,7 | %+0,3 | %0,05 |
-| L-braket R5 | 168–201 (Peterson Kt / Winkler) | 183,6 (radyus serisi) | aralıkta | %8,0 |
-| Delikli plaka, tam model, bir uç ankastre | 125,3 (Peterson Kt) | 127,4 | %+1,7 | %0,19 |
+| Vaka | Referans [MPa] | feacheck [MPa] | Büyüklük | Fark | GCI |
+|---|---|---|---|---|---|
+| K1 Lamé kalın silindir | 233,3 (tam çözüm) | 233,16 | von Mises | %−0,06 | %0,08 |
+| K2 NAFEMS LE1 | 92,7 (hedef) | 92,69 | von Mises | %−0,01 | %0,10 |
+| K3 delikli levha | 167,6 (Peterson Kt) | 171,3 | S1 | %+2,2 | %2,85 (LSR %1,0) |
+| K4 kademeli mil | 148,0 (Roark/Peterson Kt) | 168,3 (radyus serisi) | S1 | **%+13,7** † | %0,03 |
+| K5 konsol kiriş | 278,2 (x = 14,6 mm'de kiriş teorisi) | 278,1 | von Mises | %−0,03 | %0,36 |
+| L-braket keskin köşe | 133,3 (kiriş teorisi, köşeden uzakta) | 133,7 | von Mises | %+0,3 | %0,05 |
+| L-braket R5 | 168–201 (Peterson Kt / Winkler) | 200,9 (radyus serisi, 6 seviye) | S1 | aralıkta | %0,51 |
+| Delikli plaka, tam model, bir uç ankastre | 125,3 (Peterson Kt) | 130,4 | S1 | %+4,1 | %0,19 (LSR %2,45) |
+
+**Kıyaslanan büyüklük.** Peterson/Roark Kt'leri en büyük asal gerilmeye (S1) göre tanımlıdır; feacheck bu
+referansları von Mises tepesinin düğümündeki S1 ile kıyaslar. Çok eksenli tepede ikisi farklıdır: mil omzunda
+vM 152,7, S1 168,3 MPa. Eskiden vM ile kıyaslanan K4 %+3,2 ile "geçiyordu"; doğru tanımla fark %+13,7.
+† S1 radyus serisinde yaydaki 6 → 32 elemanda ±%0,1 içinde sabit (FEA Kt = 2,12). Klasik Peterson mil omzu
+eğrilerinin FEA'ya göre %24'e kadar düşük kalabildiği raporlanmıştır (Tipton, Sorem & Schmidt, Tulsa Üniv.);
+bu vakanın yükleme/aralığı için o çalışmanın sayısı ayrıca doğrulanmadı. Delik vakalarındaki %2–4 fark, 2B
+(ince levha) Kt'nin kalın levhanın orta düzlemindeki 3B gerilme artışını içermemesiyle tutarlı.
 
 K5'te ankastre kenardaki tepe 313 → 356 → 406 → 461 MPa büyüdü (sabit q ≈ 0,37); araç bunu sınır şartı tekilliği
 olarak ayırdı ve değeri dışlama bölgesinin dışından aldı. Keskin köşeli L-brakette ölçülen q = 0,497, Williams'ın

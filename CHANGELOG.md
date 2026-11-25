@@ -3,6 +3,12 @@
 ## 0.3.0 (2026-11-25)
 
 ### Eklendi
+- **El hesabı doğru büyüklükle:** Kt tabanlı referanslar (Peterson/Roark) en büyük asal gerilmeyle (S1, von Mises
+  tepesinin düğümünde) kıyaslanır; burulma/Lamé von Mises kalır. K4 %+3,2 'geçti' yerine %+13,7 (klasik eğrinin
+  bilinen sapması, Tipton vd.). Kıyas özetine 'Büyüklük' sütunu ve referans notu.
+- **Radyus serisi yavaş yakınsamada en fazla 3 ek seviye** (gözlenen p < 1): R5 GCI %8 → %0,51.
+  `radyus_seviye_sayisi` ayarı. Düğüm sınırına takılan modelde simetri (yarım/çeyrek model) önerisi.
+- **ZZ adım adım hızları** raporda; öz test temel ölçütünde akma aşımı kurulum hatası sayılmaz.
 - **Çapraz kontrol:** GCI, LSR ve ZZ ile tekillik kararının tutarlılığı rapor satırı olarak; güvenilir LSR GCI'nin
   belirgin üstündeyse güven bir düzey düşer, belirsizlik kutusu ve bütçe LSR'yi kullanır (delikli plaka: GCI %0,19,
   gerçek hata %1,7, LSR h→0 = Peterson).

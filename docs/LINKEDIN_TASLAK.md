@@ -13,7 +13,9 @@ modeli değiştirmeden bir mesh serisi çözüyor ve tek sayfalık bir doğrulam
 - Kurulumu denetliyor: eksik mesnet, aşırı kısıtlama, lineer eleman, kalınlık boyunca tek eleman, varsayılan malzeme
 
 Sekiz kıyas probleminde (Lamé silindiri, NAFEMS LE1, iki delikli levha, kademeli mil, konsol kiriş, iki L-braket)
-referanstan en büyük sapma %3,2; sekizi de toleransın içinde. Konsolda ankastre kenardaki tepe her incelmede büyüdü (313 → 461 MPa);
+yedisi toleransın içinde. Sekizincisi daha ilginç: mil omzunda mesh'ten bağımsız FEA değeri klasik Peterson
+eğrisinin %13,7 üstünde çıktı. Önce %3,2 ile "geçiyordu", çünkü von Mises'i kıyaslıyordum; Kt ise en büyük asal
+gerilmeye göre tanımlı. Literatürde bu eğrilerin FEA'ya göre %24'e kadar düşük kalabildiği raporlanmış. Konsolda ankastre kenardaki tepe her incelmede büyüdü (313 → 461 MPa);
 araç bunu tekillik olarak ayırıp tasarım değerini o bölgenin dışından aldı: kiriş teorisiyle fark %0,03.
 
 İki ders:

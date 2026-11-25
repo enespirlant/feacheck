@@ -139,7 +139,7 @@ K1 (21.11; 3 465 / 8 764 / 28 151 düğüm) K2 (24.11; 7 356 / 15 770 / 46 826) 
 **K4 notları (ikinci koşu, düzeltmeden sonra).**
 - Radyus serisi (global 2,26 mm, yerel 1,0 → 0,667 → 0,444 mm; radyusta 6 → 14 eleman): 154,6 → 152,8 → 152,7 MPa.
   En büyük seviye 69 158 düğüm.
-- Fark +%3,2. Bunun ~%0,5'i geometriden: modeldeki ince mil kesiti nominalden biraz küçük (uzak alan gerilmesi
+- (Bu not von Mises kıyasına aittir; doğru büyüklük S1 ile fark %+13,7, bkz. §4.5.) Fark +%3,2. Bunun ~%0,5'i geometriden: modeldeki ince mil kesiti nominalden biraz küçük (uzak alan gerilmesi
   79,97 MPa, nominal F/A = 79,58 MPa). FEA'nın kendi nominaliyle Kt = 152,7 / 79,97 = 1,91; referans 1,86 (+%2,7).
   Kalan fark Kt eğri uydurmasının doğruluğu düzeyinde olabilir; uydurmanın beyan edilen doğruluğu teyit edilmedi.
 - Dikkat çekici: global serinin en ince seviyesi (155,2 MPa) yakınsamış değerin **üstüne** çıktı. Radyusta 4 eleman
@@ -194,7 +194,7 @@ K2 25 s, K3 33 s, K4 53 s, K5 31 s (Mechanical açılışı dahil). İlk arayüz
 Mechanical'da `analysis.SystemCaption` istisna atıyordu.
 
 Kıyas setine iki L-braket eklendi (aynı sınır şartları betikle kurulur): keskin köşe 133,7 MPa (kiriş teorisi 133,3, %+0,3; geometrik tekillik, q = 0,497) ve R5 183,6 MPa (aralık 168–201; radyus yerel serisi, GCI %8,04). İkisi de 15–17.11'deki arayüzlü koşularla birebir aynı. Simetrisiz tam model olarak delikli plaka (200×50×5, Ø10, bir uç ankastre, 10 kN) eklendi: 127,4 MPa, Peterson
-Kt ile 125,3 MPa (%+1,7), GCI %0,19, tekillik yok. Sekiz kıyasın sekizi toleransta.
+Kt ile 125,3 MPa (von Mises %+1,7; S1 ile %+4,1, bkz. §4.5), GCI %0,19, tekillik yok.
 
 **GCI'nin iyimser kaldığı bir vaka ve LSR.** Tam modelli delikli plakada dört seviye 131,0 → 130,2 → 128,0 →
 127,4 MPa. GCI yalnız son üç seviyeyi kullanır ve p = 3,8 (kuadratik elemanın ≈ 2'sinin çok üstünde) bulup
@@ -225,6 +225,32 @@ ankastre kenarın tekilliği inceldikçe enerji hatasına hâkim olmaya başlıy
 sayısından (V/N)^(1/3) alınır; Ansys'e verilen eleman boyu oranı 1,5 iken gerçek çözünürlük oranı 1,29–1,51
 çıktı, eleman boyuyla hesaplanan hızlar bu yüzden sistematik olarak düşük (K3'te 2,26). Rapor artık adım adım
 hızları da verir.
+
+### 4.5 Kıyaslanan büyüklük: von Mises mi, en büyük asal gerilme mi? (25.11)
+
+Peterson ve Roark'ın Kt değerleri en büyük asal gerilmeye (S1) göre tanımlıdır; araç ise el hesabını tasarım
+değeriyle, yani von Mises ile kıyaslıyordu. Tek eksenli tepede (ince levhada delik kenarı, kiriş yüzeyi) ikisi
+aynıdır, çok eksenli tepede değildir. Şablona S1 okuması eklendi ve S1 **von Mises tepesinin düğümünde** okunur:
+global S1 maksimumu başka bir yerde olabilir (R5'te ankastre kenardan 198 → 217 MPa büyüyordu, tepe düğümünde
+199,9 → 200,9). Kt tabanlı referanslar (delikli levha, mil omzu, R5 aralığı) artık S1 ile kıyaslanır.
+
+| Vaka | von Mises | S1 (tepe düğümü) | Referans | Fark (S1) |
+|---|---|---|---|---|
+| K3 delikli levha | 169,2 | 171,3 | 167,6 | %+2,2 |
+| Tam delikli plaka | 127,4 | 130,4 | 125,3 | %+4,1 |
+| K4 mil omzu | 152,7 | 168,3 | 148,0 | **%+13,7** |
+| L-braket R5 | 185,0 | 200,9 | 168–201 | aralıkta |
+
+- **K4:** S1 radyus serisinde 152,5 → 152,9 → 152,6 → 152,7 → 152,6 (vM) ve 168,6 → 168,3 (S1) ile yaydaki 6 → 32
+  elemanda ±%0,1 içinde sabit; mesh kaynaklı değil. FEA'nın kendi uzak alan nominaliyle (79,97 MPa) Kt = 2,10,
+  eğri 1,86. Katsayılar bağımsız bir kaynakla (AmesWeb, Pilkey/Roark uydurması) birebir doğrulandı, yani formül
+  doğru aktarılmış. Tipton, Sorem & Schmidt'in (Tulsa Üniv.; Machine Design, 2009) FEA çalışması klasik Peterson
+  mil omzu değerlerinin %24'e kadar düşük kalabildiğini raporlar; bu vakanın yükleme ve aralığı için o çalışmanın
+  sayısı doğrulanmadı. Önceki "%+3,2, geçti" sonucu yanlış büyüklüğün kıyaslanmasından geliyordu.
+- **Delikler:** %2–4'lük S1 farkı 2B (düzlem gerilme) Kt'nin kalın levhanın orta düzlemindeki 3B artışı içermemesiyle
+  tutarlı (t/d = 0,5).
+- **R5:** radyus serisi 4 seviyede p = 0,70 ile kalıp GCI %8 veriyordu; yavaş yakınsamada ek seviye kuralıyla 6 seviyeye
+  çıktı (111 bin düğüm) ve 185,4 → 185,0 MPa ile oturdu: GCI %0,51.
 
 ## 5. Çalışma sırasında bulunan ve düzeltilen hatalar
 
@@ -292,6 +318,10 @@ Doğrulama çalışmasının asıl değeri aracın kendi hatalarını ortaya ç�
   corners of plates in extension. *J. Appl. Mech.* 19, 526–528.
 - Timoshenko, S. P., Goodier, J. N. *Theory of Elasticity*, kalın cidarlı silindir (Lamé).
 - Pilkey, W. D., Pilkey, D. F. *Peterson's Stress Concentration Factors*, 3. bs., Wiley.
+- Mraz, S. J. (2009). Shoulder-fillet stresses finesse. *Machine Design*, 9 Ocak 2009 (Tipton, S. M., Sorem, J. R.,
+  Schmidt, C. A., Tulsa Üniversitesi, FEA ile mil omzu Kt değerleri): https://www.machinedesign.com/3d-printing-cad/fea-and-simulation/article/21832451/shoulderfillet-stresses-finesse
+- AmesWeb, Shoulder fillet in a stepped circular shaft (Pilkey/Roark Kt uydurma katsayıları):
+  https://amesweb.info/StressConcentrationFactor/SteppedShaftWithShoulderFillet.aspx
 - Young, W. C., Budynas, R. G. *Roark's Formulas for Stress and Strain*, Tablo 17.1.
 - Davies, G. A. O., Fenner, R. T., Lewis, R. W. (1993). *Background to Benchmarks*. NAFEMS.
   - LE1 hedef değeri: [Abaqus Benchmarks Guide, LE1](https://abaqus-docs.mit.edu/2017/English/SIMACAEBMKRefMap/simabmk-c-le1.htm)
