@@ -228,6 +228,15 @@ küçük özellikler yüzünden kaba seviyelerde mesh'i inceltmemesi (düğüm o
 bağlı olmaması (FTC-10'da tepe ankastre bölgesindeydi ama "güvenilir" deniyordu) ve bölge dışı taramanın kısalığı.
 Dördü de düzeltildi; FTC-09 artık üç seviyede değer veriyor (güven düşük, GCI %6,3), FTC-10 için karar "şüpheli".
 
+İkinci turda setin geri kalan parçaları otomatik üretilen sınır şartlarıyla (en büyük düz yüz ankastre, en uzak düz
+yüzde enine yük) koşuldu. İnç birimli dosyalar, yüzlerce delikli 1 m'lik parçalar ve içe aktarmada oluşan bozuk ikinci
+gövdeler altı zayıflık daha gösterdi: bozuk gövdeler bastırılmıyordu, hacimden türetilen karakteristik boy anlamsız
+çıkabiliyordu (4424 mm eleman boyu), tasarım değerinin alındığı bölge dışı tepe bir radyusta olsa bile o radyus
+çözülmüyordu, kenarında yay olmayan radyusların yarıçapı okunamıyordu, yerel seri düğüm bütçesine sığmıyordu ve aday
+kalmadığında kullanıcıya neden söylenmiyordu. Düzeltmelerden sonra FTC-09'da tasarım değeri kanal ucu radyusundan
+GCI %0,09 ile, CTC-05'te radyus serisinden GCI %4,1 ile alınmakta; büyük parçalarda araç sığmadığını ve nedenini
+açıkça bildirmektedir. Kıyas regresyonu değişmemiştir.
+
 ### 3.6 Performans
 
 Mechanical betik konsolu hata ayıklama için her Python satırını izler (sys.settrace). Ölçüm: 2000 turluk boş

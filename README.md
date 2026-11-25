@@ -89,6 +89,11 @@ setinde görünmeyen dört zayıflık çıktı ve düzeltildi: düğüm bütçes
 kaba seviyelerin atlanması, ZZ çapraz kontrolünün karara bağlanması (FTC-10'da tepe ankastre bölgesinde: karar
 "şüpheli"), bölge dışı taramanın genişletilmesi. Ayrıntı: [docs/DOGRULAMA.md](docs/DOGRULAMA.md) §4.6.
 
+İkinci turda setin geri kalanı (10 parça, sınır şartları `examples/kor_test_kurulum.py` ile otomatik) koşuldu. İnç
+birimli dosyalar, yüzlerce delikli 1 m'lik parçalar ve içe aktarmada oluşan bozuk ikinci gövdeler altı yeni zayıflık
+ortaya çıkardı, hepsi düzeltildi. Örnek: FTC-09'da tasarım değerinin alındığı tepe bir kanal ucu radyusundaydı; artık
+o radyus da yerel sıklaştırmayla çözülüyor (GCI %6,3 → %0,09). §4.7.
+
 ## Örnek raporlar
 
 | Keskin köşe (tekillik ayrıldı, köşe hariç 133,7 MPa) | R5 radyus (yerel sıklaştırmayla yakınsadı) |

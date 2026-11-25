@@ -3,6 +3,9 @@
 ## 0.3.0 (2026-11-25)
 
 ### Eklendi
+- **Kör test 2. tur (NIST, 10 parça, otomatik kurulum `examples/kor_test_kurulum.py`):** bozuk gövde bastırma,
+  Lc sağlamlığı, bölge dışı tepenin radyusunu çözme (kapsamlı sonuçla), yüzden yarıçap okuma, yerel seri bütçesi,
+  açıklayıcı hata/bulgular.
 - **Kör test (NIST FTC-09/10)** ve bulduklarının düzeltmeleri: düğüm bütçesi planı (yalnız mesh), mesh'i
   inceltmeyen kaba seviyeyi atlama, mesh incelmediyse ya da ZZ tekillik gösteriyorsa karar 'şüpheli', bölge dışı
   tarama 30 bin düğüm.

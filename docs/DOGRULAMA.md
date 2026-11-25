@@ -226,6 +226,34 @@ sayısından (V/N)^(1/3) alınır; Ansys'e verilen eleman boyu oranı 1,5 iken g
 çıktı, eleman boyuyla hesaplanan hızlar bu yüzden sistematik olarak düşük (K3'te 2,26). Rapor artık adım adım
 hızları da verir.
 
+### 4.7 Kör test, ikinci tur: NIST setinin tamamı (26.11)
+
+Aynı paketteki diğer parçalar için sınır şartları elle değil, `examples/kor_test_kurulum.py` ile otomatik üretildi:
+en büyük düz yüz ankastre, ankastreden en uzak düz yüze 1 kN enine kuvvet. Bu kurulum gerçek kullanımı temsil
+etmez; amaç aracın çok farklı geometrilerde (inç birimli dosyalar, yüzlerce delik, bozuk ikinci gövdeler, 1 m'lik
+parçalar) tutarlı ve dürüst davranmasıdır. CTC-03'te yüz eşleşmesi belirsiz kaldığı için alınmadı.
+
+| Parça | Araç sonucu | Yorum |
+|---|---|---|
+| FTC-06 blok | tasarım değeri yok: tepe 9,72 → 8,54 → 7,95 MPa, GCI %23,6 | yakınsıyor ama belirsizlik yüksek; ZZ k = 0,84. İlk koşuda kurulum betiği yükü bulamadı (inç dosyada Mechanical alanı %1,1 farklı): tolerans %2 |
+| FTC-07 gövde | "şüpheli (mesh gerçekte incelmedi, oran 1,09)" | parçanın küçük özellikleri mesh'i belirliyor |
+| FTC-08 plaka | ankastre tekilliği ayrıldı; bölge dışı 6,28 → 6,43 → 6,46 MPa (GCI %0,86) | doğru davranış |
+| FTC-09 sac | **66,71 MPa, GCI %0,09** (önce %6,3, güven düşük) | bölge dışı tepe R6,35 kanal ucundaydı; radyus serisi artık bölge dışı tepe için de çalışıyor ve kapsamlı sonuçla yalnız radyusu okuyor |
+| FTC-10 braket | "şüpheli (çapraz kontrol: ZZ tekillik gösteriyor)" | tepe ankastre bölgesinde |
+| FTC-11 disk | tasarım değeri yok, açıklayıcı bulgu | 3 mm diskin tabanının tamamı ankastre: her yer mesnet etki bölgesinde |
+| CTC-01 plaka | tasarım değeri yok, açıklayıcı bulgu | aynı neden (1170 mm plakanın tabanı ankastre) |
+| CTC-02, CTC-04 | "en kaba mesh'te bile düğüm sınırına sığmıyor (157 794 / 154 362 düğüm)" | yüzlerce küçük delik mesh'i belirliyor; ilk koşuda bozuk ikinci gövde yüzünden 4424 / 2986 mm eleman boyu hesaplanmıştı |
+| CTC-05 gövde | **2,61 → 2,81 → 2,91 MPa, GCI %4,1** (radyus serisi) | ilk koşuda radyus serisi hiç başlamadı: yüzün kenarlarında yay yoktu; yarıçap yüzün kendisinden okunuyor ve yerel seri bütçeye sığdırılıyor |
+
+İkinci turun bulduğu ve düzeltilen altı zayıflık:
+1. **Bozuk ikinci gövde** (sıfır ya da tüm kutudan büyük hacim): koşu boyunca bastırılır, sonda geri açılır.
+2. **Karakteristik boy sağlamlığı:** V^(1/3) parçanın en büyük boyundan büyükse hacim bozuk sayılır, boyun 1/3'ü alınır.
+3. **Bölge dışı tepenin radyusu:** global tepe tekilse tasarım değerinin alınacağı bölge dışı tepe bir radyustaysa o
+   radyus yerel olarak çözülür; radyus serisi radyus yüzlerine kapsamlı sonuçla okunur (global tekil tepe karışmaz).
+4. **Kenarında yay olmayan radyus:** yarıçap yüzün `Radius` özelliğinden okunur.
+5. **Yerel seri düğüm bütçesi:** global boyu büyütmek yetmezse yerel boylar ölçeklenir.
+6. **Açıklayıcı mesajlar:** aday kalmadığında ve en kaba mesh bile sığmadığında kullanıcıya neden ve ne yapacağı söylenir.
+
 ### 4.5 Kıyaslanan büyüklük: von Mises mi, en büyük asal gerilme mi? (25.11)
 
 Peterson ve Roark'ın Kt değerleri en büyük asal gerilmeye (S1) göre tanımlıdır; araç ise el hesabını tasarım
