@@ -1,18 +1,32 @@
 # LinkedIn ilk paylaşım taslağı (onay bekliyor, yayınlanmadı)
 
-Ansys'te bir analiz çalıştırdın, renkli bir gerilme haritası çıktı. Peki sonuca ne kadar güvenebilirsin?
+Ansys'te bir analiz çözdün, renkli bir gerilme haritası çıktı. O en yüksek değere ne kadar güvenebilirsin?
 
-Bunu otomatik ölçen bir araç yazdım: **feacheck**. Ansys Mechanical içinde tek tuşla çalışıyor:
+Bu soruyu otomatik cevaplayan bir araç geliştirdim: **feacheck**. Ansys Mechanical içinde tek düğmeyle çalışıyor,
+modeli değiştirmeden bir mesh serisi çözüyor ve tek sayfalık bir doğrulama raporu veriyor:
 
-- Mesh'i kendisi inceltip yakınsamayı ölçüyor (GCI, Celik 2008 çözümlü örneğiyle birebir doğrulandı)
-- Keskin köşedeki sahte tekil gerilmeyi gerçek yığılmadan ayırıyor
-- Sonucu bağımsız bir el hesabıyla karşılaştırıyor
-- Modeli hata için denetliyor (aşırı kısıtlama, eksik yük, lineer eleman) ve Türkçe HTML rapor üretiyor
+- Sonucun mesh kaynaklı belirsizliğini üç bağımsız yöntemle ölçüyor: GCI (Celik 2008), en küçük kareler
+  (Eça & Hoekstra 2014) ve Zienkiewicz–Zhu enerji normu hatası
+- Mesnet kenarındaki ya da keskin köşedeki sahte (tekil) tepeyi gerçek gerilme yığılmasından ayırıyor; radyusları
+  yerel sıklaştırmayla kendisi çözüyor
+- Sonucu hazır el hesabı şablonlarıyla (Peterson, Roark, Lamé…) karşılaştırıyor
+- Kurulumu denetliyor: eksik mesnet, aşırı kısıtlama, lineer eleman, kalınlık boyunca tek eleman, varsayılan malzeme
 
-Gerçek bir L-braket üzerinde: keskin köşe hariç 133,7 MPa, el hesabı 133,3 MPa (%0,3 fark). R5 radyusunda ihtiyatlı tasarım değeri 198,3 MPa, el hesabı aralığı 168–201 MPa. Aynı model iki ayrı günde birebir aynı çıktı.
+Beş kıyas probleminde (Lamé silindiri, NAFEMS LE1, delikli levha, kademeli mil, konsol kiriş) referanstan en büyük
+sapma %3,2; beşi de toleransın içinde. Konsolda ankastre kenardaki tepe her incelmede büyüdü (313 → 461 MPa);
+araç bunu tekillik olarak ayırıp tasarım değerini o bölgenin dışından aldı: kiriş teorisiyle fark %0,03.
 
-Önemli bir ders: yakınsama düşük mertebedeyse (p < 1) araç emniyet katsayısını kendisi büyütüyor ve "geniş belirsizlik" diyor. Güvenilir olmayan sonucu güvenilir göstermemek en önemli kısmıydı.
+İki ders:
+1. Yakınsama zayıfsa (p düşükse) araç belirsizlik payını (Fs = 3) büyütüyor ve güveni "düşük" işaretliyor.
+   Güvenilir olmayan bir sonucu güvenilir göstermemek işin en önemli kısmıydı.
+2. Kıyas çalışması aracın kendi hatalarını buldu (sürtünmesiz mesnet tepkisinin iki kez sayılması gibi). Doğrulama
+   aracını da doğrulamak gerekiyor.
 
-İKA ve rover parçalarımda kullanmak için yaptım; MIT lisansıyla açık: https://github.com/enespirlant/feacheck
+Bir de performans notu: Mechanical'ın betik konsolu her Python satırını izliyor; bunu koşu süresince kapatınca
+116 bin düğümlü dört seviyeli kontrol 30 dakikadan 34 saniyeye indi. Şimdi beş kıyas arayüzsüz Mechanical'da tek
+komutla yeniden koşuluyor (~3 dakika).
 
-#FEA #Ansys #MechanicalEngineering #Python
+İKA ve rover parçalarımda kullanmak için başladım; MIT lisansıyla açık:
+https://github.com/enespirlant/feacheck
+
+#FEA #Ansys #MechanicalEngineering #Python #Verification
