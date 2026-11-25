@@ -52,7 +52,7 @@ Ansys 2024 R1. Geometriler betikle üretildi, araç hiçbir ayar değiştirilmed
 | K2 NAFEMS LE1 | 92,7 (hedef) | 92,69 | von Mises | %−0,01 | %0,10 |
 | K3 delikli levha | 167,6 (Peterson Kt) | 171,3 | S1 | %+2,2 | %2,85 (LSR %1,0) |
 | K4 kademeli mil | 148,0 (Roark/Peterson Kt) | 168,3 (radyus serisi) | S1 | **%+13,7** † | %0,03 |
-| K5 konsol kiriş | 278,2 (x = 14,6 mm'de kiriş teorisi) | 278,1 | von Mises | %−0,03 | %0,36 |
+| K5 konsol kiriş | 277,7 (x = 14,9 mm'de kiriş teorisi) | 278,75 | von Mises | %+0,4 | %0,57 |
 | K6 Lamé kalın küre | 171,43 (tam çözüm) | 171,24 | von Mises | %−0,11 | %0,14 |
 | L-braket keskin köşe | 133,3 (kiriş teorisi, köşeden uzakta) | 133,7 | von Mises | %+0,3 | %0,05 |
 | L-braket R5 | 168–201 (Peterson Kt / Winkler) | 200,9 (radyus serisi, 6 seviye) | S1 | aralıkta | %0,51 |

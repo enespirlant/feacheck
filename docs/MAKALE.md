@@ -154,7 +154,7 @@ betikle kuruldu, araç hiçbir ayar değiştirilmeden çalıştırıldı.
 | K2 NAFEMS LE1 | 92,7 (hedef) | 92,69 | %−0,01 | %0,10 | ±%5 ✓ |
 | K3 delikli levha | 167,6 (Peterson Kt) | 171,3 (S1; vM 169,2) | %+2,2 | %2,85 | ±%5 ✓ |
 | K4 kademeli mil | 148,0 (Roark/Peterson Kt) | 168,3 (S1; vM 152,7), radyus serisi | %+13,7 | %0,03 | ±%5 ✗ (aşağıdaki not) |
-| K5 konsol kiriş | 270,4–300,0; x = 14,6 mm'de 278,2 | 278,1 | %−0,03 (noktasal) | %0,36 | ✓ |
+| K5 konsol kiriş | 270,4–300,0; x = 14,9 mm'de 277,7 | 278,75 | %+0,4 (noktasal) | %0,57 | ✓ |
 
 **Kıyaslanan büyüklük.** Kt tabanlı referanslar (Peterson, Roark) en büyük asal gerilmeye (S1) göre tanımlıdır ve
 von Mises tepesinin düğümündeki S1 ile kıyaslanır. K4'te S1 radyus serisinde yaydaki 6 → 32 elemanda ±%0,1 içinde

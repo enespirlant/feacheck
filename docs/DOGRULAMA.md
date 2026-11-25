@@ -132,6 +132,9 @@ K1 (21.11; 3 465 / 8 764 / 28 151 düğüm) K2 (24.11; 7 356 / 15 770 / 46 826) 
   90° iç köşe değerinden (0,455) farklıdır; teorik değer burada teyit edilmedi.
 - Tasarım değeri dışlama bölgesinin hemen dışında, üst yüzde x = 14,6 mm'de okundu: 278,1 MPa. Aynı noktada
   kiriş teorisi σ = 6F(L−x)/(bh²) = 6 · 1000 · 185,4 / (10 · 20²) = 278,2 MPa; fark %−0,03.
+- 26.11 sonrası (küçük değişim tabanı): sabit nokta serisi 281,6 → 280,0 → 279,7 → 278,75 MPa artık kabul ediliyor ve
+  karar zincirinde bölge dışı maksimumdan önce geliyor. Nokta x = 14,9 mm; kiriş teorisi 277,7 MPa, fark %+0,4
+  (GCI %0,57).
 - Deformasyon 2,012 mm; Euler-Bernoulli + Timoshenko 2,0156 mm (%−0,16).
 - Emniyet katsayısı 0,90 ve "akmayı aşıyor" bulgusu doğru: kıyas yükü (kökte 300 MPa) bilerek yüksek seçildi.
 - **Araçta hata buldu:** "Deformasyon parça boyutunun %5'inden büyük" uyarısı yanlıştı (bkz. §5 madde 6).
