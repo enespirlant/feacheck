@@ -190,8 +190,11 @@ toplam süre ~165 s. ZZ hatasının mesh ile azalma hızı tekillik kararıyla t
 | K3 delikli levha | 0,62 → 0,31 → 0,11 → 0,041 | 2,66 | düzgün | yok |
 | K4 kademeli mil (global seviyeler) | 7,6 → 6,1 → 3,8 → 2,7 | 1,22 | ara: radyus global mesh'te tam çözülmüyor | çözülmemiş radyus → yerel seri |
 | K5 konsol | – → 1,27 (en ince) | 0,95 | tekillik baskın | sınır şartı tekilliği |
+| L-braket keskin köşe | 15,3 → 11,9 → 9,4 | 0,68 | tekillik baskın (kuram: 90° köşede λ ≈ 0,545) | geometrik tekillik, q = 0,497 |
+| L-braket R5 (global seviyeler) | 5,5 → 3,0 → 1,9 | 1,58 | ara: radyus global mesh'te tam çözülmüyor | çözülmemiş radyus → yerel seri |
 
-Düzgün vakalarda k ≥ 2,6, çözülmemiş radyusta 1,2, ankastre tekilliğinde 0,95. Bu, tepe gerilmesinin büyüme üssüne
+Düzgün vakalarda k ≥ 2,6, çözülmemiş radyuslarda 1,2–1,6, ankastre tekilliğinde 0,95, keskin iç köşede 0,68
+(kuramsal λ ≈ 0,545). Bu, tepe gerilmesinin büyüme üssüne
 dayanan tekillik kararını bağımsız bir global ölçüyle destekler.
 
 ### 3.5 Performans

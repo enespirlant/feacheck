@@ -10,7 +10,7 @@ tasarımda **hangi değeri** kullanmalısın ve kurulumda **hangi hatalar** var.
 
 | | |
 |---|---|
-| **5 / 5** kıyas problemi toleransın içinde, en büyük sapma **%3,2** | Lamé, NAFEMS LE1, delikli levha, kademeli mil, konsol kiriş |
+| **7 / 7** kıyas problemi toleransın içinde, en büyük sapma **%3,2** | Lamé, NAFEMS LE1, delikli levha, kademeli mil, konsol kiriş, L-braket (keskin köşe, R5) |
 | **3 bağımsız** sayısal belirsizlik tahmini | GCI (Celik 2008), en küçük kareler (Eça & Hoekstra 2014), ZZ enerji normu (Zienkiewicz & Zhu 1987) |
 | **~30 dk → 34 s** | 116 bin düğümlü dört seviyeli koşu; Mechanical konsolunun satır izleme kipi kapatılarak |
 | **Arayüzsüz regresyon** | `feacheck kiyas batch`: beş kıyası STEP'ten kurup Mechanical'da `-b` kipinde koşar |
@@ -51,12 +51,14 @@ Ansys 2024 R1. Geometriler betikle üretildi, araç hiçbir ayar değiştirilmed
 | K3 delikli levha | 167,6 (Peterson Kt) | 169,2 | %+1,0 | %2,85 (LSR %1,0) |
 | K4 kademeli mil | 148,0 (Roark Kt) | 152,7 (radyus serisi) | %+3,2 | %0,03 |
 | K5 konsol kiriş | 278,2 (x = 14,6 mm'de kiriş teorisi) | 278,1 | %−0,03 | %0,36 |
+| L-braket keskin köşe | 133,3 (kiriş teorisi, köşeden uzakta) | 133,7 | %+0,3 | %0,05 |
+| L-braket R5 | 168–201 (Peterson Kt / Winkler) | 183,6 (radyus serisi) | aralıkta | %8,0 |
 
 K5'te ankastre kenardaki tepe 313 → 356 → 406 → 461 MPa büyüdü (sabit q ≈ 0,37); araç bunu sınır şartı tekilliği
 olarak ayırdı ve değeri dışlama bölgesinin dışından aldı. Keskin köşeli L-brakette ölçülen q = 0,497, Williams'ın
 90° köşe değeri 0,455. ZZ enerji hatasının azalma hızı bağımsız bir çapraz kontrol veriyor: düzgün vakalarda
-k = 2,7–3,2, çözülmemiş radyusta (K4 global) 1,2, ankastre tekilliğinde (K5) 0,95. Beş kıyas `feacheck kiyas batch`
-ile arayüzsüz Mechanical'da tek komutla yeniden koşulur (~165 s). Kıyas ve öz test çalışması araçta beş hata buldu ve düzeltildi.
+k = 2,7–3,2, çözülmemiş radyusta (K4 global) 1,2, ankastre tekilliğinde (K5) 0,95, keskin köşede 0,68 (kuram 0,545). Yedi kıyas `feacheck kiyas batch`
+ile arayüzsüz Mechanical'da tek komutla yeniden koşulur (~4 dk). Kıyas ve öz test çalışması araçta beş hata buldu ve düzeltildi.
 Ayrıntı: [docs/DOGRULAMA.md](docs/DOGRULAMA.md) · Öz test kataloğu: [docs/HATA_KATALOGU.md](docs/HATA_KATALOGU.md)
 
 ## Panel
