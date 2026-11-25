@@ -66,10 +66,13 @@ teker çapı, motor torku, bağlantı şekli).
 - [x] 12. Radyus serisi gerçek veriyle gelince sentetik fixture'ların yanına gerçek golden test ekle
 
 ## Gece planı (26.11, kullanıcı uyurken; push/LinkedIn yok)
-- [ ] K6: Lamé kalın küre (iç basınç, tam çözüm) kıyası: oktant model, 3 simetri düzlemi
-- [ ] K4 bağımsız sayısal referans: 2B eksenel simetrik model, çok ince radyus mesh'i (aynı Kt'yi veriyor mu?)
-- [ ] Kendi ürettiğim gerçekçi kör test parçaları (lug, nervürlü braket) ile davranış testi
-- [ ] Belgelerde sayı tutarlılığı taraması (README / MAKALE / DOGRULAMA / LinkedIn)
+- [x] K6: Lamé kalın küre: 171,24 / 171,43 MPa (%−0,11); iki hata buldu (küçük değişim tabanı, boy kontrolü)
+- [x] K4 bağımsız 2B eksenel simetrik: S1 168,2 / vM 152,5 (3B ile ±%0,1). Farkın kaynağı (Peterson eğrisi mi, tanım mı) kesinleşmedi
+- [x] Kendi ürettiğim kulak parçası: doğru ve deliğe Fixed kurulumu; ikisinde de beklenen davranış
+- [x] Belgelerde sayı tutarlılığı (9 kıyas 8/9, 12 kör test, 178 test)
+
+- [ ] K4 farkının kaynağı: Peterson 3./4. baskı (Pilkey) güncel tablo değeri ya da tam yayınlanmış FEA tablosu (kullanıcı kitaba erişebilirse)
+- [ ] NIST CTC-03 kör testi (otomatik kurulum yüz seçiminde kararsız; elle kurulum)
 
 ## Arayüz (25.11, kullanıcı seçti: önce Ansys penceresi, sonra panel; el hesabı yerine hazır şablonlar)
 - [x] Hazır el hesabı şablonları (sablonlar.py)

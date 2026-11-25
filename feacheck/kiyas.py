@@ -53,9 +53,10 @@ def _mil(p):
             # Fark %+13,7. Tipton, Sorem & Schmidt (Tulsa Üniv.; Machine Design, 2009) klasik Peterson mil omzu
             # değerlerinin FEA'ya göre %24'e kadar düşük kalabildiğini raporlar; bu vakanın yükleme/aralığı için
             # o çalışmanın sayısı doğrulanmadı.
-            "referans_notu": "Klasik Peterson/Roark mil omzu Kt eğrisi; FEA çalışmaları bu eğrilerin en büyük asal "
-                             "gerilmeyi %24'e kadar düşük tahmin edebildiğini gösterdi (Tipton, Sorem & Schmidt, "
-                             "Tulsa Üniv.). Fark referanstan kaynaklanıyor olabilir."}
+            "referans_notu": "Klasik Peterson/Roark mil omzu Kt eğrisi. FEA değeri mesh'ten bağımsız ve bağımsız bir "
+                             "2B eksenel simetrik modelle ±%0,1 doğrulandı (S1 168,2 MPa). Literatürde bu eğrilerle "
+                             "sonlu eleman arasında %5 (DAAAM 2011) ile %24 (Tipton vd.) arasında farklar raporlanmış; "
+                             "farkın kaynağı kesinleştirilemedi."}
 
 
 def _konsol(p):
