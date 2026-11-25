@@ -865,6 +865,16 @@ def evaluate(raw: dict, cfg: dict) -> dict:
     s1 = principal_at_design(out, raw)
     if s1:
         out["s1_at_design"] = s1
+    if (not out.get("design_stress") and (out.get("singularity") or {}).get("kind") == "sınır şartı"
+            and not out["quantities"]["von_mises_outside_zone"].get("values")):
+        # Tekil tepe dışında aday yok: yüksek gerilmeli bölgenin tamamı mesnet/yük etki bölgesinde (NIST FTC-11,
+        # CTC-01, 25.11: tabanın tamamı ankastre).
+        out["findings"].append(
+            f"Tasarım değeri verilemedi: en yüksek gerilmeli bölgenin tamamı mesnet/yük yüzlerinin "
+            f"{float(cfg['exclusion_mm']):.0f} mm'lik etki bölgesinde (Saint-Venant). Bu bölgedeki gerilme, sınır "
+            "şartının nasıl idealleştirildiğine bağlıdır. Büyük bir yüzün tamamı ankastreyse gerçek bağlantıyı "
+            "modelle (cıvata delikleri, temas, elastik mesnet) ya da parçanın ilgilendiğin bölgesini mesnetten "
+            "uzaklaştır.")
     hint = symmetry_hint(raw, out)
     if hint:
         out["findings"].append(hint)
