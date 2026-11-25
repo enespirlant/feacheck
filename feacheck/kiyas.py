@@ -323,7 +323,7 @@ for _b in _bodies:
 def _pick(c, area):
     best = None
     for fid, cc, aa in _faces:
-        if abs(aa - area) > 0.01 * area:
+        if abs(aa - area) > 0.02 * area:   # inc birimli STEP: Mechanical alani %1,1 farkli (NIST FTC-06)
             continue
         d = ((cc[0] - c[0]) ** 2 + (cc[1] - c[1]) ** 2 + (cc[2] - c[2]) ** 2) ** 0.5
         if best is None or d < best[0]:
