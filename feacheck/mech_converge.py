@@ -877,6 +877,8 @@ def radius_level(mesh, sol, eqv, dfm, fids, rad, sz, size, RS):
         v, xyz, nid = peak_node(eqv, md, S, lv["max_vm"])
         lv["max_location"] = {"value": v, "xyz_mm": xyz, "node_id": nid}
         lv["s1_at_peak"] = s1_at_node(nid)
+        if ST.get("bc_mm"):
+            lv["max_location"]["dist_to_bc_mm"] = min_dist(xyz, ST["bc_mm"])
         on = faces_containing_node(md, nid)
         lv["on_target"] = len([f for f in on if f in fids]) > 0
     except Exception as e:
@@ -1035,6 +1037,7 @@ def read_nodes(lv, eqv, size, excl, singular_faces, local):
         # izgara mm cinsinden, hucre = dislama bolgesi (excl > 0 guvencesi: en az 1e-9)
         h = max(excl, 1e-9)
         bc_mm = [(q[0] * S, q[1] * S, q[2] * S) for q in bc_pts]
+        ST["bc_mm"] = bc_mm   # radyus serisinde tepenin mesnet/yuk yuzune uzakligi icin
         bc_g = grid_make(bc_mm, h)
         pk_g = {}
         for i in top:

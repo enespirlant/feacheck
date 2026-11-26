@@ -72,7 +72,7 @@ teker çapı, motor torku, bağlantı şekli).
 - [x] Belgelerde sayı tutarlılığı (9 kıyas 8/9, 12 kör test, 178 test)
 
 - [ ] K4 farkının kaynağı: Peterson 3./4. baskı (Pilkey) güncel tablo değeri ya da tam yayınlanmış FEA tablosu (kullanıcı kitaba erişebilirse)
-- [ ] NIST CTC-03 kör testi (otomatik kurulum yüz seçiminde kararsız; elle kurulum)
+- [x] NIST CTC-03 kör testi (elle kurulum; kalınlık < 1 eleman → şüpheli kuralını doğurdu)
 
 ## Arayüz (25.11, kullanıcı seçti: önce Ansys penceresi, sonra panel; el hesabı yerine hazır şablonlar)
 - [x] Hazır el hesabı şablonları (sablonlar.py)

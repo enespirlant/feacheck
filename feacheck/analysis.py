@@ -253,6 +253,7 @@ def _radius_series(raw, tol):
     out["quantity"] = _quantity("max_vm", "MPa", lv, tol, [float(x["element_size_mm"]) for x in lv])
     out["peak_on_radius"] = all(x.get("on_target", True) for x in lv)
     out["location_mm"] = (lv[-1].get("max_location") or {}).get("xyz_mm")
+    out["dist_to_bc_mm"] = (lv[-1].get("max_location") or {}).get("dist_to_bc_mm")
     return out
 
 
@@ -908,6 +909,17 @@ def evaluate(raw: dict, cfg: dict) -> dict:
     if s1:
         out["s1_at_design"] = s1
     ds_x = out.get("design_stress") or {}
+    rs_x = out.get("radius_series") or {}
+    if (ds_x.get("source") == "radius_peak" and rs_x.get("dist_to_bc_mm") is not None
+            and rs_x["dist_to_bc_mm"] <= float(cfg["exclusion_mm"])):
+        # Radyus mesnet/yük yüzüne Saint-Venant mesafesinden yakın: değer sınır şartının idealleştirmesine bağlı
+        # (NIST FTC-10, 26.11: radyus tepesi ankastre tabanın etki bölgesinde, bölge dışı gerilme < 1 MPa).
+        ds_x["confidence"] = "düşük"
+        out["findings"].append(
+            f"Tasarım değerinin alındığı radyus mesnet/yük yüzüne {rs_x['dist_to_bc_mm']:.1f} mm uzaklıkta, "
+            f"{float(cfg['exclusion_mm']):.1f} mm'lik etki bölgesinin içinde: radyus yerel olarak yakınsadı ama "
+            "değeri mesnedin nasıl idealleştirildiğine bağlıdır. Gerçek bağlantıyı (cıvata, temas, elastik mesnet) "
+            "modelleyip tekrar kontrol et.")
     if ((out.get("singularity") or {}).get("kind") == "sınır şartı"
             and ds_x.get("source") in ("von_mises_outside_zone", "von_mises_probe", "von_mises_away_from_peak")):
         # Rover braketi (26.11): R5 gövde-taban radyusu ankastre tabana 8 mm uzaklıkta, 23,6 mm'lik bölgenin içinde.
