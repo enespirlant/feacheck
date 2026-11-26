@@ -578,22 +578,34 @@ def radius_target(levels):
         fids, radii = [], []
         for f in (faces or []):
             t = f.get("type", "")
-            # Disbukey egri yuz (milin dis yuzeyi) radyus degildir: K7 burulma (26.11) mil yuzeyine yerel seri
-            # aciyordu. Dolgu radyusu ve delik icbukeydir.
-            if f.get("convexity") == "Convex":
-                continue
             if [c for c in CURVED if c in t] and f.get("radii_mm"):
                 fids.append(f["id"])
                 radii.append(min(f["radii_mm"]))
         return fids, radii
 
+    tol = float(CFG.get("gci_tol_pct", 5.0))
+
+    def _settled(vals):
+        # Tepe zaten oturduysa (son adimlar esik/2'nin altinda) yerel seriye gerek yok. K7 burulma (26.11): mil dis
+        # yuzeyi silindirik, tepe 114,3 -> 112,4 -> 110,8 iniyordu; seri gereksizdi. Disbukey/icbukey ayrimi
+        # kullanilmaz: NIST CTC-05'in kritik radyusu disbukey ve gercekten cozulmemisti.
+        v = [x for x in vals if x]
+        if len(v) < 3:
+            return False
+        rel = [abs(v[i + 1] - v[i]) / max(abs(v[i + 1]), 1e-30) * 100.0 for i in range(len(v) - 3, len(v) - 1)]
+        return max(rel) <= tol / 2.0
+
     fids, radii = _curved(last.get("max_faces"))
     src = "global"
+    if fids and _settled([lv.get("max_vm") for lv in solved]):
+        fids, radii = [], []
     if not fids:
         # Global tepe tekil (mesnet kenari, keskin kose) ve radyusta degilse, tasarim degerinin alinacagi bolge
         # disi tepe bir radyustaysa onu coz (NIST FTC-09, 25.11: R6,35 kanal ucunda 57,8 -> 62,9 -> 66,2 MPa).
         fids, radii = _curved((last.get("max_outside_zone") or {}).get("faces"))
         src = "bolge_disi"
+        if fids and _settled([(lv.get("max_outside_zone") or {}).get("value") for lv in solved]):
+            fids, radii = [], []
     if not fids:
         return None
     rad = min(radii)

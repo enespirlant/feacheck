@@ -232,3 +232,26 @@ def test_en_kaba_mesh_sigmazsa_aciklayici_hata():
     r = evaluate({"levels": [{"element_size_mm": 114.49, "nodes": 157794,
                               "skipped": "dugum limiti (157794 > 128000)"}]}, {"exclusion_mm": 1, "gci_tol_pct": 5})
     assert "157.794 düğüm, eleman boyu 114.49 mm" in r["errors"][0] and "defeaturing" in r["errors"][0]
+
+
+def test_radyus_hedefi_oturmus_tepede_acilmaz():
+    """K7 (mil dış yüzeyi, tepe iniyor) → seri yok; CTC-05 (dışbükey radyus, tepe büyüyor) → seri; FTC-09 (global tepe
+    düzlemsel ve tekil, bölge dışı tepe radyusta ve büyüyor) → bölge dışı kaynağıyla seri."""
+    from feacheck.mech_converge import TEMPLATE
+    a, b = TEMPLATE.index("def radius_target("), TEMPLATE.index("def peak_node(")
+    ns = {"CFG": {"gci_tol_pct": 5.0}, "CURVED": ("Cylind", "Cone", "Torus")}
+    exec(TEMPLATE[a:b], ns)
+    cyl = [{"id": 9, "type": "GeoSurfaceCylinder", "radii_mm": [10.0], "convexity": "Convex"}]
+
+    def lv(v, h, faces, out=None):
+        return {"max_vm": v, "element_size_mm": h, "max_faces": faces,
+                "max_outside_zone": {"value": out[0], "faces": out[1]} if out else None}
+    k7 = [lv(114.34, 4.5, cyl), lv(112.43, 3.0, cyl), lv(110.82, 2.0, cyl)]
+    assert ns["radius_target"](k7) is None
+    ctc5 = [lv(2.27, 27.6, cyl), lv(2.28, 18.4, cyl), lv(2.42, 12.3, cyl)]
+    assert ns["radius_target"](ctc5)[4] == "global"
+    plane = [{"id": 1, "type": "GeoSurfacePlane", "radii_mm": []}]
+    hole = [{"id": 7, "type": "GeoSurfaceCylinder", "radii_mm": [6.35], "convexity": "Concave"}]
+    ftc9 = [lv(75.7, 3.54, plane, (57.79, hole)), lv(111.7, 2.36, plane, (62.85, hole)),
+            lv(126.0, 1.57, plane, (66.18, hole))]
+    assert ns["radius_target"](ftc9)[4] == "bolge_disi"

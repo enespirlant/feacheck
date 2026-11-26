@@ -208,6 +208,10 @@ KIYASLAR = {
                     "aciklama": "Kör test (otomatik kurulum): NIST CTC-05 gövde (527×559×483 mm), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
     # Kendi üretilen kör test: kulak (lug), 80 mm gövde + R20 baş, t = 10, Ø20 pim deliği. (a) doğru kurulum,
     # (b) tipik öğrenci hatası: delik ankastre (araç 'Fixed Support silindirik yüze' demeli).
+    "nist_ctc_03": {"olcu": {"kaynak": "NIST CTC-03 sac kutu (419×550×163 mm, t = 1,91)"}, "ref": _kor,
+                    "aciklama": "Kör test (elle kurulum): NIST CTC-03 bükülmüş sac kutu, alt iki flanş ankastre, üst yüze 1 kN"},
+    "rover_braket": {"olcu": {"kaynak": "nervürlü L braket 120×60×88, t = 8, R5, Ø12 pim, 4×Ø8,5"}, "ref": _kor,
+                     "aciklama": "Kör test: kendi çizdiğim nervürlü rover braketi, taban ankastre, pime +x 3 kN"},
     "lug_parca": {"olcu": {"kaynak": "kulak, taban ankastre, delikten 10 kN çekme"}, "ref": _kor,
                   "aciklama": "Kör test: kulak, taban ankastre, pim deliğine +x 10 kN"},
     "lug_hatali": {"olcu": {"kaynak": "kulak, delik ankastre (hatalı kurulum)"}, "ref": _kor,
@@ -332,6 +336,16 @@ SINIR_SARTLARI = {
     "nist_ctc_05": [
         ("Fixed", (0.0, -0.0, 0.0), 179886.8, None, None),
         ("Force", (-0.0, 6.629, 279.4), 13511.6, -1000.0, 'x'),
+    ],
+    # sacın iki yüzü aynı alanlı ve 1,91 mm aralıklı: en yakın merkez doğru yüzü seçer
+    "nist_ctc_03": [
+        ("Fixed", (-120.65, 458.55, 0.0), 6337.8, None, None),
+        ("Fixed", (-120.65, 26.17, 0.0), 6121.0, None, None),
+        ("Force", (-119.65, 242.62, 78.11), 80904.6, -1000.0, "z"),
+    ],
+    "rover_braket": [
+        ("Fixed", (59.674, 30.0, 0.0), 6973.02, None, None),
+        ("Force", (4.0, 30.0, 70.0), 301.59, 3000.0, "x"),
     ],
     "lug_parca": [
         ("Fixed", (0.0, 0.0, 5.0), 400.0, None, None),
