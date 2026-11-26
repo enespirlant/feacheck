@@ -107,6 +107,18 @@ def _lame_kure(p):
             "tol": 3.0}
 
 
+def _burulma(p):
+    # Dolu dairesel mil, uçta burulma momenti (Saint-Venant burulması dairesel kesitte tam çözüm; çarpılma yok,
+    # bu yüzden ankastre uç çözümü bozmaz): τ = 16T/(πd³), σvM = √3·τ; uç dönmesi θ = TL/(GJ), dış yüzde u = θ·d/2
+    d, L, T = p["d"], p["L"], p["T"]
+    tau = 16 * T / (math.pi * d ** 3)
+    G = E / (2 * (1 + NU))
+    J = math.pi * d ** 4 / 32
+    return {"gerilme": math.sqrt(3) * tau, "deformasyon": T * L / (G * J) * d / 2,
+            "formul": "τ = 16T/(πd³), σvM = √3·τ; u = TL/(GJ)·d/2",
+            "kaynak": "Saint-Venant burulması, dairesel kesit (Timoshenko & Goodier) — tam çözüm", "tol": 3.0}
+
+
 def _kor(p):
     # Kör test: analitik referans yok; aracın gerçek geometride davranışı (tekillik ayrımı, kurulum uyarıları,
     # GCI/LSR/ZZ tutarlılığı, denge) değerlendirilir.
@@ -139,6 +151,11 @@ KIYASLAR = {
         "olcu": {"ri": 50.0, "ro": 100.0, "p": 100.0},
         "aciklama": "Kalın cidarlı küre (sekizde bir), iç basınç 100 MPa; üç simetri düzlemi",
         "ref": _lame_kure,
+    },
+    "K7_burulma": {
+        "olcu": {"d": 20.0, "L": 150.0, "T": 100000.0},
+        "aciklama": "Dolu mil Ø20×150, bir uç ankastre, diğer uçta 100 N·m burulma momenti",
+        "ref": _burulma,
     },
     "K5_konsol": {
         "olcu": {"L": 200.0, "b": 10.0, "h": 20.0, "F": 1000.0},
@@ -258,6 +275,10 @@ SINIR_SARTLARI = {
         ("Frictionless", (0.0, 49.515, 49.515), 5890.5, None, None),
         ("Frictionless", (49.515, 0.0, 49.515), 5890.5, None, None),
         ("Frictionless", (49.515, 49.515, 0.0), 5890.5, None, None),
+    ],
+    "K7_burulma": [
+        ("Fixed", (0.0, 0.0, 0.0), 314.16, None, None),
+        ("Moment", (0.0, 0.0, 150.0), 314.16, 100000.0, "z"),
     ],
     "K5_konsol": [
         ("Fixed", (0.0, 5.0, 10.0), 200.0, None, None),
@@ -380,7 +401,7 @@ def _vals(fld, q):
 
 
 for _c in list(_A.Children):
-    if type(_c).__name__ in ("FixedSupport", "FrictionlessSupport", "Displacement", "Force", "Pressure"):
+    if type(_c).__name__ in ("FixedSupport", "FrictionlessSupport", "Displacement", "Force", "Pressure", "Moment"):
         _c.Delete()
 _n = {}
 for _tip, _c, _area, _val, _yon in _KD[_ad]:
@@ -392,6 +413,8 @@ for _tip, _c, _area, _val, _yon in _KD[_ad]:
         _o = _A.AddFrictionlessSupport()
     elif _tip == "Pressure":
         _o = _A.AddPressure()
+    elif _tip == "Moment":
+        _o = _A.AddMoment()
     else:
         _o = _A.AddForce()
     _o.Location = _sel
@@ -403,6 +426,10 @@ for _tip, _c, _area, _val, _yon in _KD[_ad]:
         _o.DefineBy = LoadDefineBy.Components
         for _ax in "xyz":
             _vals(getattr(_o, _ax.upper() + "Component"), Quantity("%g [N]" % (_val if _ax == _yon else 0.0)))
+    elif _tip == "Moment":
+        _o.DefineBy = LoadDefineBy.Components
+        for _ax in "xyz":
+            _vals(getattr(_o, _ax.upper() + "Component"), Quantity("%g [N mm]" % (_val if _ax == _yon else 0.0)))
 _app.ActiveUnitSystem = _old_u
 ExtAPI.DataModel.Tree.Activate([_A])
 FEACHECK_SESSIZ = True

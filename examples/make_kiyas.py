@@ -72,8 +72,15 @@ def lame_kure():
             .intersect(cq.Workplane("XY").box(ro, ro, ro, centered=False)))
 
 
+def burulma():
+    import cadquery as cq
+    p = K.KIYASLAR["K7_burulma"]["olcu"]
+    return cq.Workplane("XY").circle(p["d"] / 2).extrude(p["L"])
+
+
 URETICI = {"K1_Lame": lame, "K2_NAFEMS_LE1": nafems_le1, "K3_delikli_levha": delikli_levha,
-           "K4_kademeli_mil": kademeli_mil, "K5_konsol": konsol, "K6_Lame_kure": lame_kure}
+           "K4_kademeli_mil": kademeli_mil, "K5_konsol": konsol, "K6_Lame_kure": lame_kure,
+           "K7_burulma": burulma}
 
 
 def main(argv=None):

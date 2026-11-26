@@ -525,6 +525,10 @@ def face_info(fids):
         if ent is None:
             continue
         rec = {"id": fid, "type": str(getattr(ent, "SurfaceType", "")), "radii_mm": []}
+        try:
+            rec["convexity"] = str(getattr(ent, "IsSurfaceConvexOrConcave", "") or "")
+        except Exception:
+            pass
         for e in list(getattr(ent, "Edges", None) or []):
             r = getattr(e, "Radius", None)
             if r is not None and float(r) > 0:
@@ -574,6 +578,10 @@ def radius_target(levels):
         fids, radii = [], []
         for f in (faces or []):
             t = f.get("type", "")
+            # Disbukey egri yuz (milin dis yuzeyi) radyus degildir: K7 burulma (26.11) mil yuzeyine yerel seri
+            # aciyordu. Dolgu radyusu ve delik icbukeydir.
+            if f.get("convexity") == "Convex":
+                continue
             if [c for c in CURVED if c in t] and f.get("radii_mm"):
                 fids.append(f["id"])
                 radii.append(min(f["radii_mm"]))
