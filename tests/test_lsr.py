@@ -255,3 +255,12 @@ def test_radyus_hedefi_oturmus_tepede_acilmaz():
     ftc9 = [lv(75.7, 3.54, plane, (57.79, hole)), lv(111.7, 2.36, plane, (62.85, hole)),
             lv(126.0, 1.57, plane, (66.18, hole))]
     assert ns["radius_target"](ftc9)[4] == "bolge_disi"
+
+
+def test_ince_sac_kalinlik_bir_elemanin_altinda_supheli():
+    from feacheck.analysis import evaluate
+    lv = [{"element_size_mm": s, "nodes": n, "max_vm": v, "max_def": 0.1}
+          for s, n, v in ((6.0, 30000, 199.0), (4.0, 70000, 200.0), (2.8, 160000, 200.5))]
+    r = evaluate({"levels": lv, "t_eff_mm": 1.9}, {"exclusion_mm": 1.0, "gci_tol_pct": 5})
+    ds = r.get("design_stress") or {}
+    assert ds.get("verdict", "").startswith("şüpheli (kalınlık") and any("shell" in f for f in r["findings"])

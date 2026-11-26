@@ -572,6 +572,23 @@ def evaluate(raw: dict, cfg: dict) -> dict:
     rq = (rsr or {}).get("quantity")
     # Global tepe tekil, tasarım değerinin alınacağı bölge dışı tepe bir radyusta: şablon o radyusu yerel olarak
     # çözdü (NIST FTC-09, 25.11). Tekillik kararı aynen kalır; radyus serisi yakınsadıysa ilk aday olur.
+    gv = out["quantities"]["max_von_mises"].get("verdict", "")
+    if (kind is None and raw.get("radius_series") and "radius_peak" not in out["quantities"]
+            and (raw.get("radius_trigger") or {}).get("source", "global") == "global"
+            and gv not in ("güvenilir", "güvenilir (küçük değişim)")):
+        # Global seri temiz yakınsadıysa (delikli plaka) ona dokunulmaz; yalnız salınımlı/geniş/yakınsamamışsa.
+        # Global seri tekil/çözülmemiş sayılmadı (örn. salınımlı) ama şablon radyusu yine de yerel olarak çözdü:
+        # yakınsadıysa en iyi aday odur (NIST CTC-05, 26.11: global 2,39 → 2,28 → 2,42 salınım, mesh incelmiyordu).
+        rsg = _radius_series(raw, tol)
+        rqg = (rsg or {}).get("quantity")
+        if rqg and rqg["verdict"].startswith("güvenilir") and rsg.get("peak_on_radius"):
+            out["radius_series"] = rsg
+            out["quantities"]["radius_peak"] = rqg
+            cand_loc["radius_peak"] = rsg.get("location_mm")
+            names["radius_peak"] = "Radyustaki tepe (yerel sıklaştırma)"
+            if rqg.get("confidence") == "yüksek":
+                rqg["confidence"] = "orta"
+            order = ["radius_peak"] + order
     if kind in ("sınır şartı", "geometrik") and (raw.get("radius_trigger") or {}).get("source") == "bolge_disi":
         rso = _radius_series(raw, tol)
         if rso is not None:
@@ -848,6 +865,17 @@ def evaluate(raw: dict, cfg: dict) -> dict:
             out["findings"].append(f"En ince mesh'te kalınlık boyunca yalnızca ~{n_t:.1f} eleman var (etkin kalınlık "
                                    f"{float(t_eff):.3g} mm, eleman {h_f:g} mm). Eğilmede en az 2 kuadratik eleman "
                                    "önerilir; sonuç düşük çıkabilir.")
+        if n_t < 1.0:
+            # NIST CTC-03 (26.11): 1,9 mm sac, bütçe yüzünden eleman 2,8 mm (0,7 eleman), kalite 0,055; karar 'güvenilir'
+            # çıkıyordu. Kalınlıktan büyük katı elemanla eğilme çözülemez: yakınsama görünse de anlamsızdır.
+            ds_ = out.get("design_stress")
+            if ds_:
+                ds_["verdict"] = f"şüpheli (kalınlık boyunca {n_t:.1f} eleman)"
+                ds_["confidence"] = "düşük"
+            out["findings"].append(
+                "Eleman kalınlıktan büyük: katı (solid) elemanla ince cidarlı parça düğüm sınırı içinde çözülemiyor. "
+                "Sac/ince cidarlı parçalarda yüzey (shell) modeli kullan (DesignModeler/SpaceClaim'de Midsurface) "
+                "ya da yalnız ilgilendiğin bölgeyi modelle.")
 
     # ---- mesh kalitesi
     qmin = last.get("quality_min")
@@ -879,6 +907,15 @@ def evaluate(raw: dict, cfg: dict) -> dict:
     s1 = principal_at_design(out, raw)
     if s1:
         out["s1_at_design"] = s1
+    ds_x = out.get("design_stress") or {}
+    if ((out.get("singularity") or {}).get("kind") == "sınır şartı"
+            and ds_x.get("source") in ("von_mises_outside_zone", "von_mises_probe", "von_mises_away_from_peak")):
+        # Rover braketi (26.11): R5 gövde-taban radyusu ankastre tabana 8 mm uzaklıkta, 23,6 mm'lik bölgenin içinde.
+        out["findings"].append(
+            f"Tasarım değeri mesnet/yük yüzlerinden en az {float(cfg['exclusion_mm']):.1f} mm uzaktan alındı. Bu "
+            "bölgenin içinde gerçek bir gerilme yığılması (mesnede yakın bir radyus, delik, kesit geçişi) varsa bu "
+            "değer onu kapsamaz: oradaki gerilme mesnedin idealleştirmesine bağlıdır. Böyle bir detay varsa mesnedi "
+            "gerçek bağlantıya göre modelle (cıvata delikleri, temas) ya da yük yolunu uzat.")
     if (not out.get("design_stress") and (out.get("singularity") or {}).get("kind") == "sınır şartı"
             and not out["quantities"]["von_mises_outside_zone"].get("values")):
         # Tekil tepe dışında aday yok: yüksek gerilmeli bölgenin tamamı mesnet/yük etki bölgesinde (NIST FTC-11,
