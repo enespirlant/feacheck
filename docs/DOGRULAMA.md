@@ -229,6 +229,37 @@ sayısından (V/N)^(1/3) alınır; Ansys'e verilen eleman boyu oranı 1,5 iken g
 çıktı, eleman boyuyla hesaplanan hızlar bu yüzden sistematik olarak düşük (K3'te 2,26). Rapor artık adım adım
 hızları da verir.
 
+### 4.9 Üçüncü tur: K7 burulma, CTC-03 sac kutu, kendi çizdiğim rover braketi (26.11)
+
+**K7, dolu mil burulması (tam çözüm).** Ø20×150 mil, bir uç ankastre, diğer uca 100 N·m (kıyas kurulumuna moment yükü
+eklendi). Saint-Venant burulmasında dairesel kesit çarpılmaz, ankastre uç çözümü bozmaz: τ = 16T/(πd³) = 63,66 MPa,
+σvM = √3·τ = 110,27 MPa; dış yüzde uç yer değiştirmesi TL/(GJ)·d/2 = 0,1241 mm.
+
+| | Tam çözüm | feacheck | Fark |
+|---|---|---|---|
+| σvM | 110,27 MPa | 110,82 MPa | %+0,5 |
+| u | 0,1241 mm | 0,1241 mm | %0,01 |
+
+Global tepe 114,3 → 112,4 → 110,8 yavaş iniyor (GCI %8,6, güven düşük, ihtiyatlı değer 120,3); bölge dışı 110,62
+(GCI %0,19, tam çözümden %+0,3). İlk koşu bir hata buldu: milin dış yüzeyi silindirik olduğu için araç onu çözülmemiş
+radyus sanıp yerel seri açtı. İlk düzeltme (dışbükey yüzlerde seri açma) yanlıştı: CTC-05'in kritik radyusu dışbükeydi
+ve gerçekten çözülmemişti. Doğru ayrım davranışta: tepe zaten oturmuşsa (son adımlar eşik/2'nin altında) seri açılmaz.
+
+**NIST CTC-03, 1,9 mm bükülmüş sac kutu (elle kurulum).** Katı elemanla düğüm sınırına sığması için eleman 2,8 mm'ye
+büyütüldü: kalınlık boyunca 0,7 eleman, kalite 0,055. Araç "güvenilir" diyordu. Artık kalınlık boyunca 1 elemanın
+altında karar "şüpheli" ve sac parça için yüzey (shell) modeli önerilir. İki flanşın ankastresi y yönünde net tepkinin
+%23'ü kadar iç kuvvet yarattı; eksen içi aşırı kısıtlama uyarısı doğru verildi.
+
+**Kendi çizdiğim nervürlü rover braketi** (taban 120×60×8, gövde 8 mm, üçgen nervür, gövde–taban R5, Ø12 pim, 4×Ø8,5;
+taban ankastre, pime +x 3 kN). Ankastre taban kenarı tekil (q = 0,50) ayrıldı; tasarım değeri bölge dışından 80,6 MPa
+(GCI %1,1). R5 radyusu tabana 8 mm uzaklıkta, 23,6 mm'lik dışlama bölgesinin içinde: bu değer o radyusu kapsamaz.
+Araç artık tasarım değeri bölge dışından alındığında bunu ve ne yapılması gerektiğini (gerçek bağlantıyı modelle)
+açıkça yazar.
+
+**CTC-05.** Bu koşuda global tepe salınımlı çıktı; radyus serisi yeniden çalıştı ama 2,62 → 2,80 → 2,92 MPa ile henüz
+yakınsamadı. Karar "şüpheli (mesh gerçekte incelmedi)". Radyus serisi artık global sonuç zayıfken (salınımlı/geniş)
+aday olarak değerlendirilir; temiz yakınsamış global seride (delikli plaka) dokunulmaz.
+
 ### 4.8 K6: Lamé kalın küre (26.11)
 
 Kalın cidarlı küre (ri = 50, ro = 100 mm), iç basınç 100 MPa; sekizde bir model, üç simetri düzlemi. Tam çözüm

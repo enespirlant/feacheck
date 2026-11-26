@@ -24,8 +24,8 @@ Mechanical 2024 R1 içinde tek düğmeyle çalışan, modeli değiştirmeden sis
 4. Her seviyede Zienkiewicz–Zhu (1987) enerji normu hata tahmincisini okur ve azalma hızını kuramsal
    h^min(p, λ) kestirimiyle karşılaştırır.
 
-Dokuz kıyas probleminde (Lamé silindiri ve küresi, NAFEMS LE1, simetrik ve tam modelli delikli levha, kademeli mil, konsol
-kiriş, keskin köşeli ve R5 radyuslu L-braket) sekizi önceden belirlenen toleransın içindedir. Dokuzuncuda (mil omzu)
+On kıyas probleminde (Lamé silindiri ve küresi, mil burulması, NAFEMS LE1, simetrik ve tam modelli delikli levha, kademeli mil, konsol
+kiriş, keskin köşeli ve R5 radyuslu L-braket) dokuzu önceden belirlenen toleransın içindedir. Onuncuda (mil omzu)
 mesh'ten bağımsız FEA değeri klasik Peterson eğrisinin %13,7 üstündedir; bu eğrilerin FEA'ya göre düşük kaldığı
 literatürde raporlanmıştır. Kt tabanlı referansların von Mises ile değil, tanımlandıkları en büyük asal gerilmeyle
 kıyaslanması gerektiği de bu vakada ortaya çıkmıştır (von Mises ile kıyas %+3,2 ile yanlışlıkla "geçiyordu"). Tam modelli delikli plakada GCI son üç seviyeden
@@ -34,7 +34,7 @@ kapsamamıştır; tüm seviyelere uydurulan en küçük kareler tahmininin ekstr
 referansla (125,32 MPa) örtüşmüş ve araç çelişkiyi çapraz kontrolde bildirmiştir.
 Bilerek bozulmuş kurulumlardan oluşan öz test kataloğunun R5 modelinde koşulan altı vakasının altısı doğru tespit edilmiştir.
 Kıyas ve öz test çalışmaları araçta beş hata ortaya çıkarmış ve bunlar düzeltilmiştir. Enerji normu hatasının azalma hızı
-tekillik kararını bağımsız olarak doğrulamış (düzgün vakalarda 2,7–3,2, ankastre tekilliğinde 0,95, keskin köşede 0,68); dokuz kıyas
+tekillik kararını bağımsız olarak doğrulamış (düzgün vakalarda 2,7–3,2, ankastre tekilliğinde 0,95, keskin köşede 0,68); on kıyas
 arayüzsüz Mechanical'da tek komutla yeniden koşulabilmektedir. Ayrıca Mechanical betik konsolunun satır izleme kipinin Python adımlarını
 ~1000 kat yavaşlattığı ölçülmüş, bu kip koşu süresince kapatılarak 116 bin düğümlü dört seviyeli bir koşunun süresi
 ~30 dakikadan 34 saniyeye indirilmiştir.
@@ -78,7 +78,7 @@ birleştirmektir.
 
 feacheck iki parçalıdır. Mechanical içinde IronPython 2.7 ile çalışan *şablon* modeli okur, mesh serisini çözer
 ve ham sonuçları JSON olarak yazar; dışarıda CPython ile çalışan *değerlendirici* kararları verir ve HTML raporu
-üretir. Ayrım, karar mantığının Ansys olmadan birim testlerle sınanmasını sağlar (178 test). Koşu öncesi bir giriş
+üretir. Ayrım, karar mantığının Ansys olmadan birim testlerle sınanmasını sağlar (181 test). Koşu öncesi bir giriş
 penceresi akma dayanımını (malzemeden ön dolu), isteğe bağlı el hesabını (10 hazır şablon), toleransları ve yorulma
 verisini alır.
 
@@ -266,7 +266,7 @@ kaldı. Sürenin tamamı artık mesh ve çözücüdedir.
 
 feacheck, FE kullanıcısının çoğunlukla atladığı çözüm doğrulama adımını tek düğmeye indirger ve "bu sayıya
 güvenebilir miyim?" sorusuna ölçülmüş bir belirsizlik, gerekçeli bir karar izi ve kaynaklı bir el hesabı kıyası
-ile cevap verir. Dokuz kıyas probleminin sekizinde sonuçlar referansın toleransı içinde kalmış, dokuzuncuda klasik referansın
+ile cevap verir. On kıyas probleminin dokuzunda sonuçlar referansın toleransı içinde kalmış, onuncuda klasik referansın
 bilinen sapması ölçülmüş, tekillikler gerçek
 gerilmelerden doğru ayrılmış ve araç kendi hatalarını kıyas çalışması sırasında ortaya çıkarmıştır.
 

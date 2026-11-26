@@ -12,8 +12,8 @@ modeli değiştirmeden bir mesh serisi çözüyor ve tek sayfalık bir doğrulam
 - Sonucu hazır el hesabı şablonlarıyla (Peterson, Roark, Lamé…) karşılaştırıyor
 - Kurulumu denetliyor: eksik mesnet, aşırı kısıtlama, lineer eleman, kalınlık boyunca tek eleman, varsayılan malzeme
 
-Dokuz kıyas probleminde (Lamé silindiri ve küresi, NAFEMS LE1, iki delikli levha, kademeli mil, konsol kiriş, iki L-braket)
-sekizi toleransın içinde. Dokuzuncusu daha ilginç: mil omzunda FEA değeri klasik Peterson eğrisinin %13,7
+On kıyas probleminde (Lamé silindiri ve küresi, mil burulması, NAFEMS LE1, iki delikli levha, kademeli mil, konsol kiriş, iki L-braket)
+dokuzu toleransın içinde. Onuncusu daha ilginç: mil omzunda FEA değeri klasik Peterson eğrisinin %13,7
 üstünde çıktı ve ayrı bir 2B eksenel simetrik model aynı değeri ±%0,1 ile verdi. Önce %3,2 ile "geçiyordu",
 çünkü von Mises'i kıyaslıyordum; Kt ise en büyük asal gerilmeye göre tanımlı. Literatürde bu eğrilerle sonlu
 eleman arasında %5 ile %24 arasında farklar raporlanmış; farkın kaynağını kesinleştiremedim ve öyle yazdım.
@@ -25,7 +25,7 @@ eleman arasında %5 ile %24 arasında farklar raporlanmış; farkın kaynağın�
    aracını da doğrulamak gerekiyor.
 
 Bir de performans notu: Mechanical'ın betik konsolu her Python satırını izliyor; bunu koşu süresince kapatınca
-116 bin düğümlü dört seviyeli kontrol 30 dakikadan 34 saniyeye indi. Şimdi dokuz kıyas ve 12 kör test parçası arayüzsüz Mechanical'da tek
+116 bin düğümlü dört seviyeli kontrol 30 dakikadan 34 saniyeye indi. Şimdi on kıyas ve 15 kör test parçası arayüzsüz Mechanical'da tek
 komutla yeniden koşuluyor (~5 dakika).
 
 İKA ve rover parçalarımda kullanmak için başladım; MIT lisansıyla açık:
