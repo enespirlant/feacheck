@@ -260,6 +260,13 @@ açıkça yazar.
 yakınsamadı. Karar "şüpheli (mesh gerçekte incelmedi)". Radyus serisi artık global sonuç zayıfken (salınımlı/geniş)
 aday olarak değerlendirilir; temiz yakınsamış global seride (delikli plaka) dokunulmaz.
 
+**Radyus serisinin genelleştirilmesi ve tam regresyon.** Radyus serisi artık global sonuç zayıfken de aday: NIST FTC-06'da
+global seri %23,6 belirsizlikle değer veremezken bir radyus 9,64 → 9,30 → 9,25 MPa ile yakınsadı (GCI %0,45);
+FTC-07'de global mesh bir radyustaki tepeyi kaçırmıştı (15,2 MPa), yerel seri 21,34 → 21,55 MPa buldu. Radyus
+tepesinin mesnet/yük yüzüne uzaklığı da ölçülür; etki bölgesindeyse güven düşük ve açıklama: FTC-10'da radyus
+ankastre tabana 0,1 mm uzaklıktaydı. Bu turun sonundaki tam regresyonda (25 vaka) referanslı on kıyasın sonuçları
+değişmedi.
+
 ### 4.8 K6: Lamé kalın küre (26.11)
 
 Kalın cidarlı küre (ri = 50, ro = 100 mm), iç basınç 100 MPa; sekizde bir model, üç simetri düzlemi. Tam çözüm
