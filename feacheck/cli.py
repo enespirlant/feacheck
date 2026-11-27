@@ -36,6 +36,8 @@ def main(argv=None):
     sub.add_parser("init", help="bu klasörü feacheck projesi yap")
     sub.add_parser("build-button", help="(buton kullanır) güncel buton scriptini üret")
     sub.add_parser("build-selftest", help="(öz test butonu kullanır) güncel öz test scriptini üret")
+    kl = sub.add_parser("kalibrasyon", help="belirsizlik bandı kalibrasyonu: tam çözümlü parametrik vakalar")
+    kl.add_argument("islem", choices=["hazirla", "batch", "ozet"])
     ky = sub.add_parser("kiyas", help="kıyas seti: hazırla (STEP + elhesap + Mechanical scripti) ya da özet")
     ky.add_argument("islem", choices=["hazirla", "ozet", "batch", "oztest"])
     ky.add_argument("--vaka", nargs="*", default=None, help="(batch) yalnız bu kıyaslar, ör. K3_delikli_levha")
@@ -106,6 +108,39 @@ Raporlar ve geçmiş: {r['home']}   (feacheck log ile listele)
     if a.cmd == "build-selftest":
         from .app import build_selftest
         build_selftest()
+        return 0
+    if a.cmd == "kalibrasyon":
+        from . import kalibrasyon as C
+        from . import kiyas as K
+        home = Store.default().root
+        if a.islem == "hazirla":
+            print("\n".join(C.hazirla(home)))
+            return 0
+        C.register()
+        if a.islem == "batch":
+            for r in K.batch(home, list(C.VAKALAR)):
+                print(f"{r['ad']:<22} {'tamam' if r['ok'] else 'HATA'}  {r['sure_s']:.0f} s")
+        res = []
+        for f in sorted((home / ".feacheck" / "runs").glob("*/result.json")):
+            try:
+                res.append(json.loads(f.read_text(encoding="utf-8")))
+            except (OSError, ValueError):
+                pass
+        k = C.kapsama(res)
+        lines = ["| Vaka | Tam çözüm [MPa] | FEA [MPa] | Hata | Bildirilen U | Kapsıyor | Tasarım ≥ tam çözüm |",
+                 "|---|---|---|---|---|---|---|"]
+        for x in k["rows"]:
+            if x.get("fea") is None:
+                lines.append(f"| {x['ad']} | {x['ref']:.2f} | – | | | | |")
+                continue
+            lines.append(f"| {x['ad']} | {x['ref']:.2f} | {x['fea']:.2f} | %{x['hata_pct']:+.2f} | %{x['U_pct']:.2f} | "
+                         f"{'✓' if x['kapsar'] else '✗'} | {'✓' if x['ihtiyatli'] else '✗'} |")
+        lines.append("")
+        lines.append(f"Kapsama: {k['kapsanan']}/{k['n']}, tasarım değeri tam çözümün üstünde: {k['ihtiyatli']}/{k['n']}, "
+                     f"en büyük |hata| %{(k['max_hata_pct'] or 0):.2f}")
+        md = "\n".join(lines).replace(".", ",")
+        (home / "kalibrasyon_ozet.md").write_text(md + "\n", encoding="utf-8")
+        print(md)
         return 0
     if a.cmd == "kiyas":
         from . import kiyas as K

@@ -13,10 +13,11 @@ tasarımda **hangi değeri** kullanmalısın ve kurulumda **hangi hatalar** var.
 | | |
 |---|---|
 | **9 / 10** kıyas toleransın içinde; 10.su bilinen bir referans sapması | Lamé silindir ve küre, mil burulması, NAFEMS LE1, iki delikli levha, konsol kiriş, iki L-braket ✓; mil omzunda FEA, klasik Peterson Kt'den %13,7 yüksek (literatürde bu eğrilerin %24'e kadar düşük kaldığı raporlanmış) |
-| **3 bağımsız** sayısal belirsizlik tahmini ve çapraz kontrol | GCI (Celik 2008), en küçük kareler (Eça & Hoekstra 2014), ZZ enerji normu (Zienkiewicz & Zhu 1987). Delikli plakada GCI %0,19 ile gerçek hatayı (%1,7) kaçırdı; LSR'nin h→0 değeri 125,33 MPa, Peterson 125,32 MPa |
+| **3 bağımsız** sayısal belirsizlik tahmini ve çapraz kontrol | GCI (Celik 2008), en küçük kareler (Eça & Hoekstra 2014), ZZ enerji normu (Zienkiewicz & Zhu 1987). Delikli plakada GCI %0,19 ile gerçek hatayı (%1,7) kaçırdı (27.11 kuralıyla %1,27, yine dar); LSR'nin h→0 değeri 125,33 MPa, Peterson 125,32 MPa |
 | **~30 dk → 34 s** | 116 bin düğümlü dört seviyeli koşu; Mechanical konsolunun satır izleme kipi kapatılarak |
 | **Arayüzsüz regresyon** | `feacheck kiyas batch`: 10 referanslı kıyası ve 15 kör testi STEP'ten kurup Mechanical'da `-b` kipinde koşar; `kiyas oztest` öz test kataloğunu koşar |
-| **181** birim testi | karar mantığı Ansys olmadan sınanır; yayımlanmış örnekler (Celik Tablo 1, ITTC) yeniden üretilir |
+| **13 / 13** tam çözümde bant hatayı kapsıyor | 9'u otomatik üretilen 13 tam çözümlü vakada (Lamé silindir/küre, dolu/boru mil) bildirilen belirsizlik gerçek hatayı kapsıyor. Kalibrasyon öncesi 8/13'tü; düzeltme Eça & Hoekstra'nın p > 2,1 kuralı. Örneklem içi sonuç: `feacheck kalibrasyon` |
+| **187** birim testi | karar mantığı Ansys olmadan sınanır; yayımlanmış örnekler (Celik Tablo 1, ITTC) yeniden üretilir |
 
 ![K3 raporu](docs/gorseller/rapor_k3.png)
 
@@ -49,15 +50,17 @@ Ansys 2024 R1. Geometriler betikle üretildi, araç hiçbir ayar değiştirilmed
 | Vaka | Referans [MPa] | feacheck [MPa] | Büyüklük | Fark | GCI |
 |---|---|---|---|---|---|
 | K1 Lamé kalın silindir | 233,3 (tam çözüm) | 233,16 | von Mises | %−0,06 | %0,08 |
-| K2 NAFEMS LE1 | 92,7 (hedef) | 92,69 | von Mises | %−0,01 | %0,10 |
+| K2 NAFEMS LE1 | 92,7 (hedef) | 92,69 | von Mises | %−0,01 | %0,53 ‡ |
 | K3 delikli levha | 167,6 (Peterson Kt) | 171,3 | S1 | %+2,2 | %2,85 (LSR %1,0) |
 | K4 kademeli mil | 148,0 (Roark/Peterson Kt) | 168,3 (radyus serisi) | S1 | **%+13,7** † | %0,03 |
 | K5 konsol kiriş | 277,7 (x = 14,9 mm'de kiriş teorisi) | 278,75 | von Mises | %+0,4 | %0,57 |
-| K6 Lamé kalın küre | 171,43 (tam çözüm) | 171,24 | von Mises | %−0,11 | %0,14 |
+| K6 Lamé kalın küre | 171,43 (tam çözüm) | 171,24 | von Mises | %−0,11 | %0,45 ‡ |
 | K7 mil burulması | 110,27 (tam çözüm) | 110,82 | von Mises | %+0,5 | %8,6 (bölge dışı 110,62: %0,19) |
 | L-braket keskin köşe | 133,3 (kiriş teorisi, köşeden uzakta) | 133,7 | von Mises | %+0,3 | %0,05 |
 | L-braket R5 | 168–201 (Peterson Kt / Winkler) | 200,9 (radyus serisi, 6 seviye) | S1 | aralıkta | %0,51 |
-| Delikli plaka, tam model, bir uç ankastre | 125,3 (Peterson Kt) | 130,4 | S1 | %+4,1 | %0,19 (LSR %2,45) |
+| Delikli plaka, tam model, bir uç ankastre | 125,3 (Peterson Kt) | 130,4 | S1 | %+4,1 | %1,27 ‡ (LSR %2,45) |
+
+‡ 27.11 kalibrasyonundan sonra (görünen mertebe p > 2,1 → p = 2, Fs = 3); önceki değerler %0,10 / %0,14 / %0,19. Hiçbir vakanın kararı değişmedi.
 
 **Kıyaslanan büyüklük.** Peterson/Roark Kt'leri en büyük asal gerilmeye (S1) göre tanımlıdır; feacheck bu
 referansları von Mises tepesinin düğümündeki S1 ile kıyaslar. Çok eksenli tepede ikisi farklıdır: mil omzunda
@@ -73,7 +76,7 @@ olarak ayırdı ve değeri dışlama bölgesinin dışından aldı. Keskin köş
 90° köşe değeri 0,455. ZZ enerji hatasının azalma hızı bağımsız bir çapraz kontrol veriyor: düzgün vakalarda
 k = 2,7–3,2, çözülmemiş radyusta (K4 global) 1,2, ankastre tekilliğinde (K5) 0,95, keskin köşede 0,68 (kuram 0,545). On kıyas ve 15 kör test `feacheck kiyas batch`
 ile arayüzsüz Mechanical'da tek komutla yeniden koşulur (referanslı on kıyas ~8 dk). Kıyaslar, öz test ve kör testler araçta 20 hata buldu; hepsi düzeltildi ve DOGRULAMA'da tek tek yazılı.
-**GCI'nin iyimser kaldığı vaka.** Tam modelli delikli plakada GCI son üç seviyeden p = 3,8 bulup belirsizliği %0,19'a indirdi; gerçek hata %1,7. Dört seviyenin hepsine uydurulan LSR'nin h→0 değeri 125,33 MPa, Peterson 125,32 MPa. Çapraz kontrol bunu yakalar, güveni düşürür ve LSR bandını kullanır:
+**GCI'nin iyimser kaldığı vaka.** Tam modelli delikli plakada GCI son üç seviyeden p = 3,8 bulup belirsizliği %0,19'a indirdi; gerçek hata %1,7. Dört seviyenin hepsine uydurulan LSR'nin h→0 değeri 125,33 MPa, Peterson 125,32 MPa. 27.11 kalibrasyonundan sonra GCI bu vakada p'yi 2'ye indirip Fs = 3 alıyor ve %1,27 veriyor: daha dürüst ama hâlâ %1,7'nin altında. Çapraz kontrol bunu yakalar, güveni düşürür ve LSR bandını kullanır:
 
 ![delikli plaka çapraz kontrol](docs/gorseller/rapor_plaka.png)
 

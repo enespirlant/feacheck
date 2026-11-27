@@ -263,3 +263,8 @@ Kaba mesh'te radyusun çokgen gibi temsil edilmesi tepeyi biraz şişiriyor olab
 - Yapılanlar: K7 mil burulması (tam çözüm; kıyasa moment yükü desteği) %+0,5; NIST CTC-03 elle kuruldu (1,9 mm sac → 'kalınlık < 1 eleman → şüpheli + shell önerisi'); kendi çizdiğim nervürlü rover braketi (dışlama bölgesi uyarısı); radyus serisi: tepe oturmuşsa açılmaz (dışbükey kuralı denenip geri alındı, CTC-05 dışbükey radyusu gerçekten çözülmemişti), zayıf global sonuçta aday (FTC-06 GCI %23,6 → radyus %0,45; FTC-07 kaçırılan tepe 21,6 MPa), radyus tepesi mesnet bölgesindeyse güven düşük (FTC-10). Tam regresyon (25 vaka): referanslı 10 kıyas değişmedi (9/10 + K4). 181 test.
 - Takılanlar: CTC-05 radyus serisi bu koşuda yakınsamadı (şüpheli), mesh gerçekte incelmiyor.
 - Sıradaki: kullanıcının rover parçası, K4 için Peterson güncel baskı.
+
+## 2026-11-27
+- Yapılanlar: Belirsizlik kalibrasyonu — 9 otomatik tam çözümlü vaka (Lamé silindir/küre, dolu/boru mil) + K1/K2/K6/K7 arayüzsüz koşuldu. Bildirilen bant gerçek hatayı 8/13 vakada kapsıyordu; kapsamayanların hepsinde p > 2 (2,6–3,4). GCI'ye Eça & Hoekstra p > 2,1 kuralı (p = 2, Fs = 3) → 13/13, hiçbir kıyasın kararı değişmedi. Raporda el hesabı farkı sayısal / model biçimi diye ayrıldı. `feacheck kalibrasyon` komutu. 187 test. DOGRULAMA §4.10.
+- Takılanlar: sonuç örneklem içi (13/13 → %95 alt güven sınırı ≈ %79); tasarım değeri 4 vakada tam çözümün biraz altında (≤ %0,84).
+- Sıradaki: kalibrasyon setini büyütmek (farklı mesh/geometri, örneklem dışı vakalar), "değer + U" ihtiyatlı tasarım değerini raporda öne çıkarmak, kullanıcının rover parçası.

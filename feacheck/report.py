@@ -222,7 +222,30 @@ def _gci_steps(qd: dict, hs: list[float]) -> str:
             + "</table>" + note)
 
 
-def _handcalc_section(hc: dict | None) -> str:
+def _u_num_pct(result: dict, ds: dict) -> float | None:
+    """Sayısal belirsizlik: GCI ile güvenilir LSR'nin büyüğü (kalibrasyonda kullanılan tanımla aynı)."""
+    g = ds.get("gci_pct")
+    if g is None:
+        return None
+    L = ((result.get("quantities") or {}).get(ds.get("source") or "") or {}).get("lsr") or {}
+    return max(g, L.get("U_pct") or 0.0) if L.get("reliable") else g
+
+
+def _split_text(hc: dict, u: float | None) -> str:
+    """El hesabı farkını sayısal (mesh) ve model biçimi/referans kısmına ayırır (ASME V&V 20 mantığı)."""
+    d = hc.get("diff_pct")
+    if hc.get("kind") == "range" or d is None or u is None:
+        return ""
+    if abs(d) <= u:
+        return (f"<p class='sub'>Farkın ayrışması: |%{tr(abs(d), 3)}| ≤ sayısal belirsizlik %{tr(u, 3)}. Fark mesh "
+                "hatasıyla açıklanabiliyor; model ile el hesabı arasında ayrıca bir uyumsuzluk görünmüyor.</p>")
+    return (f"<p class='sub'>Farkın ayrışması: sayısal (mesh) kısmı en fazla %{tr(u, 3)}; kalan en az "
+            f"%{tr(abs(d) - u, 3)} <b>model biçimi / referans farkı</b>: modelin idealleştirmesi (mesnet, yük, "
+            "geometri) ya da el hesabının yaklaşıklığı (Kt eğrisi, kiriş teorisi). Mesh inceltmek bu kısmı "
+            "kapatmaz.</p>")
+
+
+def _handcalc_section(hc: dict | None, u_num: float | None = None) -> str:
     if not hc:
         return ""
     ref = (f"{tr(hc['low'])}–{tr(hc['high'])} MPa aralığı" if hc["kind"] == "range" else
@@ -233,6 +256,7 @@ def _handcalc_section(hc: dict | None) -> str:
     return (f"<h2 id='elhesap'>El hesabıyla karşılaştırma</h2>"
             f"<p>FEA ({html.escape(hc['fea_kind'])}) <b>{tr(hc['fea_mpa'])} MPa</b>, el hesabı {ref}: <b>{verdict}</b>.</p>"
             + (f"<p class='sub'>{html.escape(str(hc['note']))}</p>" if hc.get("note") else "")
+            + _split_text(hc, u_num)
             + _sablon_line(hc)
             + f"<p class='sub'>{why}Karşılaştırma girişi: {_hc_source(hc)}. Hesap formülleri "
             "ve kaynakları feacheck/handcalc.py ve feacheck/sablonlar.py içinde.</p>")
@@ -749,7 +773,7 @@ footer{{margin-top:40px;color:var(--mute);font-size:13px}}
 <h2 id="kontroller">Kontroller</h2><ul class="checks">{checks_html}</ul>
 {('<h2>Hatalar</h2><ul>' + errs + '</ul>') if errs else ''}
 <h2>Bulgular ve yapılacaklar</h2><ul class="todo">{todo or '<li>Yapılacak bir şey yok.</li>'}</ul>
-{_handcalc_section(hc)}
+{_handcalc_section(hc, _u_num_pct(result, ds) if ds else None)}
 {_budget_section(result.get('uncertainty_budget'))}
 {_fatigue_section(result.get('fatigue'))}
 <h2 id="yakinsama">Sahte tepe mi, gerçek gerilme mi?</h2>

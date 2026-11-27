@@ -1,5 +1,16 @@
 # Değişiklik günlüğü
 
+## Yayımlanmamış (2026-11-27)
+
+### Eklendi
+- **Belirsizlik kalibrasyonu** (`feacheck kalibrasyon hazirla|batch|ozet`, `feacheck/kalibrasyon.py`): dokuz
+  otomatik tam çözümlü vaka + K1/K2/K6/K7; bildirilen bandın gerçek hatayı kapsama oranı.
+- **Raporda farkın ayrışması:** el hesabı farkı sayısal (≤ U) ve model biçimi/referans kısmına ayrılır.
+
+### Değişti
+- **GCI:** görünen mertebe p > 2,1 ise p = 2 ve Fs = 3 (Eça & Hoekstra 2014). Kapsama 8/13 → 13/13; hiçbir
+  kıyasın kararı değişmedi.
+
 ## 0.3.0 (2026-11-25)
 
 ### Eklendi

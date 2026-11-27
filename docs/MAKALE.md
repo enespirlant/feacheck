@@ -78,7 +78,7 @@ birleştirmektir.
 
 feacheck iki parçalıdır. Mechanical içinde IronPython 2.7 ile çalışan *şablon* modeli okur, mesh serisini çözer
 ve ham sonuçları JSON olarak yazar; dışarıda CPython ile çalışan *değerlendirici* kararları verir ve HTML raporu
-üretir. Ayrım, karar mantığının Ansys olmadan birim testlerle sınanmasını sağlar (181 test). Koşu öncesi bir giriş
+üretir. Ayrım, karar mantığının Ansys olmadan birim testlerle sınanmasını sağlar (187 test). Koşu öncesi bir giriş
 penceresi akma dayanımını (malzemeden ön dolu), isteğe bağlı el hesabını (10 hazır şablon), toleransları ve yorulma
 verisini alır.
 

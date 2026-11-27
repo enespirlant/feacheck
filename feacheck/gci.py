@@ -14,6 +14,8 @@ FS = 1.25          # mertebesi doğrulanmış 3+ mesh (Roache 1998)
 FS_WEAK = 3.0      # görünen mertebe beklenen aralığın dışında
 P_MIN, P_MAX = 0.5, 4.0
 P_LOW = 1.0        # kuadratik elemanda gerilmenin beklenen mertebesi ≈ 2; p < 1 doğrulanmamış mertebe sayılır
+P_TH = 2.0         # kuadratik (tet10/hex20) elemanda gerilmenin kuramsal mertebesi
+P_FS = 2.1         # Fs = 1,25 için üst sınır (Eça & Hoekstra 2014, lsr.py ile aynı kural)
 
 
 def rep_h(nodes: int) -> float:
@@ -58,7 +60,14 @@ def gci3(phi: list[float], h: list[float]) -> dict:
     non_asym = not (P_MIN <= p <= P_MAX)
     p = min(max(p, P_MIN), P_MAX)
     low_order = (not non_asym) and p < P_LOW
-    fs = FS_WEAK if (non_asym or low_order) else FS
+    # Kuramsal mertebenin üstünde görünen p, Richardson hatasını küçümser (seri asimptotik değil). Eça & Hoekstra
+    # (2014) kuralı: p kuramsal değere indirilir, Fs = 3. Kalibrasyon (27.11, 13 tam çözümlü vaka, docs/DOGRULAMA
+    # §4.10): kural olmadan bildirilen bant gerçek hatayı 8/13 vakada kapsıyordu; dışarıda kalan beşinin görünen
+    # mertebesi 2,6-3,4 idi. Kuralla 13/13 (aynı vakalarla ayarlandığı için örneklem içi sonuç).
+    above_th = (not non_asym) and p > P_FS
+    if above_th:
+        p = P_TH
+    fs = FS_WEAK if (non_asym or low_order or above_th) else FS
     ea21 = abs((f1 - f2) / f1) if abs(f1) > 1e-30 else 0.0
     ext = (r21 ** p * f1 - f2) / (r21 ** p - 1)
     gci = fs * ea21 / (r21 ** p - 1)
@@ -70,6 +79,11 @@ def gci3(phi: list[float], h: list[float]) -> dict:
         res["low_order"] = True
         res["note"] = (f"Görünen mertebe p = {p:.2f}, beklenen mertebenin (kuadratik elemanda gerilme için ≈ 2) çok "
                        f"altında: yakınsama zayıf doğrulanmış, Fs = {FS_WEAK:g} alındı (Roache 1998).")
+    if above_th:
+        res["above_formal"] = True
+        res["p_raw"] = round(p_raw, 3)
+        res["note"] = (f"Görünen mertebe p = {p_raw:.2f}, kuramsal mertebenin (≈ 2) üstünde: Richardson hatası "
+                       f"küçümsenebilir; p = {P_TH:g} ve Fs = {FS_WEAK:g} alındı (Eça & Hoekstra 2014).")
     if non_asym:
         res["non_asymptotic"] = True
         res["p_raw"] = round(p_raw, 3)

@@ -229,6 +229,34 @@ sayısından (V/N)^(1/3) alınır; Ansys'e verilen eleman boyu oranı 1,5 iken g
 çıktı, eleman boyuyla hesaplanan hızlar bu yüzden sistematik olarak düşük (K3'te 2,26). Rapor artık adım adım
 hızları da verir.
 
+### 4.10 Belirsizlik bandının kalibrasyonu: 13 tam çözüm (27.11)
+
+Soru: bildirilen sayısal belirsizlik U, gerçek hatayı kapsıyor mu? Yaklaşık referanslar (Kt eğrisi, kiriş teorisi)
+burada kullanılmadı; onların farkı model biçimi hatasıdır ve kalibrasyonu bozar. Vakalar: K1, K2, K6, K7 ve
+`feacheck/kalibrasyon.py` ile otomatik üretilen dokuz vaka (Lamé açık uçlu silindir ri/ro = 0,8 / 0,5 / 0,25; Lamé
+küre 0,8 / 0,33; dolu mil D = 10 ve 40; boru mil d/D = 0,5 ve 0,85). Geometri cadquery ile, sınır şartları yüz
+merkezi/alanıyla, koşu `feacheck kalibrasyon batch` ile arayüzsüz (vaka başına ~30 s).
+U = GCI; güvenilir LSR daha büyükse o.
+
+| Durum | Kapsama | En büyük \|hata\| | Kapsamayan vakalar |
+|---|---|---|---|
+| Önce (Celik GCI, p ∈ [0,5; 4] → Fs 1,25) | 8 / 13 | %0,84 | silindir ince/orta, küre kalın (%−0,84, U %0,21), dolu mil ince (%+0,75, U %0,43) ve kalın (%+0,32, U %0,10) |
+| Sonra (p > 2,1 → p = 2, Fs = 3) | 13 / 13 | %0,84 | – (en sıkı: K1 %0,07 / U %0,08) |
+
+Teşhis: kapsamayan beş vakanın hepsinde görünen mertebe kuramsal değerin (kuadratik elemanda gerilme için 2)
+üstündeydi (p = 2,6–3,4). Richardson bu durumda hatayı küçümser. Eça & Hoekstra (2014) ve araçtaki LSR'nin zaten
+uyguladığı kural GCI'ye de uygulandı. Kural 13 vakanın 11'inde devreye giriyor: gerilme tepeleri bu mesh
+aralığında genellikle asimptotik değil.
+
+Dürüst sınırlar:
+- Sonuç örneklem içi: kural aynı vakalara bakılarak seçildi (ama serbest parametre yok, literatürdeki kural).
+  13/13 için kapsama oranının %95 tek taraflı alt güven sınırı 0,05^(1/13) ≈ %79; %95 iddiası için daha çok vaka gerekir.
+- Bant hatayı kapsıyor ama tasarım değeri (ince mesh / ekstrapolasyon) 13 vakanın 4'ünde tam çözümün biraz altında
+  (en çok %0,84). İhtiyatlı değer için "değer + U" kullanılmalı; rapor U'yu ayrı verir.
+- Regresyon: 25 kıyas/kör vakanın hiçbirinde karar ve güven değişmedi; değişen yalnız bant
+  (K2 %0,10 → %0,53, K6 %0,14 → %0,45, delikli plaka %0,19 → %1,27; plakada gerçek hata %1,7, LSR yine gerekli).
+- Rapor artık el hesabı farkını ikiye ayırır: sayısal kısım (≤ U) ve kalan model biçimi/referans farkı.
+
 ### 4.9 Üçüncü tur: K7 burulma, CTC-03 sac kutu, kendi çizdiğim rover braketi (26.11)
 
 **K7, dolu mil burulması (tam çözüm).** Ø20×150 mil, bir uç ankastre, diğer uca 100 N·m (kıyas kurulumuna moment yükü
