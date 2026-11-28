@@ -16,7 +16,7 @@ tasarımda **hangi değeri** kullanmalısın ve kurulumda **hangi hatalar** var.
 | **3 bağımsız** sayısal belirsizlik tahmini ve çapraz kontrol | GCI (Celik 2008), en küçük kareler (Eça & Hoekstra 2014), ZZ enerji normu (Zienkiewicz & Zhu 1987). Delikli plakada GCI %0,19 ile gerçek hatayı (%1,7) kaçırdı (27.11 kuralıyla %1,27, yine dar); LSR'nin h→0 değeri 125,33 MPa, Peterson 125,32 MPa |
 | **~30 dk → 34 s** | 116 bin düğümlü dört seviyeli koşu; Mechanical konsolunun satır izleme kipi kapatılarak |
 | **Arayüzsüz regresyon** | `feacheck kiyas batch`: 10 referanslı kıyası ve 15 kör testi STEP'ten kurup Mechanical'da `-b` kipinde koşar; `kiyas oztest` öz test kataloğunu koşar |
-| **13 / 13** tam çözümde bant hatayı kapsıyor | 9'u otomatik üretilen 13 tam çözümlü vakada (Lamé silindir/küre, dolu/boru mil) bildirilen belirsizlik gerçek hatayı kapsıyor. Kalibrasyon öncesi 8/13'tü; düzeltme Eça & Hoekstra'nın p > 2,1 kuralı. Örneklem içi sonuç: `feacheck kalibrasyon` |
+| **13 / 13** tam çözümde bant hatayı kapsıyor | 9'u otomatik üretilen 13 tam çözümlü vakada (Lamé silindir/küre, dolu/boru mil) bildirilen belirsizlik gerçek hatayı kapsıyor. Kalibrasyon öncesi 8/13'tü; düzeltme Eça & Hoekstra'nın p > 2,1 kuralı. Örneklem içi sonuç: `feacheck kalibrasyon`. Kuralı görmemiş 8 vakalık kör sette 4/8: uç etkisi olmayan 4 vakanın hepsi kapsandı, uç bölgesinden okunan 4 tepe model biçimi farkı (tasarım değeri 8/8 ihtiyatlı; DOGRULAMA §4.11) |
 | **187** birim testi | karar mantığı Ansys olmadan sınanır; yayımlanmış örnekler (Celik Tablo 1, ITTC) yeniden üretilir |
 
 ![K3 raporu](docs/gorseller/rapor_k3.png)

@@ -56,3 +56,25 @@ def test_rapor_farki_sayisal_ve_model_bicimi_diye_ayirir():
     assert "model biçimi" in R._split_text({"kind": "value", "diff_pct": 4.08}, 2.45)
     assert "mesh hatasıyla açıklanabiliyor" in R._split_text({"kind": "value", "diff_pct": -0.5}, 1.0)
     assert R._split_text({"kind": "range", "diff_pct": None}, 1.0) == ""
+
+
+def test_kor_referanslari_el_formulleriyle_ayni():
+    # dış basınçlı silindir, iç yüzey: |σθ| = 2 po ro²/(ro² − ri²)
+    assert C._ref_lame_genel({"ri": 30.0, "ro": 50.0, "po": 50.0})["gerilme"] == pytest.approx(156.25)
+    # yalnız iç basınçta genel formül eski Lamé ile aynı
+    assert C._ref_lame_genel({"ri": 30.0, "ro": 60.0, "pi": 100.0})["gerilme"] == pytest.approx(233.333, abs=1e-3)
+    # dış basınçlı küre: 1,5 po ro³/(ro³ − ri³)
+    assert C._ref_kure_genel({"ri": 30.0, "ro": 50.0, "po": 60.0})["gerilme"] == pytest.approx(
+        1.5 * 60 * 50 ** 3 / (50 ** 3 - 30 ** 3))
+    # kare burulma: τ = T/(0,208 a³) (Roark, 3 hane)
+    v = C._ref_dikdortgen_burulma({"a": 30.0, "b": 30.0, "T": 300000.0})["gerilme"]
+    assert v == pytest.approx(math.sqrt(3) * 300000 / (0.208 * 30 ** 3), rel=2e-3)
+    # 2:1 dikdörtgen: α = 0,246 (Roark)
+    v = C._ref_dikdortgen_burulma({"a": 40.0, "b": 20.0, "T": 200000.0})["gerilme"]
+    assert v == pytest.approx(math.sqrt(3) * 200000 / (0.246 * 40 * 20 ** 2), rel=3e-3)
+
+
+def test_kor_vakalari_kalibrasyon_vakalariyla_cakismaz():
+    assert not set(C.KOR_VAKALAR) & set(C.VAKALAR)
+    adlar = [a.lower() for a in list(C.KOR_VAKALAR) + list(C.VAKALAR)]
+    assert not any(a != b and a in b for a in adlar for b in adlar)   # ad eşleşmesi alt dizgiyle yapılıyor

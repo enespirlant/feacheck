@@ -38,6 +38,7 @@ def main(argv=None):
     sub.add_parser("build-selftest", help="(öz test butonu kullanır) güncel öz test scriptini üret")
     kl = sub.add_parser("kalibrasyon", help="belirsizlik bandı kalibrasyonu: tam çözümlü parametrik vakalar")
     kl.add_argument("islem", choices=["hazirla", "batch", "ozet"])
+    kl.add_argument("--kor", action="store_true", help="kör doğrulama seti (kural ayarında kullanılmamış vakalar)")
     ky = sub.add_parser("kiyas", help="kıyas seti: hazırla (STEP + elhesap + Mechanical scripti) ya da özet")
     ky.add_argument("islem", choices=["hazirla", "ozet", "batch", "oztest"])
     ky.add_argument("--vaka", nargs="*", default=None, help="(batch) yalnız bu kıyaslar, ör. K3_delikli_levha")
@@ -114,11 +115,11 @@ Raporlar ve geçmiş: {r['home']}   (feacheck log ile listele)
         from . import kiyas as K
         home = Store.default().root
         if a.islem == "hazirla":
-            print("\n".join(C.hazirla(home)))
+            print("\n".join(C.hazirla(home, a.kor)))
             return 0
-        C.register()
+        adlar = C.register(a.kor)
         if a.islem == "batch":
-            for r in K.batch(home, list(C.VAKALAR)):
+            for r in K.batch(home, adlar):
                 print(f"{r['ad']:<22} {'tamam' if r['ok'] else 'HATA'}  {r['sure_s']:.0f} s")
         res = []
         for f in sorted((home / ".feacheck" / "runs").glob("*/result.json")):
@@ -126,7 +127,7 @@ Raporlar ve geçmiş: {r['home']}   (feacheck log ile listele)
                 res.append(json.loads(f.read_text(encoding="utf-8")))
             except (OSError, ValueError):
                 pass
-        k = C.kapsama(res)
+        k = C.kapsama(res, adlar if a.kor else None)
         lines = ["| Vaka | Tam çözüm [MPa] | FEA [MPa] | Hata | Bildirilen U | Kapsıyor | Tasarım ≥ tam çözüm |",
                  "|---|---|---|---|---|---|---|"]
         for x in k["rows"]:
@@ -139,7 +140,7 @@ Raporlar ve geçmiş: {r['home']}   (feacheck log ile listele)
         lines.append(f"Kapsama: {k['kapsanan']}/{k['n']}, tasarım değeri tam çözümün üstünde: {k['ihtiyatli']}/{k['n']}, "
                      f"en büyük |hata| %{(k['max_hata_pct'] or 0):.2f}")
         md = "\n".join(lines).replace(".", ",")
-        (home / "kalibrasyon_ozet.md").write_text(md + "\n", encoding="utf-8")
+        (home / ("kor_dogrulama_ozet.md" if a.kor else "kalibrasyon_ozet.md")).write_text(md + "\n", encoding="utf-8")
         print(md)
         return 0
     if a.cmd == "kiyas":

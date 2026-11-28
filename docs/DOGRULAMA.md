@@ -229,6 +229,46 @@ sayısından (V/N)^(1/3) alınır; Ansys'e verilen eleman boyu oranı 1,5 iken g
 çıktı, eleman boyuyla hesaplanan hızlar bu yüzden sistematik olarak düşük (K3'te 2,26). Rapor artık adım adım
 hızları da verir.
 
+### 4.11 Kör doğrulama: kalibrasyonda kullanılmamış 8 tam çözüm (28.11)
+
+§4.10'daki kural seçildikten sonra, sonuçlarına bakılarak kurala dokunmamak şartıyla yeni bir set tanımlandı
+(`feacheck kalibrasyon batch --kor`, `KOR_VAKALAR`). Yeni yük tipleri ve kesitler: dış basınçlı silindir, iç + dış
+basınçlı silindir, kapalı uçlu silindir (kapak kuvveti düzgün çekme), dış basınçlı küre, saf eğilmede iki dikdörtgen
+kiriş (ankastre taban, uçta moment), kare ve 2:1 dikdörtgen kesit burulması (Saint-Venant seri çözümü, Timoshenko &
+Goodier §109). Referanslar testlerde Roark katsayılarıyla (0,208; 0,246) da denetlenir.
+
+| Vaka | Tam çözüm | FEA | Hata | U | Kapsıyor | Değerin alındığı yer |
+|---|---|---|---|---|---|---|
+| Silindir, dış basınç | 156,25 | 156,18 | %−0,05 | %0,10 | ✓ | iç yüzey |
+| Silindir, iç + dış basınç | 169,27 | 168,99 | %−0,17 | %0,36 | ✓ | iç yüzey |
+| Silindir, kapalı uç | 232,86 | 232,81 | %−0,03 | %0,16 | ✓ | iç yüzey |
+| Küre, dış basınç | 114,80 | 114,59 | %−0,18 | %0,33 | ✓ | iç yüzey |
+| Kiriş 20×30, eğilme | 166,67 | 166,92 | %+0,15 | %0,04 | ✗ | sonda, ankastreden 25 mm (dışlama 22,4 mm) |
+| Kiriş 40×12, eğilme | 156,25 | 156,70 | %+0,29 | %0,09 | ✗ | sonda, ankastreden 24 mm (dışlama 19,3 mm) |
+| Kare burulma 30×30 | 92,45 | 107,61 | %+16,4 | %3,23 | ✗ | moment yüzünde (z = 150), salınımlı seri |
+| 2:1 burulma 40×20 | 88,05 | 99,96 | %+13,5 | %0,14 | ✗ | moment yüzüne 11 mm, salınımlı seri |
+
+**Kapsama 4/8. Tasarım değeri 8/8 vakada tam çözümün üstünde (ihtiyatlı).** Kapsananların hepsi uç etkisi olmayan
+basınç vakaları; kapsanmayanların hepsinde değer mesnet ya da yük yüzünün Saint-Venant etki bölgesinden okundu.
+Bu farklar mesh hatası değil, model biçimi farkıdır: tam çözümler uçlardan uzaktaki alanı verir. Aynı koşularda
+bölge dışı değerler tam çözüme yakın: kare burulma 92,60 (%+0,16), kiriş 20×30 166,97 (%+0,18). 2:1 burulmada
+bölge dışı tepe 93,58 (%+6,3); kesitin çarpılmasını (warping) engelleyen ankastrenin etkisi daha uzağa uzanıyor,
+ortadaki değer 89,04 (%+1,1).
+
+Bulunan iki zayıflık (kural bu sete bakılarak değiştirilmedi; değişirse yeni bir kör setle sınanacak):
+1. **Dışlama mesafesi** yüz alanının karekökü (√A). Uzun ya da dikdörtgen yüzlerde bu, Saint-Venant sönüm boyundan
+   (yaklaşık kesitin en büyük boyutu) kısa kalıyor: kiriş 20×30'da 22,4 mm < 30 mm.
+2. **Salınımlı seri** belirsizliği yarım aralıkla (Fs = 1) veriliyor; p > 2,1 kuralındaki Fs = 3 ile tutarsız. Kare
+   burulmada son adım %6,6 sıçradığı halde "güvenilir (salınımlı)" denildi (güven düşük).
+3. **Mesnet/yük yüzündeki tekil olmayan tepe sessizce kabul ediliyor.** Burulma vakalarında tepe moment yüzünde ve
+   ıraksamıyor; araç onu tasarım değeri yaptı, güveni "düşük" verdi ama "değer mesnet/yük bölgesinden" uyarısı
+   yazmadı (bu uyarı yalnız radyus tepesi için var, §4.9). Kirişlerde tepe tekil bulunup bölge dışı sondaya geçildi
+   ve dışlama uyarısı çıktı.
+
+Sonuç: aracın sayısal bandı, uç etkisi olmayan vakalarda örneklem dışında da tuttu (4/4). Uç bölgesinden okunan
+tepe için bant sayısal hatayı ölçer, idealleştirilmiş mesnet/yükün model biçimi etkisini ölçmez; araç bunu kirişlerde
+söyledi, burulmada söylemedi (zayıflık 3).
+
 ### 4.10 Belirsizlik bandının kalibrasyonu: 13 tam çözüm (27.11)
 
 Soru: bildirilen sayısal belirsizlik U, gerçek hatayı kapsıyor mu? Yaklaşık referanslar (Kt eğrisi, kiriş teorisi)

@@ -268,3 +268,8 @@ Kaba mesh'te radyusun çokgen gibi temsil edilmesi tepeyi biraz şişiriyor olab
 - Yapılanlar: Belirsizlik kalibrasyonu — 9 otomatik tam çözümlü vaka (Lamé silindir/küre, dolu/boru mil) + K1/K2/K6/K7 arayüzsüz koşuldu. Bildirilen bant gerçek hatayı 8/13 vakada kapsıyordu; kapsamayanların hepsinde p > 2 (2,6–3,4). GCI'ye Eça & Hoekstra p > 2,1 kuralı (p = 2, Fs = 3) → 13/13, hiçbir kıyasın kararı değişmedi. Raporda el hesabı farkı sayısal / model biçimi diye ayrıldı. `feacheck kalibrasyon` komutu. 187 test. DOGRULAMA §4.10.
 - Takılanlar: sonuç örneklem içi (13/13 → %95 alt güven sınırı ≈ %79); tasarım değeri 4 vakada tam çözümün biraz altında (≤ %0,84).
 - Sıradaki: kalibrasyon setini büyütmek (farklı mesh/geometri, örneklem dışı vakalar), "değer + U" ihtiyatlı tasarım değerini raporda öne çıkarmak, kullanıcının rover parçası.
+
+## 2026-11-28
+- Yapılanlar: Kör doğrulama — kalibrasyon kuralını görmemiş 8 tam çözüm (dış basınç, iç+dış basınç, kapalı uç, dış basınçlı küre, iki kiriş eğilmesi, kare ve 2:1 burulma) arayüzsüz koşuldu (`feacheck kalibrasyon batch --kor`). Kapsama 4/8; tasarım değeri 8/8 ihtiyatlı. Kapsanan dördü uç etkisi olmayan basınç vakaları; kapsanmayan dördünde değer mesnet/yük yüzünün etki bölgesinden okundu (model biçimi, %0,15–16). Kurala dokunulmadı. DOGRULAMA §4.11. 189 test.
+- Takılanlar: üç zayıflık bulundu: dışlama √A Saint-Venant boyundan kısa; salınımlı seride Fs = 1; mesnet/yük yüzündeki tekil olmayan tepe uyarısız kabul.
+- Sıradaki: üç zayıflığı ilkesel olarak düzelt, ardından YENİ bir kör setle sına (bu set artık kör değil).

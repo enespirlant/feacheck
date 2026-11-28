@@ -6,6 +6,9 @@
 - **Belirsizlik kalibrasyonu** (`feacheck kalibrasyon hazirla|batch|ozet`, `feacheck/kalibrasyon.py`): dokuz
   otomatik tam çözümlü vaka + K1/K2/K6/K7; bildirilen bandın gerçek hatayı kapsama oranı.
 - **Raporda farkın ayrışması:** el hesabı farkı sayısal (≤ U) ve model biçimi/referans kısmına ayrılır.
+- **Kör doğrulama seti** (`feacheck kalibrasyon hazirla|batch|ozet --kor`): kuralı görmemiş 8 tam çözüm (dış basınç,
+  kapalı uç, eğilme, dikdörtgen burulma). Kapsama 4/8; tasarım değeri 8/8 ihtiyatlı. Kapsanmayan dördü uç bölgesi
+  (model biçimi) etkisi; DOGRULAMA §4.11.
 
 ### Değişti
 - **GCI:** görünen mertebe p > 2,1 ise p = 2 ve Fs = 3 (Eça & Hoekstra 2014). Kapsama 8/13 → 13/13; hiçbir
