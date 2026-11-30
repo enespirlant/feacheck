@@ -73,6 +73,9 @@ def _quantity(name, unit, levels, tol_pct, h):
         spread = 100 * (max(last3) - min(last3)) / max(abs(mean), 1e-30)
         g["spread_pct"] = round(spread, 3)
         g["gci_fine_pct"] = round(spread / 2, 3)  # Celik 2008: salinimli -> yari aralik
+        # Fs = 3 (Eça & Hoekstra) denendi (30.11) ve geri alındı: kör setteki kare burulma farkı sayısal değil uç
+        # bölgesi (model biçimi) etkisiydi; salınımlı delikli plakada yarım aralık (%3,9) gerçek hatayı (%2,6)
+        # kapsıyor. Fs = 3 bu vakayı reddettirirdi; kanıt olmadan sıkılaştırılmadı.
         if spread / 2 <= tol_pct:
             q["verdict"] = "güvenilir (salınımlı)"
             q["confidence"] = "düşük"
@@ -259,8 +262,10 @@ def _radius_series(raw, tol):
 
 def exclusion_distance(bc_locations: dict, lc_mm: float, h0_mm: float,
                        skip: list | None = None) -> tuple[float, str]:
-    """Saint-Venant dışlama mesafesi. Karakteristik boy parçanın değil yükün uygulandığı bölgenin boyudur:
-    her mesnet/yük nesnesi için √(seçili yüz alanı); en büyüğü alınır. Alt sınır 2·h0 (en kaba mesh'te
+    """Saint-Venant dışlama mesafesi. Karakteristik boy parçanın değil yükün uygulandığı bölgenin EN BÜYÜK
+    boyudur: her mesnet/yük nesnesi için max(√(seçili yüz alanı), yüz açıklığı); en büyüğü alınır. Açıklık yüz köşe
+    noktaları arasındaki en büyük uzaklık (köşesiz dairesel yüzde yok, √A kalır). Kör doğrulama (28.11): √A 20×30
+    kiriş ucunda 22,4 mm verdi; eğilmenin sönüm boyu kesit derinliği (30 mm) mertebesinde. Alt sınır 2·h0 (en kaba mesh'te
     tekil alan en az iki eleman boyu), üst sınır Lc/2 (eski kural; ince parçada kritik bölgeyi yutmasın).
     mech_converge.py şablonundaki aynı kural bununla birebir tutulmalı (test_feacheck'te karşılaştırılır)."""
     areas = []
@@ -268,12 +273,13 @@ def exclusion_distance(bc_locations: dict, lc_mm: float, h0_mm: float,
         if nm in (skip or ()):  # simetri düzlemi (Frictionless): Saint-Venant bölgesi yok
             continue
         a = sum(float(f.get("area_mm2") or 0.0) for f in faces)
+        sp = max([float(f.get("span_mm") or 0.0) for f in faces] or [0.0])
         if a > 0:
-            areas.append(a)
+            areas.append((max(a ** 0.5, sp), sp > a ** 0.5))
     if not areas:
         return round(lc_mm / 2.0, 2), "Lc/2 (yüz alanı okunamadı)"
-    ex = max(a ** 0.5 for a in areas)
-    rule = "√A (en büyük mesnet/yük yüzü)"
+    ex, by_span = max(areas)
+    rule = "yüz açıklığı (en büyük mesnet/yük yüzü)" if by_span else "√A (en büyük mesnet/yük yüzü)"
     if ex < 2.0 * h0_mm:
         ex, rule = 2.0 * h0_mm, "2·h0 (alt sınır)"
     if ex > lc_mm / 2.0:
@@ -920,6 +926,20 @@ def evaluate(raw: dict, cfg: dict) -> dict:
             f"{float(cfg['exclusion_mm']):.1f} mm'lik etki bölgesinin içinde: radyus yerel olarak yakınsadı ama "
             "değeri mesnedin nasıl idealleştirildiğine bağlıdır. Gerçek bağlantıyı (cıvata, temas, elastik mesnet) "
             "modelleyip tekrar kontrol et.")
+    loc_x = (levels[-1].get("max_location") or {}) if levels else {}
+    if (ds_x.get("source") == "max_von_mises" and loc_x.get("dist_to_bc_mm") is not None
+            and loc_x["dist_to_bc_mm"] <= float(cfg["exclusion_mm"])):
+        # Tepe ıraksamıyor (tekillik değil) ama mesnet/yük yüzünün Saint-Venant bölgesinde: değer mesnedin ve yükün
+        # nasıl idealleştirildiğine bağlıdır (kör doğrulama 28.11: kare burulmada tepe moment yüzünde, %+16).
+        ds_x["confidence"] = "düşük"
+        oz = (out.get("quantities") or {}).get("von_mises_outside_zone") or {}
+        oz_txt = (f" Bölge dışındaki en büyük gerilme {oz['values'][-1]:.4g} MPa ({oz.get('verdict')})."
+                  if oz.get("values") else "")
+        out["findings"].append(
+            f"En büyük gerilme yakınsadı ama mesnet/yük yüzüne {loc_x['dist_to_bc_mm']:.1f} mm uzaklıkta, "
+            f"{float(cfg['exclusion_mm']):.1f} mm'lik etki bölgesinin içinde: değer (ihtiyatlı olarak) tasarım "
+            f"değeri bırakıldı ama mesnedin/yükün idealleştirilmesine bağlıdır.{oz_txt} Gerçek bağlantı "
+            "(cıvata, temas, elastik mesnet) modellenmeden bu tepeye güvenme.")
     if ((out.get("singularity") or {}).get("kind") == "sınır şartı"
             and ds_x.get("source") in ("von_mises_outside_zone", "von_mises_probe", "von_mises_away_from_peak")):
         # Rover braketi (26.11): R5 gövde-taban radyusu ankastre tabana 8 mm uzaklıkta, 23,6 mm'lik bölgenin içinde.

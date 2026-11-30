@@ -526,3 +526,11 @@ def test_izgara_en_yakin_tam_taramayla_ayni():
             p = (rnd.uniform(-60, 60), rnd.uniform(-60, 60), rnd.uniform(-10, 10))
             exact = ns["min_dist"](p, pts)
             assert ns["grid_any"](g, h, p) == (exact <= h)
+
+
+def test_dislama_yuz_acikligini_kullanir():
+    # 20×30 kiriş ucu: √A = 24,5 mm ama yüzün en büyük boyutu (köşegen) 36 mm; eğilme sönüm boyu kesit derinliği mertebesi
+    ex, rule = exclusion_distance({"F": [{"area_mm2": 600.0, "span_mm": 36.06}]}, 200.0, 3.0)
+    assert ex == 36.06 and rule.startswith("yüz açıklığı")
+    # açıklık yoksa (dairesel yüz, eski koşu) eski kural
+    assert exclusion_distance({"F": [{"area_mm2": 600.0}]}, 200.0, 3.0)[0] == round(600 ** 0.5, 2)

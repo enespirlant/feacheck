@@ -291,6 +291,17 @@ def faces_of(loc, sc, geo, limit=20):
                 rr.append(round(float(r) * sc, 3))
         if rr:
             rec["edge_radii_mm"] = sorted(set(rr))[:4]
+        try:
+            # Saint-Venant: etki bolgesinin boyu yuzun EN BUYUK boyutudur (kose noktalari arasi en buyuk uzaklik)
+            vp = [(float(v.X) * sc, float(v.Y) * sc, float(v.Z) * sc) for v in list(ent.Vertices)[:24]]
+            sp = 0.0
+            for i_ in range(len(vp)):
+                for j_ in range(i_ + 1, len(vp)):
+                    sp = max(sp, sum([(vp[i_][k] - vp[j_][k]) ** 2 for k in range(3)]) ** 0.5)
+            if sp > 0:
+                rec["span_mm"] = round(sp, 2)
+        except Exception:
+            pass
         if "Plane" in rec["surface"]:
             nn = plane_normal(ent)
             if nn:
@@ -1261,7 +1272,7 @@ def run():
             R["h0_limited_by_thickness"] = True
         CFG["sizes_mm"] = [round(h0 / ratio ** i, 3) for i in range(nlev)]
     if CFG.get("exclusion_mm") is None:
-        # Saint-Venant: karakteristik boy yukun uygulandigi bolgenin boyu -> sqrt(yuz alani).
+        # Saint-Venant: karakteristik boy yukun uygulandigi bolgenin en buyuk boyu: max(sqrt(A), yuz acikligi).
         # Alt sinir 2*h0, ust sinir Lc/2. analysis.exclusion_distance ile ayni kural.
         h0x = float(CFG["sizes_mm"][0])
         areas = []
@@ -1269,14 +1280,17 @@ def run():
             if nm in R.get("symmetry_bcs", []):
                 continue
             a = 0.0
+            sp = 0.0
             for f in R["bc_locations"][nm]:
                 if f.get("area_mm2"):
                     a += float(f["area_mm2"])
+                if f.get("span_mm"):
+                    sp = max(sp, float(f["span_mm"]))
             if a > 0:
-                areas.append(a)
+                areas.append(max(a ** 0.5, sp))
         if areas:
-            ex = max([a ** 0.5 for a in areas])
-            rule = "sqrt(A)"
+            ex = max(areas)
+            rule = "max(sqrt(A), aciklik)"
             if ex < 2.0 * h0x:
                 ex, rule = 2.0 * h0x, "2*h0"
             if ex > lc / 2.0:

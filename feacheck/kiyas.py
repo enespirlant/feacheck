@@ -210,6 +210,33 @@ KIYASLAR = {
     # (b) tipik öğrenci hatası: delik ankastre (araç 'Fixed Support silindirik yüze' demeli).
     "nist_ctc_03": {"olcu": {"kaynak": "NIST CTC-03 sac kutu (419×550×163 mm, t = 1,91)"}, "ref": _kor,
                     "aciklama": "Kör test (elle kurulum): NIST CTC-03 bükülmüş sac kutu, alt iki flanş ankastre, üst yüze 1 kN"},
+    # 30.11: FreeCAD-library (github.com/FreeCAD/FreeCAD-library, CC-BY 3.0) parçaları, otomatik kurulum
+    "FC_L_plaka": {"olcu": {"kaynak": "FreeCAD-library L bağlantı plakası, 5 delik (60×60×4)"}, "ref": _kor,
+        "aciklama": "Kör test (otomatik kurulum, internet parçası, CC-BY 3.0): FreeCAD-library L bağlantı plakası, 5 delik (60×60×4), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    "FC_T_plaka": {"olcu": {"kaynak": "FreeCAD-library T bağlantı plakası, 5 delik (55×60×4)"}, "ref": _kor,
+        "aciklama": "Kör test (otomatik kurulum, internet parçası, CC-BY 3.0): FreeCAD-library T bağlantı plakası, 5 delik (55×60×4), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    "FC_kose_braketi_2020": {"olcu": {"kaynak": "FreeCAD-library 2020 profil köşe braketi (17×21×21)"}, "ref": _kor,
+        "aciklama": "Kör test (otomatik kurulum, internet parçası, CC-BY 3.0): FreeCAD-library 2020 profil köşe braketi (17×21×21), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    "FC_T8_braket": {"olcu": {"kaynak": "FreeCAD-library T8 vida yatak braketi (34×30×30)"}, "ref": _kor,
+        "aciklama": "Kör test (otomatik kurulum, internet parçası, CC-BY 3.0): FreeCAD-library T8 vida yatak braketi (34×30×30), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    "FC_SK08_mil_destegi": {"olcu": {"kaynak": "FreeCAD-library SK08 Ø8 mil desteği (42×14×33)"}, "ref": _kor,
+        "aciklama": "Kör test (otomatik kurulum, internet parçası, CC-BY 3.0): FreeCAD-library SK08 Ø8 mil desteği (42×14×33), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    "FC_SHF08_flans": {"olcu": {"kaynak": "FreeCAD-library SHF08 Ø8 mil flanşı (43×10×24)"}, "ref": _kor,
+        "aciklama": "Kör test (otomatik kurulum, internet parçası, CC-BY 3.0): FreeCAD-library SHF08 Ø8 mil flanşı (43×10×24), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    "FC_makerbeam_90": {"olcu": {"kaynak": "FreeCAD-library MakerBeam 90° braket, sac t = 2 (30×20)"}, "ref": _kor,
+        "aciklama": "Kör test (otomatik kurulum, internet parçası, CC-BY 3.0): FreeCAD-library MakerBeam 90° braket, sac t = 2 (30×20), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    "FC_makerbeam_T": {"olcu": {"kaynak": "FreeCAD-library MakerBeam T braket, sac t = 2 (50×40)"}, "ref": _kor,
+        "aciklama": "Kör test (otomatik kurulum, internet parçası, CC-BY 3.0): FreeCAD-library MakerBeam T braket, sac t = 2 (50×40), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    "FC_nema17_braket": {"olcu": {"kaynak": "FreeCAD-library NEMA-17 motor braketi (50×50×50)"}, "ref": _kor,
+        "aciklama": "Kör test (otomatik kurulum, internet parçası, CC-BY 3.0): FreeCAD-library NEMA-17 motor braketi (50×50×50), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    "FC_altigen_kaplin": {"olcu": {"kaynak": "FreeCAD-library 12 mm altıgen kaplin, Ø6 delik (14×12×18)"}, "ref": _kor,
+        "aciklama": "Kör test (otomatik kurulum, internet parçası, CC-BY 3.0): FreeCAD-library 12 mm altıgen kaplin, Ø6 delik (14×12×18), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    "FC_kosebent_L50x50x5": {"olcu": {"kaynak": "FreeCAD-library EN 10056 köşebent L50×50×5, 50 mm boy"}, "ref": _kor,
+        "aciklama": "Kör test (otomatik kurulum, internet parçası, CC-BY 3.0): FreeCAD-library EN 10056 köşebent L50×50×5, 50 mm boy, en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    "FC_kosebent_80x40x6": {"olcu": {"kaynak": "FreeCAD-library EN 10056 eşit olmayan köşebent 80×40×6, 50 mm boy"}, "ref": _kor,
+        "aciklama": "Kör test (otomatik kurulum, internet parçası, CC-BY 3.0): FreeCAD-library EN 10056 eşit olmayan köşebent 80×40×6, 50 mm boy, en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
+    "FC_mentese_200": {"olcu": {"kaynak": "FreeCAD-library 200 mm rustik menteşe, 3 gövdeli montaj (temas tanımsız)"}, "ref": _kor,
+        "aciklama": "Kör test (otomatik kurulum, internet parçası, CC-BY 3.0): FreeCAD-library 200 mm rustik menteşe, 3 gövdeli montaj (temas tanımsız), en büyük düz yüz ankastre, en uzak düz yüzde 1 kN enine"},
     "rover_braket": {"olcu": {"kaynak": "nervürlü L braket 120×60×88, t = 8, R5, Ø12 pim, 4×Ø8,5"}, "ref": _kor,
                      "aciklama": "Kör test: kendi çizdiğim nervürlü rover braketi, taban ankastre, pime +x 3 kN"},
     "lug_parca": {"olcu": {"kaynak": "kulak, taban ankastre, delikten 10 kN çekme"}, "ref": _kor,
@@ -342,6 +369,58 @@ SINIR_SARTLARI = {
         ("Fixed", (-120.65, 458.55, 0.0), 6337.8, None, None),
         ("Fixed", (-120.65, 26.17, 0.0), 6121.0, None, None),
         ("Force", (-119.65, 242.62, 78.11), 80904.6, -1000.0, "z"),
+    ],
+    "FC_L_plaka": [
+        ('Fixed', (-15.442, -4.0, 25.442), 2634.1, None, None),
+        ('Force', (0.0, -2.25, 60.0), 70.0, -1000.0, 'x'),
+    ],
+    "FC_T_plaka": [
+        ('Fixed', (0.0, 0.0, 25.752), 2434.1, None, None),
+        ('Force', (0.0, -2.0, 60.0), 80.0, -1000.0, 'x'),
+    ],
+    "FC_kose_braketi_2020": [
+        ('Fixed', (8.5, 0.0, 9.726), 279.4, None, None),
+        ('Force', (8.5, -20.0, 1.5), 51.0, -1000.0, 'x'),
+    ],
+    "FC_T8_braket": [
+        ('Fixed', (-0.0, -0.0, -14.0), 1020.0, None, None),
+        ('Force', (-0.0, -0.0, 16.0), 956.4, -1000.0, 'x'),
+    ],
+    "FC_SK08_mil_destegi": [
+        ('Fixed', (21.0, 0.0, 13.118), 675.3, None, None),
+        ('Force', (0.0, -7.0, 3.0), 84.0, -1000.0, 'x'),
+    ],
+    "FC_SHF08_flans": [
+        ('Fixed', (0.0, -0.0, -1.806), 573.0, None, None),
+        ('Force', (-14.06, -5.0, -6.453), 86.9, -1000.0, 'x'),
+    ],
+    "FC_makerbeam_90": [
+        ('Fixed', (-7.499, 2.499, 0.0), 371.5, None, None),
+        ('Force', (-25.0, 0.0, 0.75), 13.5, -1000.0, 'x'),
+    ],
+    "FC_makerbeam_T": [
+        ('Fixed', (-0.0, 7.498, 0.0), 743.2, None, None),
+        ('Force', (15.0, 5.0, 0.75), 28.5, -1000.0, 'x'),
+    ],
+    "FC_nema17_braket": [
+        ('Fixed', (-23.52, 25.0, 0.0), 2068.8, None, None),
+        ('Force', (1.5, 25.0, 50.0), 123.5, -1000.0, 'x'),
+    ],
+    "FC_altigen_kaplin": [
+        ('Fixed', (0.0, -0.0, 0.0), 113.3, None, None),
+        ('Force', (-0.0, -0.0, 18.0), 65.0, -1000.0, 'x'),
+    ],
+    "FC_kosebent_L50x50x5": [
+        ('Fixed', (0.0, 25.0, 25.0), 2500.0, None, None),
+        ('Force', (50.0, 0.75, 25.0), 75.0, -1000.0, 'y'),
+    ],
+    "FC_kosebent_80x40x6": [
+        ('Fixed', (40.0, 0.0, 25.0), 4000.0, None, None),
+        ('Force', (1.25, 40.0, 25.0), 125.0, -1000.0, 'x'),
+    ],
+    "FC_mentese_200": [
+        ('Fixed', (109.351, 20.25, 0.0), 8680.4, None, None),
+        ('Force', (-55.971, 20.25, 2.25), 409.5, -1000.0, 'x'),
     ],
     "rover_braket": [
         ("Fixed", (59.674, 30.0, 0.0), 6973.02, None, None),

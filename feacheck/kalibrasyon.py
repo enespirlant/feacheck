@@ -95,7 +95,7 @@ def _ref_dikdortgen_burulma(p):
     Kısa kenar b, uzun kenar a, n tek: J = (a b³/3)[1 − (192 b/(π⁵ a)) Σ tanh(nπa/2b)/n⁵],
     τmax = Gθ b [1 − (8/π²) Σ 1/(n² cosh(nπa/2b))]. von Mises = √3 τmax."""
     a, b = max(p["a"], p["b"]), min(p["a"], p["b"])
-    ns = range(1, 200, 2)
+    ns = [n for n in range(1, 200, 2) if n * math.pi * a / (2 * b) < 600]  # cosh taşmasın; terimler ihmal edilebilir
     J = a * b ** 3 / 3 * (1 - 192 * b / (math.pi ** 5 * a) * sum(math.tanh(n * math.pi * a / (2 * b)) / n ** 5
                                                                 for n in ns))
     k = 1 - 8 / math.pi ** 2 * sum(1 / (n ** 2 * math.cosh(n * math.pi * a / (2 * b))) for n in ns)
@@ -115,9 +115,29 @@ KOR_VAKALAR = {
     "KOR_kiris_egilme_yassi": ("kiris", {"b": 40.0, "h": 12.0, "L": 120.0, "M": 150000.0}),
     "KOR_mil_kare_burulma": ("cubuk", {"a": 30.0, "b": 30.0, "L": 150.0, "T": 300000.0}),
     "KOR_mil_dikdortgen_burulma": ("cubuk", {"a": 40.0, "b": 20.0, "L": 150.0, "T": 200000.0}),
+    # İkinci kör set (30.11): dışlama mesafesi (yüz açıklığı) ve mesnet bölgesi uyarısı düzeltmelerinden SONRA,
+    # sonuçlara bakılmadan tanımlandı. Yeni kesitler (dolu/boru yuvarlak, kutu kesit eğilmesi, 3:1 burulma) ve oranlar.
+    "KOR2_kure_ic_dis_basinc": ("kure", {"ri": 30.0, "ro": 50.0, "pi": 150.0, "po": 30.0}),
+    "KOR2_silindir_kapali_kalin": ("silindir", {"ri": 20.0, "ro": 50.0, "L": 25.0, "pi": 120.0, "kapali": True}),
+    "KOR2_yuvarlak_kiris_egilme": ("yuvarlak", {"D": 30.0, "L": 200.0, "M": 400000.0}),
+    "KOR2_boru_kiris_egilme": ("yuvarlak", {"D": 40.0, "d": 30.0, "L": 250.0, "M": 500000.0}),
+    "KOR2_kutu_kiris_egilme": ("kutu", {"b": 30.0, "h": 40.0, "t": 4.0, "L": 250.0, "M": 600000.0}),
+    "KOR2_mil_3e1_burulma": ("cubuk", {"a": 60.0, "b": 20.0, "L": 300.0, "T": 300000.0}),
 }
+def _ref_egilme_genel(p):
+    """Saf eğilme σ = M c / I: dolu/boru yuvarlak (I = π(D⁴ − d⁴)/64, c = D/2), kutu kesit
+    (I = [b h³ − (b − 2t)(h − 2t)³]/12, c = h/2; moment x ekseni, h y yönünde)."""
+    if "D" in p:
+        D, d = p["D"], p.get("d", 0.0)
+        s = p["M"] * (D / 2) / (math.pi * (D ** 4 - d ** 4) / 64)
+    else:
+        b, h, t = p["b"], p["h"], p["t"]
+        s = p["M"] * (h / 2) / ((b * h ** 3 - (b - 2 * t) * (h - 2 * t) ** 3) / 12)
+    return {"gerilme": s, "deformasyon": None, "tol": 3.0, "formul": "saf eğilme σ = Mc/I", "kaynak": "tam çözüm"}
+
+
 _REF_KOR = {"silindir": _ref_lame_genel, "kure": _ref_kure_genel, "kiris": _ref_kiris,
-            "cubuk": _ref_dikdortgen_burulma}
+            "cubuk": _ref_dikdortgen_burulma, "yuvarlak": _ref_egilme_genel, "kutu": _ref_egilme_genel}
 
 
 def _geom(aile, p):
@@ -134,6 +154,9 @@ def _geom(aile, p):
     if aile in ("kiris", "cubuk"):
         bx, by = (p["b"], p["h"]) if aile == "kiris" else (p["a"], p["b"])
         return cq.Workplane("XY").box(bx, by, p["L"], centered=(True, True, False))
+    if aile == "kutu":
+        return (cq.Workplane("XY").rect(p["b"], p["h"]).rect(p["b"] - 2 * p["t"], p["h"] - 2 * p["t"])
+                .extrude(p["L"]))
     w = cq.Workplane("XY").circle(p["D"] / 2)
     if p.get("d"):
         w = w.circle(p["d"] / 2)
@@ -162,13 +185,13 @@ def _bcs(aile, p, shape):
             elif t == "PLANE" and p.get("kapali"):
                 out.append(("Force", r3(c), round(a, 3), round(pi_ * math.pi * p["ri"] ** 2 / 4, 4), "z"))
         return out
-    if aile in ("kiris", "cubuk"):
+    if aile in ("kiris", "cubuk", "yuvarlak", "kutu"):
+        bend = aile != "cubuk"
         for t, a, c in faces:
-            if abs(c.z) < 1e-6:
+            if t == "PLANE" and abs(c.z) < 1e-6:
                 out.append(("Fixed", r3(c), round(a, 3), None, None))
-            elif abs(c.z - p["L"]) < 1e-6:
-                out.append(("Moment", r3(c), round(a, 3), p["M"] if aile == "kiris" else p["T"],
-                            "x" if aile == "kiris" else "z"))
+            elif t == "PLANE" and abs(c.z - p["L"]) < 1e-6:
+                out.append(("Moment", r3(c), round(a, 3), p["M"] if bend else p["T"], "x" if bend else "z"))
         return out
     for t, a, c in faces:
         if t == "PLANE" and abs(c.z) < 1e-6:
