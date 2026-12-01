@@ -15,7 +15,7 @@ which value should you **design with**, and what is **wrong in the set-up**.
 | **9 / 10** benchmarks within tolerance; the 10th is a known reference bias | Lamé cylinder and sphere, shaft torsion, NAFEMS LE1, two plates with a hole, cantilever, two L-brackets ✓; at the shaft shoulder FEA is 13.7 % above the classic Peterson Kt (such curves are reported to under-predict by up to 24 %) |
 | **3 independent** discretisation-error estimates, cross-checked | GCI (Celik et al. 2008), least squares (Eça & Hoekstra 2014), ZZ energy norm (Zienkiewicz & Zhu 1987). On the plate with a hole GCI (0.19 %) missed the true error (1.7 %; 1.27 % after the 27 Nov rule, still too narrow); the LSR extrapolation gave 125.33 MPa vs. Peterson's 125.32 MPa |
 | **~30 min → 34 s** | 4-level, 116 k-node run, after disabling the line tracer of Mechanical's script console |
-| **Headless regression** | `feacheck kiyas batch` imports, sets up, solves and checks the 10 referenced benchmarks and 15 blind tests in batch Mechanical; `feacheck kiyas oztest` runs the self-test catalogue |
+| **Headless regression** | `feacheck kiyas batch` imports, sets up, solves and checks the 10 referenced benchmarks and 28 blind tests (13 real parts downloaded from the FreeCAD library) in batch Mechanical; `feacheck kiyas oztest` runs the self-test catalogue |
 | **13 / 13** exact solutions covered by the band | On 13 exact-solution cases (9 generated automatically: Lamé cylinder/sphere, solid/hollow shaft) the reported uncertainty covers the true error. Before calibration 8/13; the fix is Eça & Hoekstra's p > 2.1 rule. In-sample result: `feacheck kalibrasyon` |
 | **187** unit tests | decision logic is tested without Ansys; published worked examples (Celik Table 1, ITTC) are reproduced |
 

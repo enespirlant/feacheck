@@ -534,3 +534,17 @@ def test_dislama_yuz_acikligini_kullanir():
     assert ex == 36.06 and rule.startswith("yüz açıklığı")
     # açıklık yoksa (dairesel yüz, eski koşu) eski kural
     assert exclusion_distance({"F": [{"area_mm2": 600.0}]}, 200.0, 3.0)[0] == round(600 ** 0.5, 2)
+
+
+def test_pivot_hatasi_bagsiz_govdeyi_soyler():
+    from feacheck.analysis import pivot_hint
+    out = {"findings": []}
+    pivot_hint({"errors": ["Error: Solver pivot warnings or errors have been encountered"],
+                "connections": {"bodies": 3, "contacts": [], "joints": []}}, out)
+    assert "en az 2" in out["findings"][0]
+    out = {"findings": []}
+    pivot_hint({"errors": ["pivot"], "connections": {"bodies": 1}}, out)
+    assert "altı" in out["findings"][0]
+    out = {"findings": []}
+    pivot_hint({"errors": ["başka hata"]}, out)
+    assert out["findings"] == []

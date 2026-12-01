@@ -452,9 +452,17 @@ _old_u = _app.ActiveUnitSystem
 _app.ActiveUnitSystem = MechanicalUnitSystem.StandardNMM
 _ad = None
 _bodies = Model.Geometry.GetChildren(DataModelObjectCategory.Body, True)
+# Arayuzsuz kosu vaka adini dogrudan verir: internetten inen STEP'lerde govde adi dosya adini icermeyebilir
+# ("Body", "Fusion"; FreeCAD-library 02.12). Model adi govde adindan alindigi icin ilk govde yeniden adlandirilir.
+try:
+    _ad = FEACHECK_KIYAS_AD if FEACHECK_KIYAS_AD in _KD else None
+except NameError:
+    _ad = None
+if _ad is not None and _bodies and _ad.lower() not in _bodies[0].Name.lower():
+    _bodies[0].Name = _ad + "_" + _bodies[0].Name
 for _b in _bodies:
     for _k in _KD:
-        if _k.lower() in _b.Name.lower():
+        if _ad is None and _k.lower() in _b.Name.lower():
             _ad = _k
 if _ad is None:
     _app.ActiveUnitSystem = _old_u
@@ -676,6 +684,7 @@ try:
     Model.AddStaticStructuralAnalysis()
     _log("hazir: %s" % [b.Name for b in Model.Geometry.GetChildren(DataModelObjectCategory.Body, True)])
     FEACHECK_BATCH = True
+    FEACHECK_KIYAS_AD = "__AD__"
     execfile(r"__KIYAS__")
     _log("ok=%s" % R.get("ok"))
     _log("hatalar=%s" % R.get("errors"))
@@ -718,7 +727,7 @@ def batch(home, names: list[str] | None = None, exe=None, timeout_s: int = 1800)
         log = work / f"{ad}.log"
         log.unlink(missing_ok=True)
         drv = work / f"{ad}_surucu.py"
-        drv.write_text(BATCH_DRIVER.replace("__LOG__", str(log)).replace("__STEP__", str(step))
+        drv.write_text(BATCH_DRIVER.replace("__LOG__", str(log)).replace("__STEP__", str(step)).replace("__AD__", ad)
                        .replace("__KIYAS__", str(kiyas_py)), encoding="ascii")
         t0 = time.time()
         try:
@@ -771,7 +780,7 @@ def batch_oztest(home, names: list[str], exe=None, timeout_s: int = 3600) -> lis
         drv = work / f"oztest_{ad}_surucu.py"
         src = (head + "try:\n" + setup + "except Exception:\n    _log(\"HATA kurulum \" + traceback.format_exc())\n"
                + OZTEST_DRIVER_TAIL)
-        drv.write_text(src.replace("__LOG__", str(log)).replace("__STEP__", str(step))
+        drv.write_text(src.replace("__LOG__", str(log)).replace("__STEP__", str(step)).replace("__AD__", ad)
                        .replace("__KIYAS__", str(kiyas_py)).replace("__OZTEST__", str(home / "feacheck_oztest.py")),
                        encoding="ascii")
         t0 = time.time()

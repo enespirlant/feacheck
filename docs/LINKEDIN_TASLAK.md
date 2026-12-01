@@ -25,7 +25,7 @@ eleman arasında %5 ile %24 arasında farklar raporlanmış; farkın kaynağın�
    aracını da doğrulamak gerekiyor.
 
 Bir de performans notu: Mechanical'ın betik konsolu her Python satırını izliyor; bunu koşu süresince kapatınca
-116 bin düğümlü dört seviyeli kontrol 30 dakikadan 34 saniyeye indi. Şimdi on kıyas ve 15 kör test parçası arayüzsüz Mechanical'da tek
+116 bin düğümlü dört seviyeli kontrol 30 dakikadan 34 saniyeye indi. Şimdi on kıyas ve 28 kör test parçası arayüzsüz Mechanical'da tek
 komutla yeniden koşuluyor (~5 dakika).
 
 İKA ve rover parçalarımda kullanmak için başladım; MIT lisansıyla açık:

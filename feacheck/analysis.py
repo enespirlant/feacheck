@@ -461,12 +461,41 @@ def cross_check(res: dict) -> dict | None:
     return out
 
 
+def pivot_hint(raw: dict, out: dict) -> None:
+    """Çözücü 'pivot' hatası = model yeterince tutulmamış (rijit cisim hareketi). Çok gövdeli modelde en sık neden
+    gövdeler arası bağlantı (temas/mafsal) eksikliğidir. FreeCAD-library menteşesi (02.12): 3 gövde, boşluklu pim,
+    otomatik temas yok -> Mechanical yalnız 'pivot warnings or errors' diyordu."""
+    if not any("pivot" in str(e).lower() for e in raw.get("errors", [])):
+        return
+    import re
+    m = re.search(r"degree of freedom of node \d+ located in ([^.|\s]+)", " ".join(str(e) for e in raw.get("errors", [])))
+    yer = (f" Mechanical sorunlu düğümü '{m.group(1).split('|')[0]}' gövdesinde gösteriyor: önce o gövdenin "
+           "bağlantılarına ve mesnetlerine bak.") if m else ""
+    con = raw.get("connections") or {}
+    nb = con.get("bodies") or 0
+    nc = len([c for c in (con.get("contacts") or []) + (con.get("joints") or []) + (con.get("beams") or [])
+              if not c.get("suppressed")])
+    if nb > 1 and nc < nb - 1:
+        out["findings"].append(
+            f"Çözücü pivot hatası verdi: model {nb} gövdeli ama yalnız {nc} etkin bağlantı (temas/mafsal) var; "
+            f"{nb} gövdeyi birbirine bağlamak için en az {nb - 1} gerekir. Bağlantısız gövde serbestçe hareket edebilir "
+            "(rijit cisim hareketi). Gövdeler arasına temas ya da mafsal ekle (Connections), boşluklu pim/delikte "
+            "temas otomatik oluşmaz; ya da her gövdeyi ayrıca mesnetle." + yer)
+    else:
+        out["findings"].append(
+            "Çözücü pivot hatası verdi: model yeterince tutulmamış (rijit cisim hareketi). Mesnetlerin parçayı altı "
+            "serbestlik derecesinde de tuttuğunu kontrol et; yalnız sürtünmesiz mesnet varsa dönme ve kayma "
+            "serbest kalabilir. Çok gövdeli modelde temasların hangi gövde çiftlerini bağladığını da kontrol et: bir "
+            "gövdenin bağlantıları yalnız kendi içinde dönmesine izin veriyor olabilir (ör. delikte bonded pim)." + yer)
+
+
 def evaluate(raw: dict, cfg: dict) -> dict:
     levels = [lv for lv in raw.get("levels", []) if "max_vm" in lv]
     tol = float(cfg.get("gci_tol_pct", 5.0))
     out = {"analysis": raw.get("analysis"), "levels": raw.get("levels", []),
            "warnings": list(raw.get("warnings", [])), "errors": list(raw.get("errors", [])),
            "findings": [], "bcs": _bcs(raw)}
+    pivot_hint(raw, out)
     if len(levels) < 2:
         allv = raw.get("levels", [])
         first_skip = next((x for x in allv if "dugum limiti" in str(x.get("skipped", ""))), None)

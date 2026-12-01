@@ -3,6 +3,9 @@
 ## Yayımlanmamış (2026-11-27)
 
 ### Eklendi
+- **13 internet parçası** (FreeCAD-library, CC-BY 3.0) kör teste eklendi ve **ikinci kör set** (6 tam çözüm). İki kör sette uç etkisi olmayan 6/6 vaka kapsandı; DOGRULAMA §4.12.
+- **Pivot hatası açıklaması:** çözücü pivot hatasında rijit cisim hareketi, bağlantı sayısı ve sorunlu gövde bulgularda.
+- **Mesnet bölgesindeki tepe uyarısı:** yakınsayan ama mesnet/yük etki bölgesindeki en büyük gerilmeye güven düşük, bölge dışı değerle uyarı.
 - **Belirsizlik kalibrasyonu** (`feacheck kalibrasyon hazirla|batch|ozet`, `feacheck/kalibrasyon.py`): dokuz
   otomatik tam çözümlü vaka + K1/K2/K6/K7; bildirilen bandın gerçek hatayı kapsama oranı.
 - **Raporda farkın ayrışması:** el hesabı farkı sayısal (≤ U) ve model biçimi/referans kısmına ayrılır.
@@ -11,6 +14,8 @@
   (model biçimi) etkisi; DOGRULAMA §4.11.
 
 ### Değişti
+- **Dışlama mesafesi** max(√A, yüz açıklığı) (önce √A).
+- **Arayüzsüz kıyas** vaka adını sürücüden alır; gövde adı dosya adını içermeyen STEP'ler de kurulur.
 - **GCI:** görünen mertebe p > 2,1 ise p = 2 ve Fs = 3 (Eça & Hoekstra 2014). Kapsama 8/13 → 13/13; hiçbir
   kıyasın kararı değişmedi.
 

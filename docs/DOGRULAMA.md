@@ -229,6 +229,51 @@ sayısından (V/N)^(1/3) alınır; Ansys'e verilen eleman boyu oranı 1,5 iken g
 çıktı, eleman boyuyla hesaplanan hızlar bu yüzden sistematik olarak düşük (K3'te 2,26). Rapor artık adım adım
 hızları da verir.
 
+### 4.12 İkinci kör set ve 13 internet parçası (30.11–02.12)
+
+**Düzeltmeler (§4.11'deki zayıflıklar):** (1) dışlama mesafesi max(√A, yüz açıklığı); (2) salınımlı seride Fs = 3
+denendi ve geri alındı: kanıt yoktu (kare burulma farkı sayısal değildi; salınımlı delikli plakada yarım aralık %3,9
+gerçek hatayı %2,6 kapsıyor); (3) yakınsayan ama mesnet/yük bölgesinde duran en büyük gerilmeye güven "düşük" ve
+bölge dışı değerli uyarı.
+
+**İkinci kör set** (düzeltmelerden sonra, sonuçlara bakılmadan tanımlandı; `KOR2_*`):
+
+| Vaka | Tam çözüm | Tasarım değeri | Kapsıyor | Bölge dışı değer | Araç ne dedi |
+|---|---|---|---|---|---|
+| Küre, iç + dış basınç | 229,59 | 229,38 (%−0,09) | ✓ (U %0,21) | – | güvenilir |
+| Kalın silindir, kapalı uç | 247,44 | 246,82 (%−0,25) | ✓ (U %0,59) | – | güvenilir |
+| Dolu yuvarlak eğilme | 150,90 | 170,25 | ✗ | 150,68 (%−0,15) | etki bölgesi uyarısı, güven düşük |
+| Boru eğilme | 116,41 | 142,18 | ✗ | 116,66 (%+0,22) | etki bölgesi uyarısı, güven düşük |
+| Kutu kesit eğilme | 120,09 | 120,70 (%+0,50) | ✗ (U %0,02) | 120,71 | köşe tekilliği → sonda |
+| 3:1 dikdörtgen burulma | 81,03 | 85,24 (%+5,2) | ✗ (U %0,92) | 85,94 | sonda, güven yüksek |
+
+İki kör setin toplamı (14 vaka): **uç etkisi olmayan 6 basınç vakasının 6'sında** bant hatayı kapsıyor; uç etkili
+8 vakanın hiçbirinde kapsamıyor, çünkü fark sayısal değil (mesnet/yük idealleştirmesi). Tasarım değeri 14 vakanın
+12'sinde tam çözümün üstünde; diğer ikisi en çok %0,25 altında ve bandın içinde. Uyarı (3) uç etkili 8 vakanın
+4'ünde devreye girdi ve bölge dışı değeri verdi; bu değerler tam çözüme %0,16–0,22 yakın (2:1 burulmada %6,3).
+
+Kalan zayıflık: ince uzun çubuklarda dışlama mesafesini **Lc/2 üst sınırı** (Lc = V^(1/3)) kırpıyor; düzeltme (1)
+yedi uç etkili vakanın altısında bu yüzden etkisiz kaldı. Dikdörtgen kesitlerin burulmasında çarpılmayı
+(warping) engelleyen ankastrenin etkisi kesit boyundan uzağa uzanıyor (3:1'de sonda %+5,2, güven "yüksek").
+Lc/2 sınırı ince parçada kritik bölgenin yutulmaması için var; değiştirilirse üçüncü bir kör setle sınanmalı.
+
+**13 internet parçası** (FreeCAD-library, github.com/FreeCAD/FreeCAD-library, CC-BY 3.0; otomatik kurulum: en
+büyük düz yüz ankastre, en uzak düz yüzde 1 kN). Referans yok; aracın davranışı değerlendirildi:
+
+| Parça | Araç ne dedi |
+|---|---|
+| L ve T bağlantı plakası (t = 4), MakerBeam 90° (t = 2) | tepe tekil; yüksek gerilmeli bölgenin tamamı etki bölgesinde → tasarım değeri **verilmedi**, nedeni yazıldı |
+| SK08 mil desteği, T8 yatak braketi | tepe mesnet tekilliği, tasarım değeri verilmedi |
+| SHF08 flanş | tekillik → sonda 8,1 MPa, GCI %6,4, güven düşük |
+| NEMA-17 braketi | keskin köşe (geometrik tekillik) → tepeden uzak değer, radyus önerisi |
+| Köşebentler L50×50×5 ve 80×40×6, 2020 köşe braketi, MakerBeam T | tepe yakınsadı ama etki bölgesinde → uyarı (3), güven düşük |
+| Altıgen kaplin | GCI %7, ZZ tekillik gösteriyor → şüpheli (çapraz kontrol) |
+| Menteşe (3 gövde, otomatik bonded temas) | çözücü pivot hatası → **yeni:** "rijit cisim hareketi; sorunlu düğüm 'Fusion001' gövdesinde" |
+
+Bulunan iki araç hatası: (a) internetten inen STEP'lerde gövde adı dosya adını içermiyordu ("Body", "Fusion") ve
+arayüzsüz kurulum vakayı tanıyamıyordu → sürücü vaka adını doğrudan veriyor; (b) pivot hatasında yalnız
+Mechanical'ın genel mesajı vardı → neden ve sorunlu gövde artık bulgularda. Denge hatası 12 koşunun hepsinde %0,0.
+
 ### 4.11 Kör doğrulama: kalibrasyonda kullanılmamış 8 tam çözüm (28.11)
 
 §4.10'daki kural seçildikten sonra, sonuçlarına bakılarak kurala dokunmamak şartıyla yeni bir set tanımlandı

@@ -15,9 +15,9 @@ tasarımda **hangi değeri** kullanmalısın ve kurulumda **hangi hatalar** var.
 | **9 / 10** kıyas toleransın içinde; 10.su bilinen bir referans sapması | Lamé silindir ve küre, mil burulması, NAFEMS LE1, iki delikli levha, konsol kiriş, iki L-braket ✓; mil omzunda FEA, klasik Peterson Kt'den %13,7 yüksek (literatürde bu eğrilerin %24'e kadar düşük kaldığı raporlanmış) |
 | **3 bağımsız** sayısal belirsizlik tahmini ve çapraz kontrol | GCI (Celik 2008), en küçük kareler (Eça & Hoekstra 2014), ZZ enerji normu (Zienkiewicz & Zhu 1987). Delikli plakada GCI %0,19 ile gerçek hatayı (%1,7) kaçırdı (27.11 kuralıyla %1,27, yine dar); LSR'nin h→0 değeri 125,33 MPa, Peterson 125,32 MPa |
 | **~30 dk → 34 s** | 116 bin düğümlü dört seviyeli koşu; Mechanical konsolunun satır izleme kipi kapatılarak |
-| **Arayüzsüz regresyon** | `feacheck kiyas batch`: 10 referanslı kıyası ve 15 kör testi STEP'ten kurup Mechanical'da `-b` kipinde koşar; `kiyas oztest` öz test kataloğunu koşar |
-| **13 / 13** tam çözümde bant hatayı kapsıyor | 9'u otomatik üretilen 13 tam çözümlü vakada (Lamé silindir/küre, dolu/boru mil) bildirilen belirsizlik gerçek hatayı kapsıyor. Kalibrasyon öncesi 8/13'tü; düzeltme Eça & Hoekstra'nın p > 2,1 kuralı. Örneklem içi sonuç: `feacheck kalibrasyon`. Kuralı görmemiş 8 vakalık kör sette 4/8: uç etkisi olmayan 4 vakanın hepsi kapsandı, uç bölgesinden okunan 4 tepe model biçimi farkı (tasarım değeri 8/8 ihtiyatlı; DOGRULAMA §4.11) |
-| **187** birim testi | karar mantığı Ansys olmadan sınanır; yayımlanmış örnekler (Celik Tablo 1, ITTC) yeniden üretilir |
+| **Arayüzsüz regresyon** | `feacheck kiyas batch`: 10 referanslı kıyası ve 28 kör testi (13'ü internetten indirilen gerçek parça) STEP'ten kurup Mechanical'da `-b` kipinde koşar; `kiyas oztest` öz test kataloğunu koşar |
+| **13 / 13** tam çözümde bant hatayı kapsıyor | 9'u otomatik üretilen 13 tam çözümlü vakada (Lamé silindir/küre, dolu/boru mil) bildirilen belirsizlik gerçek hatayı kapsıyor. Kalibrasyon öncesi 8/13'tü; düzeltme Eça & Hoekstra'nın p > 2,1 kuralı. Örneklem içi sonuç: `feacheck kalibrasyon`. Kuralı görmemiş iki kör sette (14 vaka): uç etkisi olmayan 6 basınç vakasının 6'sı kapsandı; uç etkili 8 vakadaki fark sayısal değil, mesnet/yük idealleştirmesi (tasarım değeri 12/14 tam çözümün üstünde, kalan ikisi bandın içinde; DOGRULAMA §4.11–4.12) |
+| **191** birim testi | karar mantığı Ansys olmadan sınanır; yayımlanmış örnekler (Celik Tablo 1, ITTC) yeniden üretilir |
 
 ![K3 raporu](docs/gorseller/rapor_k3.png)
 
@@ -74,7 +74,7 @@ bu vakanın yükleme/aralığı için o çalışmanın sayısı ayrıca doğrula
 K5'te ankastre kenardaki tepe 313 → 356 → 406 → 461 MPa büyüdü (sabit q ≈ 0,37); araç bunu sınır şartı tekilliği
 olarak ayırdı ve değeri dışlama bölgesinin dışından aldı. Keskin köşeli L-brakette ölçülen q = 0,497, Williams'ın
 90° köşe değeri 0,455. ZZ enerji hatasının azalma hızı bağımsız bir çapraz kontrol veriyor: düzgün vakalarda
-k = 2,7–3,2, çözülmemiş radyusta (K4 global) 1,2, ankastre tekilliğinde (K5) 0,95, keskin köşede 0,68 (kuram 0,545). On kıyas ve 15 kör test `feacheck kiyas batch`
+k = 2,7–3,2, çözülmemiş radyusta (K4 global) 1,2, ankastre tekilliğinde (K5) 0,95, keskin köşede 0,68 (kuram 0,545). On kıyas ve 28 kör test `feacheck kiyas batch`
 ile arayüzsüz Mechanical'da tek komutla yeniden koşulur (referanslı on kıyas ~8 dk). Kıyaslar, öz test ve kör testler araçta 20 hata buldu; hepsi düzeltildi ve DOGRULAMA'da tek tek yazılı.
 **GCI'nin iyimser kaldığı vaka.** Tam modelli delikli plakada GCI son üç seviyeden p = 3,8 bulup belirsizliği %0,19'a indirdi; gerçek hata %1,7. Dört seviyenin hepsine uydurulan LSR'nin h→0 değeri 125,33 MPa, Peterson 125,32 MPa. 27.11 kalibrasyonundan sonra GCI bu vakada p'yi 2'ye indirip Fs = 3 alıyor ve %1,27 veriyor: daha dürüst ama hâlâ %1,7'nin altında. Çapraz kontrol bunu yakalar, güveni düşürür ve LSR bandını kullanır:
 
