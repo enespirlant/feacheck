@@ -59,8 +59,16 @@ class Store:
         f = self.dir / "log.jsonl"
         if not f.exists():
             return []
-        lines = f.read_text(encoding="utf-8").splitlines()
-        return [json.loads(x) for x in reversed(lines[-n:])]
+        out = []
+        # Elektrik kesintisinde (30.11 ve 04.12) yarım yazılan satır null baytla dolu kalıyor: atla, geçmiş okunsun
+        for x in reversed(f.read_text(encoding="utf-8", errors="replace").splitlines()):
+            try:
+                out.append(json.loads(x))
+            except ValueError:
+                continue
+            if len(out) >= n:
+                break
+        return out
 
     def get(self, rid: str) -> tuple[dict, Path]:
         matches = [p for p in (self.dir / "runs").glob(f"{rid}*") if p.is_dir()]

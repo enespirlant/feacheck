@@ -113,6 +113,9 @@ def solver_messages(n=5):
 
 # Simetri duzlemi gibi kullanilan mesnet: tekillik kaynagi degil, disl. bolgesine ve tekillik yuzlerine girmez.
 SYMMETRY_TYPES = ("FrictionlessSupport",)
+# Duzgun yayili basinc sinirli gerilme uretir (Lame, Boussinesq yamasi); tekil sinir sarti degildir. Kor set (02.12):
+# ic basincli silindirde tepe basinc yuzunde -> "mesnet bolgesinde tepe" yanlis alarmi verdi.
+SMOOTH_TYPES = ("Pressure", "HydrostaticPressure")
 SUPPORT_TYPES = ("FixedSupport", "Displacement", "CylindricalSupport", "FrictionlessSupport",
                  "CompressionOnlySupport", "RemoteDisplacement", "ElasticSupport")
 LOAD_TYPES = ("Force", "Pressure", "Moment", "BoltPretension", "RemoteForce", "Bearing")
@@ -298,6 +301,17 @@ def faces_of(loc, sc, geo, limit=20):
             for i_ in range(len(vp)):
                 for j_ in range(i_ + 1, len(vp)):
                     sp = max(sp, sum([(vp[i_][k] - vp[j_][k]) ** 2 for k in range(3)]) ** 0.5)
+            # Kapali daire kenarli yuz (boru ucu halkasi, mil ucu diski): kose noktasi 0-2 tane, aciklik dikis
+            # noktalarindan (ro-ri) okunur. Kor set 2 (02.12): 40/30 boru ucunda 5 mm cikti; gercek boy cap = 2r.
+            if rr and len(vp) <= 2:
+                sp = max(sp, 2.0 * max(rr))
+            if len(vp) <= 2:
+                # Kapali dis bukey egri: cevre <= pi * cap (Barbier) -> cevre/pi capin alt siniri. Elips kenarinda
+                # Radius yok (kor set 3, 04.12: 60x30 elips milde aciklik sqrt(A) = 37,6 kaldi, cap 60).
+                for ed in list(getattr(ent, "Edges", None) or []):
+                    ln = getattr(ed, "Length", None)
+                    if ln is not None:
+                        sp = max(sp, float(ln) * sc / 3.141592653589793)
             if sp > 0:
                 rec["span_mm"] = round(sp, 2)
         except Exception:
@@ -1211,6 +1225,7 @@ def run():
         R["bc_locations"] = {}
         R["warnings"].append("BC yuz konumlari okunamadi: " + str(_e))
     R["symmetry_bcs"] = [e["name"] for e in R["tree"] if e["type"] in SYMMETRY_TYPES and not e["suppressed"]]
+    R["smooth_bcs"] = [e["name"] for e in R["tree"] if e["type"] in SMOOTH_TYPES and not e["suppressed"]]
     for e in R["tree"]:
         if e["name"] in R["bc_locations"]:
             e["faces"] = R["bc_locations"][e["name"]]
@@ -1273,11 +1288,13 @@ def run():
         CFG["sizes_mm"] = [round(h0 / ratio ** i, 3) for i in range(nlev)]
     if CFG.get("exclusion_mm") is None:
         # Saint-Venant: karakteristik boy yukun uygulandigi bolgenin en buyuk boyu: max(sqrt(A), yuz acikligi).
-        # Alt sinir 2*h0, ust sinir Lc/2. analysis.exclusion_distance ile ayni kural.
+        # Alt sinir 2*h0, ust sinir max(Lc/2, L/4) (L = en buyuk boy: iki uc bolgesi parcanin yarisindan fazlasini
+        # yutmaz). analysis.exclusion_distance ile ayni kural.
         h0x = float(CFG["sizes_mm"][0])
+        ub = max(lc / 2.0, (ext or 0.0) / 4.0)
         areas = []
         for nm in R.get("bc_locations", {}):
-            if nm in R.get("symmetry_bcs", []):
+            if nm in R.get("symmetry_bcs", []) or nm in R.get("smooth_bcs", []):
                 continue
             a = 0.0
             sp = 0.0
@@ -1293,8 +1310,8 @@ def run():
             rule = "max(sqrt(A), aciklik)"
             if ex < 2.0 * h0x:
                 ex, rule = 2.0 * h0x, "2*h0"
-            if ex > lc / 2.0:
-                ex, rule = lc / 2.0, "Lc/2"
+            if ex > ub:
+                ex, rule = ub, "max(Lc/2, L/4)"
         else:
             ex, rule = lc / 2.0, "Lc/2 (alan yok)"
         CFG["exclusion_mm"] = round(ex, 2)
@@ -1355,7 +1372,7 @@ def run():
     R["bc_types"] = dict([(k, len(vv)) for k, vv in bcs.items()])
     singular_faces = []
     for k, vv in bcs.items():
-        if k not in SYMMETRY_TYPES:
+        if k not in SYMMETRY_TYPES and k not in SMOOTH_TYPES:
             singular_faces += vv
 
     # ---- denge icin: tepkiler ve uygulanan kuvvet

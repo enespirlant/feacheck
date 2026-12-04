@@ -278,3 +278,24 @@ Kaba mesh'te radyusun çokgen gibi temsil edilmesi tepeyi biraz şişiriyor olab
 - Yapılanlar: §4.11 zayıflıkları: dışlama max(√A, yüz açıklığı); mesnet bölgesindeki yakınsayan tepeye uyarı + bölge dışı değer; salınımlı Fs = 3 denendi, kanıt olmadığı için geri alındı. İkinci kör set (6 tam çözüm) ve FreeCAD-library'den 13 internet parçası (kullanıcı onayıyla indirildi, CC-BY 3.0). İki kör sette uç etkisi olmayan 6/6 kapsandı; uç etkili 8 vakada fark model biçimi, uyarı 4'ünde çıktı. İnternet parçalarında iki araç hatası bulunup düzeltildi (gövde adı eşleşmesi, pivot hatası açıklaması). Referanslı 10 kıyas değişmedi. 191 test. DOGRULAMA §4.12.
 - Takılanlar: 30.11 güç kesintisi Ansys v241 ayar XML'lerini null baytla bozdu, -b koşuları takıldı; dosyalar yedeğe taşındı, kullanıcı Mechanical'ı bir kez açtı, düzeldi. NIST CTC-03 arayüzsüz kurulamıyor (sac, gövde içe aktarılmıyor; elle kurulumluydu).
 - Sıradaki: Lc/2 dışlama üst sınırını ince uzun parçalar için gözden geçir (üçüncü kör setle sına); dikdörtgen burulmada warping uyarısı; kullanıcının rover parçası.
+
+## 2026-12-04
+
+**Yapılan:**
+- Dışlama üst sınırı max(Lc/2, L/4) oldu.
+- Daire ve kapalı eğri kenarlı yüzlerin açıklığı 2r, çevre/π oldu.
+- Basınç yüzleri tekil sınır şartı sayılmıyor.
+- Mesnet bölgesindeki tepe, bölge dışı değerle aynıysa güven düşürülmüyor.
+- Dar bantlı gürültülü seride güven "orta".
+- Üçüncü kör set (8 tam çözüm: elips/üçgen burulma, eğilme+burulma, çekme, eğri çubuk, ince cidar):
+  - Uç etkisiz 4/4 kapsandı, tasarım değeri 8/8 ihtiyatlı.
+  - Bölge dışı değer tam çözüme dairesel kesitlerde en çok %0,52, elipste %4,1.
+- Regresyon: referanslı kıyaslar değişmedi, KAL 13/13. K5 referansının alt sınırı yeni kurala eşitlendi.
+- CLI Unicode çökmesi ve null baytlı geçmiş satırı düzeltildi. 198 test.
+
+**Takılan:** 01:23'te elektrik kesintisi, Ansys v241 ayar XML'leri yine null bayt. Arayüzsüz koşu takılıyor; 22 kör vakanın yeni kuralla toplu koşusu yarıda kaldı.
+
+**Sıradaki:**
+1. Ayar dosyalarını yedeğe taşı (kullanıcı onayı); kullanıcı Mechanical'ı bir kez açsın.
+2. Kör set toplu koşusunu tamamla (`kalibrasyon batch --kor`).
+3. Elips burulmasında açıklık (çevre/π) düzeltmesinin etkisini gör.

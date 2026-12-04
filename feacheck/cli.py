@@ -28,6 +28,13 @@ def _num(text: str) -> float:
 
 
 def main(argv=None):
+    # Windows konsolu/yönlendirmesi cp1252 olabilir: "≥", "√" gibi karakterler özeti çökertiyordu (04.12, kör set
+    # toplu koşusu sonunda UnicodeEncodeError; koşular kaydedilmişti, yalnız özet yazılamadı).
+    for _s in (sys.stdout, sys.stderr):
+        try:
+            _s.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
     ap = argparse.ArgumentParser(prog="feacheck", description="Ansys Mechanical sonuç doğrulama aracı")
     ap.add_argument("--version", action="version", version=f"feacheck {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)

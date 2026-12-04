@@ -66,7 +66,10 @@ def _konsol(p):
     d_eb = F * L ** 3 / (3 * E * I)
     d_s = F * L / (5 / 6 * G * b * h)
     s0 = 6 * F * L / (b * h ** 2)
-    zone = math.sqrt(b * h)  # dışlama bölgesi: en büyük BC yüzünün √alanı
+    # dışlama bölgesi: aracın kuralı max(√A, yüz açıklığı) = kök yüzünün köşegeni (04.12'ye kadar √A idi; kural
+    # değişince sonda kökten uzaklaştı ve FEA 266,8 MPa eski alt sınırın altında kaldı; o noktadaki kiriş
+    # teorisi 6F(L − x)/(bh²) = 266,5 MPa, yani fark %+0,1)
+    zone = max(math.sqrt(b * h), math.hypot(b, h))
     # Alt sınır: dışlama sınırındaki kiriş gerilmesinin %97'si (sınır hâlâ ankastrenin 3B bölgesine yakın).
     return {"gerilme": None, "alt": 0.97 * s0 * (1 - zone / L), "ust": s0, "deformasyon": d_eb + d_s,
             "formul": "σ(x) = 6F(L−x)/(bh²); δ = FL³/(3EI) + FL/(κGA), κ = 5/6",

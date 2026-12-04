@@ -123,21 +123,76 @@ KOR_VAKALAR = {
     "KOR2_boru_kiris_egilme": ("yuvarlak", {"D": 40.0, "d": 30.0, "L": 250.0, "M": 500000.0}),
     "KOR2_kutu_kiris_egilme": ("kutu", {"b": 30.0, "h": 40.0, "t": 4.0, "L": 250.0, "M": 600000.0}),
     "KOR2_mil_3e1_burulma": ("cubuk", {"a": 60.0, "b": 20.0, "L": 300.0, "T": 300000.0}),
+    # Üçüncü kör set (04.12): dışlama üst sınırı max(Lc/2, L/4), daire kenarlı yüz açıklığı ve basınç yüzlerinin
+    # tekil sayılmaması düzeltmelerinden SONRA, sonuçlara bakılmadan tanımlandı. Yeni kesitler (elips, eşkenar üçgen
+    # burulması), birleşik yük (eğilme + burulma), eksenel çekme, eğri çubuk (düzlem şekil değiştirme) ve ince cidar.
+    "KOR3_elips_burulma": ("elips", {"a": 30.0, "b": 15.0, "L": 200.0, "T": 200000.0}),
+    "KOR3_ucgen_burulma": ("ucgen", {"a": 40.0, "L": 200.0, "T": 150000.0}),
+    "KOR3_yuvarlak_egilme_burulma": ("yuvarlak", {"D": 30.0, "L": 200.0, "M": 200000.0, "T": 150000.0}),
+    "KOR3_boru_egilme_burulma": ("yuvarlak", {"D": 50.0, "d": 40.0, "L": 250.0, "M": 600000.0, "T": 800000.0}),
+    "KOR3_yuvarlak_cekme": ("yuvarlak", {"D": 20.0, "L": 150.0, "F": 50000.0}),
+    "KOR3_egri_cubuk_genis": ("egri", {"ri": 40.0, "ro": 70.0, "t": 10.0, "M": 300000.0}),
+    "KOR3_egri_cubuk_keskin": ("egri", {"ri": 20.0, "ro": 50.0, "t": 10.0, "M": 300000.0}),
+    "KOR3_silindir_ince": ("silindir", {"ri": 95.0, "ro": 100.0, "L": 20.0, "pi": 10.0}),
 }
+
+
 def _ref_egilme_genel(p):
     """Saf eğilme σ = M c / I: dolu/boru yuvarlak (I = π(D⁴ − d⁴)/64, c = D/2), kutu kesit
-    (I = [b h³ − (b − 2t)(h − 2t)³]/12, c = h/2; moment x ekseni, h y yönünde)."""
+    (I = [b h³ − (b − 2t)(h − 2t)³]/12, c = h/2; moment x ekseni, h y yönünde). Yuvarlakta isteğe bağlı eksenel
+    kuvvet F (σ = F/A) ve burulma T (τ = T c / J, J = 2I) üst üste: von Mises = √((σ_a + σ_b)² + 3τ²); τ çevre
+    boyunca sabit olduğundan en büyüğü eğilmenin en büyük olduğu liftedir (Saint-Venant, uçlardan uzakta tam)."""
     if "D" in p:
         D, d = p["D"], p.get("d", 0.0)
-        s = p["M"] * (D / 2) / (math.pi * (D ** 4 - d ** 4) / 64)
+        I = math.pi * (D ** 4 - d ** 4) / 64
+        s = p.get("M", 0.0) * (D / 2) / I + p.get("F", 0.0) / (math.pi * (D ** 2 - d ** 2) / 4)
+        tau = p.get("T", 0.0) * (D / 2) / (2 * I)
+        s = math.sqrt(s * s + 3 * tau * tau)
     else:
         b, h, t = p["b"], p["h"], p["t"]
         s = p["M"] * (h / 2) / ((b * h ** 3 - (b - 2 * t) * (h - 2 * t) ** 3) / 12)
     return {"gerilme": s, "deformasyon": None, "tol": 3.0, "formul": "saf eğilme σ = Mc/I", "kaynak": "tam çözüm"}
 
 
+def _ref_elips_burulma(p):
+    """Eliptik kesit burulması (Saint-Venant, tam): τmax = 2T/(π a b²), küçük eksen uçlarında; a ≥ b yarı eksenler."""
+    a, b = max(p["a"], p["b"]), min(p["a"], p["b"])
+    return {"gerilme": math.sqrt(3) * 2 * p["T"] / (math.pi * a * b * b), "deformasyon": None, "tol": 3.0,
+            "formul": "eliptik kesit burulması τ = 2T/(πab²)", "kaynak": "tam çözüm"}
+
+
+def _ref_ucgen_burulma(p):
+    """Eşkenar üçgen kesit burulması (Saint-Venant, tam; Timoshenko & Goodier §106): τmax = 20T/a³, kenar ortalarında."""
+    return {"gerilme": math.sqrt(3) * 20 * p["T"] / p["a"] ** 3, "deformasyon": None, "tol": 3.0,
+            "formul": "eşkenar üçgen burulması τ = 20T/a³", "kaynak": "tam çözüm"}
+
+
+def _egri_gerilme(p, r):
+    """Eğri çubuğun saf eğilmesi, Golovin düzlem çözümü (Timoshenko & Goodier §29). M birim kalınlık başına."""
+    a, b, M = p["ri"], p["ro"], p["M"] / p["t"]
+    L = math.log(b / a)
+    N = (b * b - a * a) ** 2 - 4 * a * a * b * b * L * L
+    k = -4 * M / N
+    sr = k * (a * a * b * b / r ** 2 * L + b * b * math.log(r / b) + a * a * math.log(a / r))
+    st = k * (-a * a * b * b / r ** 2 * L + b * b * math.log(r / b) + a * a * math.log(a / r) + b * b - a * a)
+    return sr, st
+
+
+def _ref_egri_cubuk(p):
+    """Eğri çubuk saf eğilme, düzlem şekil değiştirme (iki yan yüz sürtünmesiz: w = 0, σz = ν(σr + σθ)). Düzlem
+    gerilmeler malzemeden bağımsız (Michell); en büyük von Mises kalınlık boyunca taranır."""
+    out = 0.0
+    for i in range(401):
+        r = p["ri"] + (p["ro"] - p["ri"]) * i / 400
+        sr, st = _egri_gerilme(p, r)
+        out = max(out, _vm(sr, st, NU * (sr + st)))
+    return {"gerilme": out, "deformasyon": None, "tol": 3.0, "formul": "eğri çubuk saf eğilme (Golovin)",
+            "kaynak": "tam çözüm"}
+
+
 _REF_KOR = {"silindir": _ref_lame_genel, "kure": _ref_kure_genel, "kiris": _ref_kiris,
-            "cubuk": _ref_dikdortgen_burulma, "yuvarlak": _ref_egilme_genel, "kutu": _ref_egilme_genel}
+            "cubuk": _ref_dikdortgen_burulma, "yuvarlak": _ref_egilme_genel, "kutu": _ref_egilme_genel,
+            "elips": _ref_elips_burulma, "ucgen": _ref_ucgen_burulma, "egri": _ref_egri_cubuk}
 
 
 def _geom(aile, p):
@@ -157,6 +212,16 @@ def _geom(aile, p):
     if aile == "kutu":
         return (cq.Workplane("XY").rect(p["b"], p["h"]).rect(p["b"] - 2 * p["t"], p["h"] - 2 * p["t"])
                 .extrude(p["L"]))
+    if aile == "elips":
+        return cq.Workplane("XY").ellipse(p["a"], p["b"]).extrude(p["L"])
+    if aile == "ucgen":
+        a = p["a"]
+        h = a * math.sqrt(3) / 2
+        return cq.Workplane("XY").polyline([(-a / 2, -h / 3), (a / 2, -h / 3), (0, 2 * h / 3)]).close().extrude(p["L"])
+    if aile == "egri":   # yarım halka (180°): uç bölgeleri iç lifin ortasını yutmasın
+        ri, ro = p["ri"], p["ro"]
+        return (cq.Workplane("XY").moveTo(ri, 0).lineTo(ro, 0).threePointArc((0, ro), (-ro, 0)).lineTo(-ri, 0)
+                .threePointArc((0, ri), (ri, 0)).close().extrude(p["t"]))
     w = cq.Workplane("XY").circle(p["D"] / 2)
     if p.get("d"):
         w = w.circle(p["d"] / 2)
@@ -185,13 +250,33 @@ def _bcs(aile, p, shape):
             elif t == "PLANE" and p.get("kapali"):
                 out.append(("Force", r3(c), round(a, 3), round(pi_ * math.pi * p["ri"] ** 2 / 4, 4), "z"))
         return out
+    if aile == "egri":
+        # sabit uç x > 0 yarısında, moment (z ekseni) x < 0 ucunda; iki yan yüz sürtünmesiz: düzlem şekil değiştirme
+        for t, a, c in faces:
+            if t != "PLANE":
+                continue
+            if abs(c.z) < 1e-6 or abs(c.z - p["t"]) < 1e-6:
+                out.append(("Frictionless", r3(c), round(a, 3), None, None))
+            elif c.x > 0:
+                out.append(("Fixed", r3(c), round(a, 3), None, None))
+            else:
+                out.append(("Moment", r3(c), round(a, 3), p["M"], "z"))
+        return out
     if aile in ("kiris", "cubuk", "yuvarlak", "kutu"):
         bend = aile != "cubuk"
         for t, a, c in faces:
             if t == "PLANE" and abs(c.z) < 1e-6:
                 out.append(("Fixed", r3(c), round(a, 3), None, None))
             elif t == "PLANE" and abs(c.z - p["L"]) < 1e-6:
-                out.append(("Moment", r3(c), round(a, 3), p["M"] if bend else p["T"], "x" if bend else "z"))
+                if aile == "yuvarlak":   # eğilme (x), burulma (z), eksenel kuvvet (z): verilenler üst üste
+                    if p.get("M"):
+                        out.append(("Moment", r3(c), round(a, 3), p["M"], "x"))
+                    if p.get("T"):
+                        out.append(("Moment", r3(c), round(a, 3), p["T"], "z"))
+                    if p.get("F"):
+                        out.append(("Force", r3(c), round(a, 3), p["F"], "z"))
+                else:
+                    out.append(("Moment", r3(c), round(a, 3), p["M"] if bend else p["T"], "x" if bend else "z"))
         return out
     for t, a, c in faces:
         if t == "PLANE" and abs(c.z) < 1e-6:

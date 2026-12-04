@@ -3,6 +3,9 @@
 ## Yayımlanmamış (2026-11-27)
 
 ### Eklendi
+- **Üçüncü kör set** (8 tam çözüm: elips ve eşkenar üçgen burulma, eğilme + burulma, eksenel çekme, eğri çubuk
+  Golovin çözümü, ince cidar). Kapsama 4/4 (uç etkisiz), tasarım değeri 8/8 ihtiyatlı; DOGRULAMA §4.13.
+- Mesnet bölgesindeki tepe bölge dışı değerle belirsizlik içinde aynıysa güven düşürülmez (yanlış alarm giderildi).
 - **13 internet parçası** (FreeCAD-library, CC-BY 3.0) kör teste eklendi ve **ikinci kör set** (6 tam çözüm). İki kör sette uç etkisi olmayan 6/6 vaka kapsandı; DOGRULAMA §4.12.
 - **Pivot hatası açıklaması:** çözücü pivot hatasında rijit cisim hareketi, bağlantı sayısı ve sorunlu gövde bulgularda.
 - **Mesnet bölgesindeki tepe uyarısı:** yakınsayan ama mesnet/yük etki bölgesindeki en büyük gerilmeye güven düşük, bölge dışı değerle uyarı.
@@ -14,6 +17,16 @@
   (model biçimi) etkisi; DOGRULAMA §4.11.
 
 ### Değişti
+- **Dışlama üst sınırı** max(Lc/2, L/4) (önce Lc/2; ince uzun çubuklarda uç bölgesini kırpıyordu). Daire kenarlı
+  yüz açıklığı 2r, kapalı eğride çevre/π. **Basınç** yüzleri tekil sınır şartı sayılmaz.
+- Gürültü düzeyinde değişen ve bandı ≤ %0,5 olan serilerde güven "orta" (önce "düşük").
+- K5 referans alt sınırı aracın dışlama kuralıyla (kök yüzü köşegeni) eşitlendi.
+
+### Düzeltildi
+- CLI özeti cp1252 konsolda Unicode karakterde çöküyordu.
+- Elektrik kesintisinde null baytla dolan geçmiş satırı `log` okumasını bozuyordu; artık atlanır.
+
+### Değişti (önceki)
 - **Dışlama mesafesi** max(√A, yüz açıklığı) (önce √A).
 - **Arayüzsüz kıyas** vaka adını sürücüden alır; gövde adı dosya adını içermeyen STEP'ler de kurulur.
 - **GCI:** görünen mertebe p > 2,1 ise p = 2 ve Fs = 3 (Eça & Hoekstra 2014). Kapsama 8/13 → 13/13; hiçbir

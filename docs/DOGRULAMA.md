@@ -229,6 +229,81 @@ sayısından (V/N)^(1/3) alınır; Ansys'e verilen eleman boyu oranı 1,5 iken g
 çıktı, eleman boyuyla hesaplanan hızlar bu yüzden sistematik olarak düşük (K3'te 2,26). Rapor artık adım adım
 hızları da verir.
 
+### 4.13 Üçüncü kör set: yeni kesitler ve yükler (04.12)
+
+**Düzeltmeler (§4.12'deki zayıflıklar, set tanımlanmadan önce):**
+
+1. Dışlama üst sınırı Lc/2 yerine **max(Lc/2, L/4)** (L = parçanın en büyük boyu). İki uç bölgesi birlikte parçanın
+   yarısından fazlasını yutmaz.
+2. Kapalı daire kenarlı yüzün (boru ucu halkası) açıklığı 2r. Önceden dikiş noktalarından ro − ri okunuyordu
+   (40/30 boruda 5 mm).
+3. Düzgün yayılı **basınç** yüzleri tekil sınır şartı sayılmıyor. Basınç sınırlı gerilme üretir (Lamé,
+   Boussinesq yaması); kör setlerdeki dört basınç vakasında "mesnet bölgesinde tepe, güven düşük" yanlış alarmı
+   veriyordu.
+
+**Üçüncü kör set** (`KOR3_*`, düzeltmelerden sonra, sonuçlara bakılmadan tanımlandı). Yeni aileler:
+
+- elips ve eşkenar üçgen kesit burulması;
+- dolu ve boru milde eğilme + burulma birlikte;
+- eksenel çekme;
+- eğri çubuğun saf eğilmesi. Golovin çözümü kullanıldı; iki yan yüz sürtünmesiz, yani tam düzlem şekil
+  değiştirme. Çözüm testte dengeyle doğrulandı: kesitte kuvvet 0, moment M, σr yüzlerde 0, düz çubuğa
+  yakınsıyor.
+- ince cidarlı silindir (ri/ro = 0,95).
+
+Bir ad çakışması (`KOR3_egri_cubuk` ⊂ `KOR3_egri_cubuk_keskin`) koşudan önce mevcut testte yakalandı.
+
+| Vaka | Tam çözüm [MPa] | En ince mesh | Bildirilen U | Kapsıyor | Bölge dışı değer |
+|---|---|---|---|---|---|
+| Eşkenar üçgen burulma | 81,19 | 81,19 (%−0,01) | %0,72 | ✓ | 81,18 |
+| Boru, eğilme + burulma | 126,50 | 126,50 (%0,00) | %0,06 | ✓ | 126,59 |
+| Eğri çubuk, b/a = 1,75 | 217,93 | 217,80 (%−0,06) | %0,27 | ✓ | 217,81 |
+| İnce cidarlı silindir | 200,32 | 200,31 (%0,00) | %0,00 | ✓ | 200,31 |
+| Elips burulma (60×30) | 32,67 | 37,08 (%+13,5) | %0,52 | ✗ | 34,00 (%+4,1) |
+| Dolu mil, eğilme + burulma | 89,97 | 96,23 (%+7,0) | %3,2 | ✗ | 89,95 (%−0,02) |
+| Dolu mil, eksenel çekme | 159,15 | 226,53 (%+42) | %5,4 | ✗ | 159,99 (%+0,52) |
+| Eğri çubuk, b/a = 2,5 | 251,67 | 256,30 (%+1,8) | %0,72 | ✗ | 250,67 (%−0,40) |
+
+- **Kapsama:** uç etkisi tepeyi belirlemeyen 4 vakanın 4'ünde. Tasarım değeri 8 vakanın 8'inde tam çözümün
+  üstünde (ihtiyatlı).
+- **Kapsanmayan 4 vaka:** dördünde de en büyük gerilme ankastre yüzün etki bölgesinde. Araç güveni "düşük"
+  yaptı ve bölge dışı değeri verdi.
+- **Bölge dışı değerin hatası:** dairesel ve eğri kesitlerde en çok %0,52. Elipste %+4,1: elips kenarında Radius
+  yok, açıklık √A = 37,6 mm kaldı (çap 60).
+
+Düzeltme sonrası (aşağıdaki regresyon):
+
+- Kapalı dış bükey kenarlı yüzde açıklık için **çevre/π** alt sınırı (Barbier: çevre ≤ π·çap).
+- Bölge dışı değer tepeyle belirsizlik içinde aynıysa tepe sınır şartıyla büyümemiş sayılır ve güven
+  düşürülmez. Kapalı uçlu silindirde tepe 232,87, bölge dışı değer 232,80 MPa idi; güveni düşürmek yanlış alarmdı.
+- Değişimi gürültü düzeyinde, bandı ≤ %0,5 olan seri "düşük" değil "orta" güvenli. İnce silindirde bant %0,001,
+  borunun eğilme + burulmasında %0,06 iken ikisi de "düşük" çıkıyordu.
+- CLI özeti cp1252 konsolda "≥" karakterinde çöküyordu; düzeltildi.
+
+**Yeni kuralla eski kör setler** (artık kör değil; aynı geometri, dışlama kuralı değişti). Bölge dışı değerin
+tam çözüme farkı:
+
+| Vaka | Önce | Sonra |
+|---|---|---|
+| 2:1 dikdörtgen burulma | %+6,3 | %+2,1 |
+| 3:1 burulma | %+6,1 | %+0,9 (sonda, fark %+5,2'den %+1,1'e) |
+| Kare burulma | %+0,16 | %+0,01 |
+| Boru eğilme | %+0,22 | %+0,16 |
+| Kutu kesit eğilme | %+0,52 | %+0,05 (sonda) |
+
+Dört basınç vakasındaki "düşük güven" yanlış alarmı kalktı.
+
+**Regresyon (04.12):**
+
+- Referanslı kıyaslar değişmedi: K1 %−0,1, K2 %0,0, K3 %+2,2, K6 %−0,1, K7 %+0,5, L keskin %+0,3, L R5 aralıkta,
+  plaka %+4,1. K4 bilinen istisna (%+13,7).
+- K5'in sondası kökten uzaklaştı (dışlama √A = 14,1 → köşegen 22,4 mm) ve 266,8 MPa okudu. Referans aralığının
+  alt sınırı eski kurala göre sabit yazılmıştı (270,4). O noktadaki kiriş teorisi 6F(L − x)/(bh²) = 266,5 MPa,
+  yani fark %+0,1. Alt sınır aracın kuralıyla eşitlendi (258,5); aralıkta.
+- Kalibrasyon kapsaması 13/13 (değişmedi).
+- Yeni kuralla 22 kör vakanın toplu yeniden koşusu, gece 01:23'teki elektrik kesintisi Ansys ayar dosyalarını
+  yine null baytla doldurduğu için yarıda kaldı. Yukarıdaki "sonra" değerleri kesintiden önceki koşudan.
+
 ### 4.12 İkinci kör set ve 13 internet parçası (30.11–02.12)
 
 **Düzeltmeler (§4.11'deki zayıflıklar):** (1) dışlama mesafesi max(√A, yüz açıklığı); (2) salınımlı seride Fs = 3

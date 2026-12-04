@@ -24,7 +24,7 @@ def test_referanslar_elle():
 
 def test_elhesap_girisleri_ve_ekleme(tmp_path):
     g = K.elhesap_girisleri()
-    assert g["K1_Lame"]["deger"] == 233.3 and g["K5_konsol"]["alt"] == 270.4
+    assert g["K1_Lame"]["deger"] == 233.3 and g["K5_konsol"]["alt"] == 258.5   # 0,97·300·(1 − 22,36/200): kök yüzü köşegeni
     assert K.elhesap_ekle(tmp_path) == [k for k in K.KIYASLAR if not K.referans(k).get("kor")]
     assert "nist_ftc_10" not in g  # kör testin referansı yok
     assert K.elhesap_ekle(tmp_path) == []  # ikinci çağrı bir şey eklemez

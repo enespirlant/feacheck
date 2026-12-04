@@ -78,3 +78,47 @@ def test_kor_vakalari_kalibrasyon_vakalariyla_cakismaz():
     assert not set(C.KOR_VAKALAR) & set(C.VAKALAR)
     adlar = [a.lower() for a in list(C.KOR_VAKALAR) + list(C.VAKALAR)]
     assert not any(a != b and a in b for a in adlar for b in adlar)   # ad eşleşmesi alt dizgiyle yapılıyor
+
+
+def test_egri_cubuk_golovin_dengede():
+    # Kesitte bileşke kuvvet 0, bileşke moment M/t (işaret yöntemine göre ±); σr iç ve dış yüzde 0
+    p = {"ri": 20.0, "ro": 50.0, "t": 10.0, "M": 300000.0}
+    n = 4000
+    h = (p["ro"] - p["ri"]) / n
+    rs = [p["ri"] + h * (i + 0.5) for i in range(n)]
+    st = [C._egri_gerilme(p, r)[1] for r in rs]
+    assert abs(sum(s * h for s in st)) < 1e-3 * p["M"] / p["t"] / (p["ro"] - p["ri"])
+    assert abs(abs(sum(s * r * h for s, r in zip(st, rs))) - p["M"] / p["t"]) < 1e-4 * p["M"] / p["t"]
+    assert abs(C._egri_gerilme(p, p["ri"])[0]) < 1e-9 and abs(C._egri_gerilme(p, p["ro"])[0]) < 1e-9
+    # Düz çubuğa yakınsar: ri → büyük, kalınlık 30 → σ ≈ 6M/(t h²)
+    q = {"ri": 1e5, "ro": 1e5 + 30.0, "t": 10.0, "M": 300000.0}
+    assert abs(abs(C._egri_gerilme(q, q["ri"])[1]) / (6 * 300000.0 / (10 * 30 ** 2)) - 1) < 1e-3
+
+
+def test_kor3_referanslari():
+    r = C._ref_elips_burulma({"a": 30.0, "b": 15.0, "T": 200000.0})["gerilme"]
+    assert r == pytest.approx(math.sqrt(3) * 2 * 200000.0 / (math.pi * 30 * 15 ** 2))
+    # elips a = b: dairesel milin τ = 16T/(πD³) çıkar
+    r = C._ref_elips_burulma({"a": 15.0, "b": 15.0, "T": 1e5})["gerilme"]
+    assert r == pytest.approx(C._ref_burulma({"D": 30.0, "T": 1e5})["gerilme"])
+    assert C._ref_ucgen_burulma({"a": 40.0, "T": 150000.0})["gerilme"] == pytest.approx(math.sqrt(3) * 20 * 150000 / 64000)
+    # birleşik: yalnız M → eski değer; yalnız T → burulma; yalnız F → F/A
+    assert C._ref_egilme_genel({"D": 30.0, "M": 4e5})["gerilme"] == pytest.approx(4e5 * 15 / (math.pi * 30 ** 4 / 64))
+    assert C._ref_egilme_genel({"D": 30.0, "T": 1e5})["gerilme"] == pytest.approx(C._ref_burulma({"D": 30.0, "T": 1e5})["gerilme"])
+    assert C._ref_egilme_genel({"D": 20.0, "F": 5e4})["gerilme"] == pytest.approx(5e4 / (math.pi * 100))
+
+
+def test_kor3_sinir_sartlari():
+    pytest.importorskip("cadquery")
+    p = C.KOR_VAKALAR["KOR3_egri_cubuk_genis"][1]
+    b = C._bcs("egri", p, C._geom("egri", p))
+    assert sorted(x[0] for x in b) == ["Fixed", "Frictionless", "Frictionless", "Moment"]
+    p = C.KOR_VAKALAR["KOR3_boru_egilme_burulma"][1]
+    b = C._bcs("yuvarlak", p, C._geom("yuvarlak", p))
+    assert sorted((x[0], x[4]) for x in b if x[0] != "Fixed") == [("Moment", "x"), ("Moment", "z")]
+    p = C.KOR_VAKALAR["KOR3_ucgen_burulma"][1]
+    b = C._bcs("ucgen", p, C._geom("ucgen", p))
+    assert [x[0] for x in b] == ["Fixed", "Moment"] or sorted(x[0] for x in b) == ["Fixed", "Moment"]
+    p = C.KOR_VAKALAR["KOR3_elips_burulma"][1]
+    b = C._bcs("elips", p, C._geom("elips", p))
+    assert sorted(x[0] for x in b) == ["Fixed", "Moment"]

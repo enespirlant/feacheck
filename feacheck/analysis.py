@@ -64,7 +64,9 @@ def _quantity(name, unit, levels, tol_pct, h):
             g["note"] = ("Adım değişimleri gürültü düzeyinde; yakınsama yönü belirsiz. Belirsizlik, son üç "
                          "değerin aralığı × 1,25 olarak verildi.")
             q["verdict"] = "güvenilir (küçük değişim)"
-            q["confidence"] = "düşük"
+            # Yön belirsiz ama bant çok darsa (≤ %0,5) değer mesh'ten bağımsızdır. Kör set 3 (04.12): ince cidarlı
+            # silindir (bant %0,001, hata %0,00) ve eğilme+burulma borusu (%0,06 / %0,06) "düşük" çıkıyordu.
+            q["confidence"] = "orta" if g["gci_fine_pct"] <= 0.5 else "düşük"
             q["design_value"], q["conservative_value"] = _design_values(q)
             return q
     if st == "oscillatory":
@@ -78,7 +80,7 @@ def _quantity(name, unit, levels, tol_pct, h):
         # kapsıyor. Fs = 3 bu vakayı reddettirirdi; kanıt olmadan sıkılaştırılmadı.
         if spread / 2 <= tol_pct:
             q["verdict"] = "güvenilir (salınımlı)"
-            q["confidence"] = "düşük"
+            q["confidence"] = "orta" if spread / 2 <= 0.5 else "düşük"
         else:
             q["verdict"] = "salınımlı, belirsiz"
     elif st == "converging" and g.get("gci_fine_pct") is not None and g["gci_fine_pct"] <= 2 * tol_pct:
@@ -261,12 +263,15 @@ def _radius_series(raw, tol):
 
 
 def exclusion_distance(bc_locations: dict, lc_mm: float, h0_mm: float,
-                       skip: list | None = None) -> tuple[float, str]:
+                       skip: list | None = None, ext_mm: float | None = None) -> tuple[float, str]:
     """Saint-Venant dışlama mesafesi. Karakteristik boy parçanın değil yükün uygulandığı bölgenin EN BÜYÜK
     boyudur: her mesnet/yük nesnesi için max(√(seçili yüz alanı), yüz açıklığı); en büyüğü alınır. Açıklık yüz köşe
     noktaları arasındaki en büyük uzaklık (köşesiz dairesel yüzde yok, √A kalır). Kör doğrulama (28.11): √A 20×30
     kiriş ucunda 22,4 mm verdi; eğilmenin sönüm boyu kesit derinliği (30 mm) mertebesinde. Alt sınır 2·h0 (en kaba mesh'te
-    tekil alan en az iki eleman boyu), üst sınır Lc/2 (eski kural; ince parçada kritik bölgeyi yutmasın).
+    tekil alan en az iki eleman boyu), üst sınır max(Lc/2, L/4), L = parçanın en büyük boyu: iki uç bölgesi birlikte
+    parçanın yarısından fazlasını yutmaz. Kör set 1-2 (02.12): yalnız Lc/2 iken 40×20 ve 60×20 çubuk burulmasında
+    çarpılma kısıtı bölgesi kırpıldı (+%5-6, "yüksek" güven). skip: simetri düzlemleri ve düzgün basınç yüzleri
+    (sınırlı gerilme üretir, tekil değil).
     mech_converge.py şablonundaki aynı kural bununla birebir tutulmalı (test_feacheck'te karşılaştırılır)."""
     areas = []
     for nm, faces in (bc_locations or {}).items():
@@ -282,8 +287,9 @@ def exclusion_distance(bc_locations: dict, lc_mm: float, h0_mm: float,
     rule = "yüz açıklığı (en büyük mesnet/yük yüzü)" if by_span else "√A (en büyük mesnet/yük yüzü)"
     if ex < 2.0 * h0_mm:
         ex, rule = 2.0 * h0_mm, "2·h0 (alt sınır)"
-    if ex > lc_mm / 2.0:
-        ex, rule = lc_mm / 2.0, "Lc/2 (üst sınır)"
+    ub = max(lc_mm / 2.0, (ext_mm or 0.0) / 4.0)
+    if ex > ub:
+        ex, rule = ub, "max(Lc/2, L/4) (üst sınır)"
     return round(ex, 2), rule
 
 
@@ -956,8 +962,21 @@ def evaluate(raw: dict, cfg: dict) -> dict:
             "değeri mesnedin nasıl idealleştirildiğine bağlıdır. Gerçek bağlantıyı (cıvata, temas, elastik mesnet) "
             "modelleyip tekrar kontrol et.")
     loc_x = (levels[-1].get("max_location") or {}) if levels else {}
-    if (ds_x.get("source") == "max_von_mises" and loc_x.get("dist_to_bc_mm") is not None
-            and loc_x["dist_to_bc_mm"] <= float(cfg["exclusion_mm"])):
+    oz_x = (out.get("quantities") or {}).get("von_mises_outside_zone") or {}
+    near_x = (ds_x.get("source") == "max_von_mises" and loc_x.get("dist_to_bc_mm") is not None
+              and loc_x["dist_to_bc_mm"] <= float(cfg["exclusion_mm"]))
+    if near_x and oz_x.get("values") and ds_x.get("fine_mesh_mpa"):
+        # Bölge dışındaki en büyük gerilme tepeyle belirsizlik içinde aynıysa tepe sınır şartıyla büyümemiştir: alan
+        # etki bölgesinin dışında da aynı (kör set 3, 04.12: kapalı uçlu silindirde kapak kuvveti yüzüne yakın tepe
+        # 232,87, bölge dışı 232,80 MPa; güveni düşürmek yanlış alarmdı).
+        tol = max(float(ds_x.get("gci_pct") or 0.0), 0.5)
+        if oz_x["values"][-1] >= float(ds_x["fine_mesh_mpa"]) * (1 - tol / 100.0):
+            near_x = False
+            out["findings"].append(
+                f"En büyük gerilme mesnet/yük yüzüne {loc_x['dist_to_bc_mm']:.1f} mm uzaklıkta ama bölge dışındaki "
+                f"en büyük gerilme ({oz_x['values'][-1]:.4g} MPa) onunla %{tol:.2g} içinde aynı: tepe sınır şartının "
+                "idealleştirmesiyle büyümemiş, güven düşürülmedi.")
+    if near_x:
         # Tepe ıraksamıyor (tekillik değil) ama mesnet/yük yüzünün Saint-Venant bölgesinde: değer mesnedin ve yükün
         # nasıl idealleştirildiğine bağlıdır (kör doğrulama 28.11: kare burulmada tepe moment yüzünde, %+16).
         ds_x["confidence"] = "düşük"

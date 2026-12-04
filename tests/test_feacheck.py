@@ -273,12 +273,21 @@ def test_dislama_sablonla_ayni_kural():
     block = "\n".join(l[4:] for l in TEMPLATE[start:end].splitlines())
     for bcl, lc, h0 in [({"a": [{"area_mm2": 300.0}], "b": [{"area_mm2": 300.0}]}, 34.76, 4.345),
                         ({"a": [{"area_mm2": 1.0}]}, 40.0, 3.0), ({"a": [{"area_mm2": 1e5}]}, 40.0, 3.0),
-                        ({"a": [{"area_mm2": 120.0}, {"area_mm2": 80.0}]}, 39.1, 2.8)]:
-        for sym in ([], ["a"]):
-            env = {"CFG": {"exclusion_mm": None, "sizes_mm": [h0]}, "R": {"bc_locations": bcl, "symmetry_bcs": sym},
-                   "lc": lc}
-            exec(block, env)
-            assert env["CFG"]["exclusion_mm"] == exclusion_distance(bcl, lc, h0, skip=sym)[0]
+                        ({"a": [{"area_mm2": 120.0}, {"area_mm2": 80.0}]}, 39.1, 2.8),
+                        ({"a": [{"area_mm2": 800.0, "span_mm": 44.7}]}, 49.3, 3.0)]:
+        for sym, smooth in (([], []), (["a"], []), ([], ["a"])):
+            for ext in (None, 150.0, 300.0):
+                env = {"CFG": {"exclusion_mm": None, "sizes_mm": [h0]},
+                       "R": {"bc_locations": bcl, "symmetry_bcs": sym, "smooth_bcs": smooth}, "lc": lc, "ext": ext}
+                exec(block, env)
+                assert env["CFG"]["exclusion_mm"] == exclusion_distance(bcl, lc, h0, skip=sym + smooth, ext_mm=ext)[0]
+
+
+def test_dislama_ust_siniri_uzun_cubukta_l4():
+    # 40×20×150 burulma çubuğu: yüz köşegeni 44,7 mm; Lc/2 = 24,7 kırpıyordu, L/4 = 37,5
+    bcl = {"Fix": [{"area_mm2": 800.0, "span_mm": 44.72}]}
+    assert exclusion_distance(bcl, 49.3, 3.0, ext_mm=150.0) == (37.5, "max(Lc/2, L/4) (üst sınır)")
+    assert exclusion_distance(bcl, 71.1, 3.0, ext_mm=300.0)[0] == 44.72
 
 
 def test_simetri_duzlemi_dislama_disinda():
@@ -548,3 +557,40 @@ def test_pivot_hatasi_bagsiz_govdeyi_soyler():
     out = {"findings": []}
     pivot_hint({"errors": ["başka hata"]}, out)
     assert out["findings"] == []
+
+
+def _yakin_tepe_raw(oz):
+    lv = []
+    for size, n, vm, o in [(6.0, 5000, 232.0, oz[0]), (4.0, 16000, 232.6, oz[1]), (2.67, 52000, 232.8, oz[2])]:
+        lv.append({"element_size_mm": size, "nodes": n, "elements": n // 4, "quality_min": 0.5, "quality_avg": 0.8,
+                   "skewness_max": 0.5, "state": "Solved", "max_vm": vm, "max_def": 0.1,
+                   "max_location": {"value": vm, "xyz_mm": [35, 0, 19], "dist_to_bc_mm": 1.0},
+                   "max_outside_zone": {"value": o, "xyz_mm": [35, 0, 2], "dist_to_bc_mm": 18.0},
+                   "reaction_n": [0.0, 0.0, 0.0]})
+    return {"ok": True, "analysis": "Static", "levels": lv, "warnings": [], "errors": []}
+
+
+def test_mesnet_bolgesindeki_tepe_bolge_disiyla_ayniysa_guven_dusmez():
+    cfg = {"exclusion_mm": 15, "gci_tol_pct": 5, "yield_mpa": 250, "model_size_mm": 30.5}
+    r = evaluate(_yakin_tepe_raw([231.9, 232.5, 232.75]), cfg)
+    assert r["design_stress"]["source"] == "max_von_mises" and r["design_stress"]["confidence"] != "düşük"
+    assert any("güven düşürülmedi" in f for f in r["findings"])
+    r = evaluate(_yakin_tepe_raw([190.0, 191.0, 191.2]), cfg)   # tepe sınır şartıyla büyümüş
+    assert r["design_stress"]["confidence"] == "düşük"
+
+
+def test_kucuk_degisimde_dar_bant_orta_guven():
+    from feacheck.analysis import _quantity
+    lv = [{"x": v} for v in (200.318, 200.320, 200.319)]   # ince cidarlı silindir: mesh'ten bağımsız
+    q = _quantity("x", "MPa", lv, 5.0, [3.0, 2.0, 1.33])
+    assert q["verdict"].startswith("güvenilir") and q["confidence"] == "orta"
+    lv = [{"x": v} for v in (100.0, 101.5, 100.6)]           # gürültü ama bant geniş
+    q = _quantity("x", "MPa", lv, 5.0, [3.0, 2.0, 1.33])
+    assert q["confidence"] == "düşük"
+
+
+def test_gecmis_bozuk_satiri_atlar(tmp_path):
+    st = Store(tmp_path / ".feacheck")
+    st.dir.mkdir(parents=True)
+    (st.dir / "log.jsonl").write_text('{"id": "a"}\n' + "\x00" * 40 + '\n{"id": "b"}\n', encoding="utf-8")
+    assert [x["id"] for x in st.log()] == ["b", "a"]
