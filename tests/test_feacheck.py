@@ -594,3 +594,17 @@ def test_gecmis_bozuk_satiri_atlar(tmp_path):
     st.dir.mkdir(parents=True)
     (st.dir / "log.jsonl").write_text('{"id": "a"}\n' + "\x00" * 40 + '\n{"id": "b"}\n', encoding="utf-8")
     assert [x["id"] for x in st.log()] == ["b", "a"]
+
+
+def test_gci_cok_buyuk_mertebede_tasmaz():
+    # Gerçek elips mil verisi (05.12): mesh incelmedi, düğüm 1199 → 4569 → 5923
+    from feacheck.gci import rep_h
+    h = [rep_h(n) for n in (5923, 4569, 1199)]
+    g = gci3([0.06167472928374569, 0.06170206585364288, 0.06221188334835627], h)
+    assert g["status"] == "converging" or g["status"] in ("oscillatory", "diverging")
+
+
+def test_ozet_denge_atlanmissa_cokmez(capsys):
+    from feacheck.cli import _print_summary
+    _print_summary("abc", {"design_stress": None, "equilibrium": {"skipped": True, "note": "yalnız moment"}}, None)
+    assert "atlandı" in capsys.readouterr().out

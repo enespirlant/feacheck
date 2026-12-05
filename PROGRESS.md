@@ -299,3 +299,15 @@ Kaba mesh'te radyusun çokgen gibi temsil edilmesi tepeyi biraz şişiriyor olab
 1. Ayar dosyalarını yedeğe taşı (kullanıcı onayı); kullanıcı Mechanical'ı bir kez açsın.
 2. Kör set toplu koşusunu tamamla (`kalibrasyon batch --kor`).
 3. Elips burulmasında açıklık (çevre/π) düzeltmesinin etkisini gör.
+
+## 2026-12-05
+
+**Yapılan:**
+- Bozuk Ansys ayarları yedeğe taşındı (`_bozuk_yedek_0412`). Kullanıcı Mechanical'ı açtı; arayüzsüz koşu düzeldi.
+- 22 kör vaka son kuralla yeniden koşuldu. Uç etkisiz 10/10 kapsandı; uç etkili 12 vakanın 10'unda bölge dışı değer %1 içinde.
+- İki hata düzeltildi: GCI taşması (elips mil, mesh incelmedi) ve denge atlanınca özet çökmesi. 200 test.
+
+**Sıradaki:**
+1. Mesh'in gerçekte incelmediği koşularda (eğrilik boyutlandırması) seviyeyi zorla incelt.
+2. Dikdörtgen burulmada çarpılma kısıtı (%+2,1).
+3. Rover parçası ve K4 Peterson güncel baskısı.

@@ -45,6 +45,10 @@ def gci3(phi: list[float], h: list[float]) -> dict:
     s = 1.0  # monotonik
     p = abs(math.log(abs(ratio))) / math.log(r21)
     for _ in range(100):  # Celik 2008 sabit nokta iterasyonu (r21 != r32 için)
+        if p > 30.0:
+            # Sonuç zaten P_MAX'a kırpılır; daha büyük p'de r**p taşar. Kör set 3 (05.12, elips mil): mesh gerçekte
+            # incelmedi (r21 = 1,09, r32 = 1,56), p 34'ten büyüyerek OverflowError verdi ve raporu çökertti.
+            break
         q = math.log((r21 ** p - s) / (r32 ** p - s)) if r21 ** p != s and r32 ** p != s else 0.0
         p_new = abs(math.log(abs(ratio)) + q) / math.log(r21)
         if abs(p_new - p) < 1e-8:

@@ -301,8 +301,19 @@ Dört basınç vakasındaki "düşük güven" yanlış alarmı kalktı.
   alt sınırı eski kurala göre sabit yazılmıştı (270,4). O noktadaki kiriş teorisi 6F(L − x)/(bh²) = 266,5 MPa,
   yani fark %+0,1. Alt sınır aracın kuralıyla eşitlendi (258,5); aralıkta.
 - Kalibrasyon kapsaması 13/13 (değişmedi).
-- Yeni kuralla 22 kör vakanın toplu yeniden koşusu, gece 01:23'teki elektrik kesintisi Ansys ayar dosyalarını
-  yine null baytla doldurduğu için yarıda kaldı. Yukarıdaki "sonra" değerleri kesintiden önceki koşudan.
+- Gece 01:23'teki elektrik kesintisi Ansys ayar dosyalarını yine null baytla doldurdu ve arayüzsüz koşu takıldı.
+  Dosyalar yedeğe taşındı, Mechanical bir kez açıldı.
+- 22 kör vaka son kuralla 05.12'de yeniden koşuldu ve sayılar değişmedi: uç etkisiz 10/10 kapsandı.
+- Yeni koşu iki araç hatası buldu, ikisi de düzeltildi:
+  - Elips milde Mechanical mesh'i gerçekte inceltmedi (düğüm 4569 → 5923, oran 1,09). GCI sabit nokta
+    iterasyonunda p 34'ten büyüyüp taştı (OverflowError) ve rapor hiç üretilmedi. Artık p > 30'da durur (zaten
+    P_MAX'a kırpılıyor).
+  - Yalnız moment yüklü modelde denge kontrolü atlanınca konsol özeti KeyError veriyordu.
+- Düzeltmeden sonra elips:
+  - Dışlama 37,5 → 46,3 mm (çevre/π), bölge dışı değer 33,27 MPa: %+4,1 → %+1,8.
+  - Karar "şüpheli (mesh gerçekte incelmedi)", güven düşük. Doğru davranış bu.
+- Uç etkili 12 vakada bölge dışı değer 10 vakada tam çözüme %1 içinde. Kalan ikisi 2:1 dikdörtgen burulma (%+2,1)
+  ve elips (%+1,8, kaba mesh).
 
 ### 4.12 İkinci kör set ve 13 internet parçası (30.11–02.12)
 

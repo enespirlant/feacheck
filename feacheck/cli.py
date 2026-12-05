@@ -235,8 +235,11 @@ def _print_summary(rid, res, html):
     d = res.get("quantities", {}).get("max_deformation", {})
     if d.get("values"):
         print(f"  Maks. deformasyon: {d['values'][-1]:.4g} mm ({d.get('verdict')})")
-    if res.get("equilibrium"):
-        print(f"  Denge hatası: %{res['equilibrium']['error_pct']}")
+    eq = res.get("equilibrium") or {}
+    if eq.get("error_pct") is not None:
+        print(f"  Denge hatası: %{eq['error_pct']}")
+    elif eq.get("skipped"):   # yalnız moment yüklü modelde kuvvet dengesi atlanır (05.12, elips mil: KeyError)
+        print(f"  Denge: atlandı ({eq.get('note', '')})")
     for f in res.get("findings", []):
         print("  -", f)
     print(f"  Rapor: {html}")
