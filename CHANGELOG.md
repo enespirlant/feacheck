@@ -23,6 +23,8 @@
 - K5 referans alt sınırı aracın dışlama kuralıyla (kök yüzü köşegeni) eşitlendi.
 
 ### Düzeltildi
+- GCI p iterasyonu mesh incelmeyen seride taşıp (OverflowError) raporu çökertiyordu.
+- Denge kontrolü atlanmış koşuda konsol özeti KeyError veriyordu.
 - CLI özeti cp1252 konsolda Unicode karakterde çöküyordu.
 - Elektrik kesintisinde null baytla dolan geçmiş satırı `log` okumasını bozuyordu; artık atlanır.
 
