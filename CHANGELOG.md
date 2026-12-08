@@ -1,8 +1,14 @@
 # Değişiklik günlüğü
 
-## Yayımlanmamış (2026-11-27)
+## 0.4.0 (2026-12-08)
+
+Kapsam sabitlendi: tek parça, doğrusal statik mukavemet (README "Sınırlar").
 
 ### Eklendi
+- **Zorla inceltme:** Mechanical bir seviyede eleman boyunu gerçekte uygulamazsa boyut bir oran daha küçültülür
+  (en çok iki kez, düğüm sınırı içinde). Gerçek oran, düğüm sayısından (N/N_önceki)^(1/3) < 1,2 ise devreye girer.
+  Elips milde oran 1,09'dan 1,46'ya çıktı, karar "şüpheli"den "güvenilir"e döndü. Referanslı kıyaslarda devreye
+  girmedi, sonuçlar değişmedi.
 - **Üçüncü kör set** (8 tam çözüm: elips ve eşkenar üçgen burulma, eğilme + burulma, eksenel çekme, eğri çubuk
   Golovin çözümü, ince cidar). Kapsama 4/4 (uç etkisiz), tasarım değeri 8/8 ihtiyatlı; DOGRULAMA §4.13.
 - Mesnet bölgesindeki tepe bölge dışı değerle belirsizlik içinde aynıysa güven düşürülmez (yanlış alarm giderildi).

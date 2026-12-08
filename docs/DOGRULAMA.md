@@ -312,8 +312,14 @@ Dört basınç vakasındaki "düşük güven" yanlış alarmı kalktı.
 - Düzeltmeden sonra elips:
   - Dışlama 37,5 → 46,3 mm (çevre/π), bölge dışı değer 33,27 MPa: %+4,1 → %+1,8.
   - Karar "şüpheli (mesh gerçekte incelmedi)", güven düşük. Doğru davranış bu.
+- **Zorla inceltme (08.12):** seviye gerçekte incelmediyse eleman boyu bir oran daha küçültülür.
+  - Elips milde 3,64 mm 2,43 mm'ye indi: düğüm 5923 → 14300, gerçek oran 1,09 → 1,46.
+  - Karar "güvenilir", bölge dışı değer 33,22 MPa (%+1,7).
+  - K1, K3, K5 ve L-braket R5'te devreye girmedi; sonuçlar aynı.
+  - Elips içe aktarımı bir kez boş gövdeyle döndü ("hazir: []"); ikinci denemede sorunsuz koştu, aralıklı bir
+    Mechanical içe aktarma sorunu.
 - Uç etkili 12 vakada bölge dışı değer 10 vakada tam çözüme %1 içinde. Kalan ikisi 2:1 dikdörtgen burulma (%+2,1)
-  ve elips (%+1,8, kaba mesh).
+  ve elips (%+1,7).
 
 ### 4.12 İkinci kör set ve 13 internet parçası (30.11–02.12)
 

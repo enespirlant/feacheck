@@ -1462,7 +1462,28 @@ def run():
                 c.ElementSize = Quantity("%s [mm]" % (sz0 * size / h0))
         _t0 = now_s()
         mesh.GenerateMesh()
+        # Zorla incelt: Mechanical boyutu bazen uygulamaz (supurme/egrilik boyutlandirmasi). Kor set 3 (05.12, elips
+        # mil): 5,46 -> 3,64 mm'de dugum 4569 -> 5923 (gercek oran 1,09); GCI anlamsizlasti. Gercek oran
+        # (N/N_onceki)^(1/3) < 1,2 ise boyut bir oran daha kuculur, en cok iki kez, dugum siniri icinde.
+        forced = []
+        prev_n = R["levels"][-1].get("nodes") if (R["levels"] and not local) else None
+        while (prev_n and len(forced) < 2 and mesh.Nodes < CFG["max_nodes"]
+               and (float(mesh.Nodes) / prev_n) ** (1.0 / 3.0) < 1.2):
+            forced.append(size)
+            size = round(size / float(CFG.get("ratio", 1.5)), 3)
+            mesh.ElementSize = Quantity("%s [mm]" % size)
+            for c, sz0 in usz:
+                c.ElementSize = Quantity("%s [mm]" % (sz0 * size / h0))
+            mesh.GenerateMesh()
+        if forced:
+            sizes[li] = size
+            for j in range(li + 1, len(sizes)):   # sonraki seviyeler yeni boyuttan devam etsin
+                sizes[j] = min(sizes[j], round(size / float(CFG.get("ratio", 1.5)) ** (j - li), 3))
+            warn("Mesh %s mm'de gercekte incelmedi; boyut %s mm'ye dusuruldu (dugum %d)."
+                 % (forced[0], size, mesh.Nodes))
         lv = {"element_size_mm": size, "h_eff_mm": size, "nodes": mesh.Nodes, "elements": mesh.Elements}
+        if forced:
+            lv["forced_from_mm"] = forced[0]
         lv["t_s"] = {"mesh": round(now_s() - _t0, 1)}
         try:
             mesh.MeshMetric = MeshMetricType.ElementQuality

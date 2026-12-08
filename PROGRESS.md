@@ -311,3 +311,12 @@ Kaba mesh'te radyusun çokgen gibi temsil edilmesi tepeyi biraz şişiriyor olab
 1. Mesh'in gerçekte incelmediği koşularda (eğrilik boyutlandırması) seviyeyi zorla incelt.
 2. Dikdörtgen burulmada çarpılma kısıtı (%+2,1).
 3. Rover parçası ve K4 Peterson güncel baskısı.
+
+## 2026-12-08
+
+**Yapılan:**
+- Kapsam sabitlendi: tek parça, doğrusal statik mukavemet. Kapsam README ve README.en'de yazılı.
+- Zorla inceltme eklendi: incelmeyen mesh seviyesi küçültülüyor. Elips milde oran 1,09'dan 1,46'ya çıktı, karar "güvenilir". Regresyon değişmedi.
+- Sürüm 0.4.0.
+
+**Kalan (isteğe bağlı):** dikdörtgen burulmada %+2,1; rover parçası; K4 Peterson güncel baskı; push ve LinkedIn kullanıcı onayıyla.

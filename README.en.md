@@ -131,9 +131,21 @@ Mechanical (IronPython 2.7)                      CPython 3.12
 
 ## Limitations
 
-Linear static, isotropic material. Contact nonlinearity and plasticity are out of scope. feacheck does
-*verification* (is the equation solved accurately on this mesh?), not *validation* (does the model represent the
-physical part?).
+**Scope: single-part, linear static structural analysis** (solid elements, isotropic material). Assemblies and
+contact, plasticity, large deformation, thermal, modal and dynamic analyses are out of scope. feacheck does not
+attempt them. On an out-of-scope model, such as unconnected multiple bodies, it reports a finding that explains
+why.
+
+feacheck does *verification* (is the equation solved accurately on this mesh?), not *validation* (does the model
+represent the physical part?). Wrong material, loads or supports give a consistent-looking but wrong result.
+
+Measured limits:
+
+- Under the 128k-node student licence, thin sheet parts often cannot be resolved; the tool says so.
+- If the whole high-stress region lies in a support's influence zone, no design value is given.
+- Peaks next to a fixed end depend on how the support is idealised. The tool lowers the confidence and reports
+  the value outside the zone, which was within 1 % of the exact solution in 10 of 12 blind cases. Rectangular
+  torsion is the exception at +2.1 % (DOGRULAMA §4.13).
 
 ## License
 
