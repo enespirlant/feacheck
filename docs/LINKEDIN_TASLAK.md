@@ -1,9 +1,9 @@
-# LinkedIn paylaşımı (taslak; paylaşmayı kullanıcı yapar)
+# LinkedIn paylaşımı (ileride kullanmak için taslak; şimdilik yalnız Projeler bölümü, bkz. LINKEDIN_PROJE.md)
 
 **Görseller (bu sırayla ekle):**
 
-1. `docs/gorseller/8_kor_dogrulama.png`: 22 kör testte ham tepe ile feacheck değeri (kapak görseli)
-2. `docs/gorseller/1_tekillik.png`: sahte tepe ile gerçek gerilme ayrımı
+1. `docs/gorseller/sekil2_kor_dogrulama.png`: 22 kör testte ham tepe ile feacheck değeri (kapak görseli)
+2. `docs/gorseller/sekil1_tekillik.png`: sahte tepe ile gerçek gerilme ayrımı
 3. `docs/gorseller/3_rapor.png`: aracın verdiği tek sayfalık rapor
 4. `docs/gorseller/panel.png`: tüm koşuların paneli (isteğe bağlı)
 
