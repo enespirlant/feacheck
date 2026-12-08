@@ -320,3 +320,18 @@ Kaba mesh'te radyusun çokgen gibi temsil edilmesi tepeyi biraz şişiriyor olab
 - Sürüm 0.4.0.
 
 **Kalan (isteğe bağlı):** dikdörtgen burulmada %+2,1; rover parçası; K4 Peterson güncel baskı; push ve LinkedIn kullanıcı onayıyla.
+
+### Kapanış (2026-12-08)
+
+Proje bu hâliyle duraklatıldı. Kullanıcı kodu kendisi inceleyecek; geliştirmeye sonra devam edilecek.
+
+- LinkedIn Projeler metni: `docs/LINKEDIN_PROJE.md`. Görseller: `docs/gorseller/ss1–ss3`, `sekil1–2`. Hepsi push edildi (2191790).
+- Kod incelemesi için önerilen sıra (yaklaşık satır sayısı):
+  1. `feacheck/mech_converge.py` (1560): Mechanical içinde çalışan IronPython şablonu. Mesh serisi, çözüm, okuma, dışlama mesafesi ve zorla inceltme burada. Yalnız ASCII.
+  2. `feacheck/analysis.py` (1029): karar mantığı (tekillik, güven, mesnet bölgesi).
+  3. `feacheck/gci.py`, `lsr.py`, `uncertainty.py`: belirsizlik hesapları.
+  4. `feacheck/report.py` (825): HTML rapor.
+  5. `feacheck/kiyas.py`, `kalibrasyon.py`: referans ve kör doğrulama setleri.
+  6. `tests/`: 200 test; `cadfea` ortamında `python -m pytest -q`.
+- Devam edildiğinde ilk adaylar: dikdörtgen burulmada %+2,1; K4 Peterson güncel baskı; rover parçasıyla uçtan uca koşu.
+- Kapsam dışı (bilinçli): ısıl, montaj/temas, doğrusal olmayan, dinamik.
