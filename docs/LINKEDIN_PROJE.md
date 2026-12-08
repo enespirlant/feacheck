@@ -16,25 +16,10 @@
 
 ---
 
-Ansys Mechanical'da tek parça, doğrusal statik mukavemet analizleri için geliştirdiğim bir doğrulama aracı.
-Tek düğmeyle modele dokunmadan bir mesh serisi çözüyor ve tek sayfalık bir rapor veriyor.
+Ansys Mechanical'da bir analiz bittiğinde renkli haritadaki en büyük gerilmenin ne kadar güvenilir olduğu çoğu zaman belli değil. Keskin bir köşe ya da sabit mesnet kenarı sayısal bir tekillik oluşturuyorsa mesh inceldikçe değer büyümeye devam ediyor ve tasarımda hangi sayının kullanılacağı belirsiz kalıyor. feacheck'i bu soruyu tek parça, doğrusal statik mukavemet analizleri için cevaplamak üzere geliştirdim. Araç modele dokunmadan otomatik bir mesh serisi çözüyor, sonuçları karşılaştırıyor ve tek sayfalık bir doğrulama raporu üretiyor.
 
-Rapor dört soruyu cevaplıyor:
+Raporda en büyük gerilmenin gerçek bir yığılma mı yoksa tekillik mi olduğu, mesh kaynaklı belirsizliğin yüzdesi ve tasarımda kullanılabilecek değerin hangi güven düzeyiyle verildiği yer alıyor. Belirsizlik üç ayrı yöntemle hesaplanıyor: GCI (Celik 2008), en küçük kareler (Eça ve Hoekstra 2014) ve Zienkiewicz–Zhu enerji normu. Tepe değer mesnedin etki bölgesine düşüyorsa araç bunu belirtip bölge dışındaki değeri raporluyor. Eksik mesnet, rijit cisim hareketi ve varsayılan malzeme gibi kurulum hataları da ayrıca kontrol ediliyor.
 
-- En büyük gerilme gerçek bir yığılma mı, yoksa sayısal bir tekillik mi?
-- Sonucun mesh kaynaklı belirsizliği yüzde kaç? Üç bağımsız yöntem kullanılıyor: GCI (Celik 2008), en küçük
-  kareler (Eça & Hoekstra 2014) ve Zienkiewicz–Zhu enerji normu.
-- Tasarımda hangi değer, hangi güven düzeyiyle kullanılmalı? Tepe mesnedin etki bölgesindeyse araç bunu belirtip
-  bölge dışındaki değeri veriyor.
-- Kurulumda hata var mı? Eksik mesnet, rijit cisim hareketi, varsayılan malzeme gibi.
+Aracı tam çözümü bilinen problemlerle test ettim. 13 kalibrasyon vakasının 13'ünde bildirilen belirsizlik aralığı gerçek hatayı kapsadı. Sonuçlara bakmadan önceden tanımladığım 22 kör vakada (Lamé kalın cidarlı silindir, Saint-Venant burulması, Golovin eğri çubuğu ve benzerleri) renkli haritadaki ham tepe değer tam çözümden %71'e kadar saptı; aracın raporladığı değer ise 20 vakada %1 içinde kaldı, en büyük sapma %2,1 oldu. 10 referans problemin 9'u tolerans içinde çıktı. İnternetten aldığım 13 gerçek parçada araç yanlış bir sonuca "güvenilir" demedi.
 
-Doğrulama:
-
-- Tam çözümü bilinen 13 vakada bildirilen belirsizlik gerçek hatayı 13'ünde kapsıyor.
-- Sonuçlara bakılmadan tanımlanan 22 kör vaka var (Lamé, Saint-Venant burulması, Golovin eğri çubuğu).
-  Renkli haritadaki ham tepe %71'e kadar sapıyor. Aracın verdiği değer 20 vakada %1 içinde, en kötü %2,1.
-- 10 referans problemin 9'u toleransta.
-- İnternetten alınan 13 gerçek parçada araç yanlış bir sonuca "güvenilir" demedi.
-
-Python ve IronPython ile yazıldı. Tüm set arayüzsüz Mechanical'da tek komutla yeniden koşuluyor; 200 birim testi
-var. MIT lisanslı.
+Python ve IronPython ile yazdım. Doğrulama setinin tamamı arayüz açılmadan tek komutla yeniden çalıştırılabiliyor ve 200 birim testiyle korunuyor. Kod MIT lisansıyla GitHub'da açık.
