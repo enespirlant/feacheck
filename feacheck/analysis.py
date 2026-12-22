@@ -529,6 +529,12 @@ def evaluate(raw: dict, cfg: dict) -> dict:
     dfm = _quantity("max_def", "mm", levels, tol, h)
     vm = _quantity("max_vm", "MPa", levels, tol, h)
     vmo = _quantity("max_outside_zone.value", "MPa", levels, tol, h)
+    z1 = ((levels[-1].get("max_outside_zone") or {}).get("value")) if levels else None
+    z2 = ((levels[-1].get("max_outside_zone_125") or {}).get("value")) if levels else None
+    if z1 and z2:
+        # Bölge 1,25 kat genişletilince okunan en büyük gerilme: farkı dışlama mesafesi seçimine duyarlılıktır
+        # (uç etkisi kalıntısı ya da bölge sınırına yakın gerçek bir yığılma). Yalnız raporlanır.
+        vmo["zone_125"] = {"value": float(z2), "diff_pct": round(100.0 * (z1 - z2) / z1, 3)}
     vpr = _quantity("probe.value", "MPa", levels, tol, h)
     vaw = _quantity("max_away_from_peak.value", "MPa", levels, tol, h)
     out["quantities"] = {"max_deformation": dfm, "max_von_mises": vm, "von_mises_outside_zone": vmo,
@@ -983,6 +989,9 @@ def evaluate(raw: dict, cfg: dict) -> dict:
         oz = (out.get("quantities") or {}).get("von_mises_outside_zone") or {}
         oz_txt = (f" Bölge dışındaki en büyük gerilme {oz['values'][-1]:.4g} MPa ({oz.get('verdict')})."
                   if oz.get("values") else "")
+        if oz.get("values") and oz.get("zone_125"):
+            oz_txt += (f" Bölge 1,25 kat genişletilince {oz['zone_125']['value']:.4g} MPa (fark "
+                       f"%{oz['zone_125']['diff_pct']:.2g}): fark büyükse bölge dışı değer de uç etkisi taşır.")
         out["findings"].append(
             f"En büyük gerilme yakınsadı ama mesnet/yük yüzüne {loc_x['dist_to_bc_mm']:.1f} mm uzaklıkta, "
             f"{float(cfg['exclusion_mm']):.1f} mm'lik etki bölgesinin içinde: değer (ihtiyatlı olarak) tasarım "

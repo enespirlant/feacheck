@@ -592,6 +592,22 @@ def test_kirpilmis_etki_bolgesi_raporda_soylenir():
     assert not any("kırpıldı" in x for x in evaluate(raw, cfg)["findings"])
 
 
+def test_bolge_genisletilince_degisim_raporlanir():
+    # Elips burulma (kör set 3): bölge dışı 33,22 MPa sınırda okundu, tam çözüm 32,67 (%+1,7). Bölge 1,25 kat
+    # genişletildiğinde okunan değer uç etkisi kalıntısını gösterir.
+    cfg = {"exclusion_mm": 15, "gci_tol_pct": 5, "yield_mpa": 250, "model_size_mm": 30.5}
+    raw = _yakin_tepe_raw([190.0, 191.0, 191.2])
+    for lv, v in zip(raw["levels"], (188.0, 188.6, 188.8)):
+        lv["max_outside_zone_125"] = {"value": v, "xyz_mm": [35, 0, 0], "dist_to_bc_mm": 19.0}
+    r = evaluate(raw, cfg)
+    oz = r["quantities"]["von_mises_outside_zone"]
+    assert abs(oz["zone_125"]["diff_pct"] - (191.2 - 188.8) / 191.2 * 100) < 1e-3
+    assert any("1,25 kat" in f and "188.8" in f for f in r["findings"])
+    for lv in raw["levels"]:                                     # eski koşu: alan yok, çökmez
+        lv.pop("max_outside_zone_125")
+    assert "zone_125" not in evaluate(raw, cfg)["quantities"]["von_mises_outside_zone"]
+
+
 def test_kucuk_degisimde_dar_bant_orta_guven():
     from feacheck.analysis import _quantity
     lv = [{"x": v} for v in (200.318, 200.320, 200.319)]   # ince cidarlı silindir: mesh'ten bağımsız

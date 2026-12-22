@@ -1056,6 +1056,7 @@ def read_nodes(lv, eqv, size, excl, singular_faces, local):
         bc_pts = nodes_of_faces(md, singular_faces, 600)
         first = None
         outside = None
+        outside2 = None   # bolge 1.25 kat genisletilince: uc etkisi kalintisinin olcusu
         away = None
         # tepe kumesi: maksimumun %90'i ustundeki dugumler (tekil kenar boyunca, simetrik ikizler dahil)
         peak_pts = []
@@ -1064,6 +1065,8 @@ def read_nodes(lv, eqv, size, excl, singular_faces, local):
         bc_mm = [(q[0] * S, q[1] * S, q[2] * S) for q in bc_pts]
         ST["bc_mm"] = bc_mm   # radyus serisinde tepenin mesnet/yuk yuzune uzakligi icin
         bc_g = grid_make(bc_mm, h)
+        h2 = 1.25 * h
+        bc_g2 = grid_make(bc_mm, h2)
         pk_g = {}
         for i in top:
             n = md.NodeById(int(nodes[i]))
@@ -1080,13 +1083,15 @@ def read_nodes(lv, eqv, size, excl, singular_faces, local):
                 grid_add(pk_g, h, p)
             if outside is None and far:
                 outside = rec
+            if outside2 is None and far and ((not bc_mm) or not grid_any(bc_g2, h2, p)):
+                outside2 = rec
             # tepe disi: hem tepe kumesinden hem mesnet/yuk bolgesinden uzak olmali
             if away is None and rec["value"] < 0.9 * first["value"] and far:
                 if not grid_any(pk_g, h, p):
                     away = rec
-            if rec is first or rec is outside or rec is away:
+            if rec is first or rec is outside or rec is away or rec is outside2:
                 rec["dist_to_bc_mm"] = min_dist(p, bc_mm) if bc_mm else 1e30
-            if outside is not None and away is not None:
+            if outside is not None and away is not None and outside2 is not None:
                 break
         lv["t_s"]["top"] = round(now_s() - _ts, 1)
         _ts = now_s()
@@ -1105,6 +1110,7 @@ def read_nodes(lv, eqv, size, excl, singular_faces, local):
                 warn("bolge disi tepenin yuz bilgisi okunamadi: %s" % _fe)
         lv["t_s"]["faces"] = round(now_s() - _ts, 1)
         lv["max_outside_zone"] = outside
+        lv["max_outside_zone_125"] = outside2
         lv["max_away_from_peak"] = away
         # ---- sabit nokta (probe): ilk seviyede bolge disi maksimumun yeri, sonra hep orasi
         probe = CFG.get("probe_xyz_mm") or R.get("probe_xyz_mm")
