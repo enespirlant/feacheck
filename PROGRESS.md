@@ -345,3 +345,9 @@ Proje bu hâliyle duraklatıldı. Kullanıcı kodu kendisi inceleyecek; gelişti
 - Kayıtlı 40 koşunun 13'ünde uyarı çıkıyor. Test 201.
 
 **Sıradaki:** K4 Peterson güncel baskı (internet gerekir); rover parçasıyla uçtan uca koşu; elips burulmada %+1,7'nin nedeni.
+
+**Önceden yazılan kural (23.12, kalan 19 kör vakanın sonuçları görülmeden):**
+- Aday: bölge dışı değer olarak 1,25× bölgede okunan v₂ verilir; belirsizliği U = max(GCI, |v₁ − v₂|/v₁).
+- Kabul: (1) 19 vakanın hiçbirinde |hata(v₂)| > |hata(v₁)| + %0,1 olmayacak; (2) 19 vakada kapsama (|hata(v₂)| ≤ U)
+  eski değerin kapsamasından az olmayacak. Biri tutmazsa kural uygulanmaz, ikinci okuma yalnız raporlanır.
+- Tasarım değeri (ham tepe) ve güven kuralları bu adımda değişmez.
