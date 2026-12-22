@@ -357,3 +357,5 @@ bölge iç yüzü yuttu). Ölçüt (1) tutmadı; v₂ yalnız raporlanıyor. Tas
 
 **Sıradaki:** v₂'yi yalnız "genişleyen bölge tepe bölgesini yutmuyorsa" kullanan bir kural yeni bir kör sette önceden
 yazılarak sınanabilir (ör. v₂ konumu v₁ ile aynı yüz ailesinde). K4 Peterson güncel baskı internet ister.
+
+**Regresyon (23.12):** referanslı 10 kıyas aynı (K1 %−0,1, K2 %0,0, K3 %+2,2, K4 %+13,7 bilinen, K5 266,8 aralıkta, K6 %−0,1, K7 %+0,5, L keskin %+0,3, L R5 aralıkta, plaka %+4,1).
