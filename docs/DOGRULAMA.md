@@ -229,6 +229,31 @@ sayısından (V/N)^(1/3) alınır; Ansys'e verilen eleman boyu oranı 1,5 iken g
 çıktı, eleman boyuyla hesaplanan hızlar bu yüzden sistematik olarak düşük (K3'te 2,26). Rapor artık adım adım
 hızları da verir.
 
+### 4.14 Bölge dışı değerin bölge sınırına duyarlılığı (23.12)
+
+Elips burulmada bölge dışı değerin bildirilen belirsizliği %0,14, gerçek hatası %+1,7 idi. En büyük değer her
+seviyede bölge sınırında okunuyordu. Ama bu tek başına bir ölçüt değil: eğilme ve burulma vakalarının neredeyse
+hepsinde alan boy boyunca düzgün olduğu için en büyük değer zaten sınırda çıkıyor.
+
+Şablon artık bölge dışı en büyük gerilmeyi bölge 1,25 kat genişletilmiş hâlde de okuyor (v₂). Aday kural ve kabul
+ölçütü, kalan 19 kör vakanın sonuçları görülmeden PROGRESS'e yazıldı (commit 86c9aa1): v₂ verilir, U = max(GCI,
+|v₁ − v₂|/v₁); hiçbir vakada hata %0,1'den fazla kötüleşmeyecek ve kapsama azalmayacak.
+
+| Vaka | v₁ hatası | v₂ hatası | Fark | |
+|---|---|---|---|---|
+| Elips burulma | %+1,69 | %+0,66 | %1,02 | ayar vakası |
+| 2:1 burulma | %+2,06 | %+0,85 | %1,18 | ayar vakası |
+| Kare burulma | %+0,01 | %0,00 | %0,00 | ayar vakası (kontrol) |
+| 3:1 burulma | %+0,89 | %+0,28 | %0,61 | doğrulama |
+| Yuvarlak çekme | %+0,52 | %+0,08 | %0,45 | doğrulama |
+| Kiriş 40×12 | %+0,35 | %+0,21 | %0,14 | doğrulama |
+| Keskin eğri çubuk | %−0,40 | %−44,40 | %44,2 | doğrulama, **kötüleşti** |
+
+Basınç, küre ve silindir vakalarında fark 0. 19 doğrulama vakasında kapsama 13'ten 16'ya çıktı, ama keskin eğri
+çubukta genişleyen bölge gerilmenin yüksek olduğu iç yüzü yuttu. Ölçüt tutmadığı için **kural uygulanmadı**: v₂
+yalnız raporda yazılıyor, fark büyükse iki olası neden (sönmemiş uç etkisi ya da yutulan gerçek yığılma) belirtiliyor.
+Tasarım değerleri değişmedi (kör set özeti 23.12 ile 05.12 aynı).
+
 ### 4.13 Üçüncü kör set: yeni kesitler ve yükler (04.12)
 
 **Düzeltmeler (§4.12'deki zayıflıklar, set tanımlanmadan önce):**

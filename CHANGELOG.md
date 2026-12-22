@@ -6,6 +6,8 @@
 
 - Etki bölgesi parça boyuyla kırpıldığında (üst sınır max(Lc/2, L/4)) rapor bunu söylüyor: Saint-Venant
   boyu, kullanılan mesafe ve kör setlerde böyle dört vakada ölçülen sapma (%−0,4 ile %+2,1). Kural değişmedi.
+- Bölge dışı en büyük gerilme, bölge 1,25 kat genişletilmiş hâlde de okunup raporlanıyor. Bunu bölge dışı değer
+  yerine kullanan aday kural kör sette ölçütü geçemedi (keskin eğri çubuk %−44); uygulanmadı (DOGRULAMA §4.14).
 
 ## 0.4.0 (2026-12-08)
 

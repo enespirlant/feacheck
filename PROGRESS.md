@@ -351,3 +351,9 @@ Proje bu hâliyle duraklatıldı. Kullanıcı kodu kendisi inceleyecek; gelişti
 - Kabul: (1) 19 vakanın hiçbirinde |hata(v₂)| > |hata(v₁)| + %0,1 olmayacak; (2) 19 vakada kapsama (|hata(v₂)| ≤ U)
   eski değerin kapsamasından az olmayacak. Biri tutmazsa kural uygulanmaz, ikinci okuma yalnız raporlanır.
 - Tasarım değeri (ham tepe) ve güven kuralları bu adımda değişmez.
+
+**Sonuç (23.12):** Kural geçmedi. 19 doğrulama vakasında kapsama 13 → 16 ama keskin eğri çubukta v₂ %−44 (genişleyen
+bölge iç yüzü yuttu). Ölçüt (1) tutmadı; v₂ yalnız raporlanıyor. Tasarım değerleri değişmedi. Test 202.
+
+**Sıradaki:** v₂'yi yalnız "genişleyen bölge tepe bölgesini yutmuyorsa" kullanan bir kural yeni bir kör sette önceden
+yazılarak sınanabilir (ör. v₂ konumu v₁ ile aynı yüz ailesinde). K4 Peterson güncel baskı internet ister.
