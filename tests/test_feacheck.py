@@ -579,6 +579,19 @@ def test_mesnet_bolgesindeki_tepe_bolge_disiyla_ayniysa_guven_dusmez():
     assert r["design_stress"]["confidence"] == "düşük"
 
 
+def test_kirpilmis_etki_bolgesi_raporda_soylenir():
+    # 2:1 burulma (kör set 1, 05.12): Saint-Venant boyu 44,7 mm, L/4 = 37,5 mm ile kırpıldı; bölge dışı %+2,1
+    cfg = {"exclusion_mm": 15, "gci_tol_pct": 5, "yield_mpa": 250, "model_size_mm": 30.5}
+    raw = _yakin_tepe_raw([190.0, 191.0, 191.2])
+    raw["exclusion_rule"] = "max(Lc/2, L/4)"   # mech_converge şablonunun yazdığı biçim
+    raw["bc_locations"] = {"F": [{"area_mm2": 400.0, "span_mm": 25.0}]}
+    r = evaluate(raw, cfg)
+    f = [x for x in r["findings"] if "kırpıldı" in x]
+    assert f and "25" in f[0] and "15" in f[0] and "%+2,1" in f[0]
+    raw.pop("exclusion_rule")                                    # kırpılmadıysa uyarı yok
+    assert not any("kırpıldı" in x for x in evaluate(raw, cfg)["findings"])
+
+
 def test_kucuk_degisimde_dar_bant_orta_guven():
     from feacheck.analysis import _quantity
     lv = [{"x": v} for v in (200.318, 200.320, 200.319)]   # ince cidarlı silindir: mesh'ten bağımsız

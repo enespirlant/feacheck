@@ -988,6 +988,23 @@ def evaluate(raw: dict, cfg: dict) -> dict:
             f"{float(cfg['exclusion_mm']):.1f} mm'lik etki bölgesinin içinde: değer (ihtiyatlı olarak) tasarım "
             f"değeri bırakıldı ama mesnedin/yükün idealleştirilmesine bağlıdır.{oz_txt} Gerçek bağlantı "
             "(cıvata, temas, elastik mesnet) modellenmeden bu tepeye güvenme.")
+    oz_used = (near_x or ds_x.get("source") in ("von_mises_outside_zone", "von_mises_probe",
+                                                "von_mises_away_from_peak"))
+    if str(raw.get("exclusion_rule") or "").startswith("max(Lc/2") and oz_x.get("values") and oz_used:
+        # Bölge parça boyuyla kırpıldı: okuma noktası uç etkisinin sönümlenmediği yerde kalabilir. Kör setlerde
+        # kırpılan dört vaka (05.12): 2:1 burulma %+2,1 (Saint-Venant boyu 44,7, L/4 = 37,5 mm), kare burulma %+0,01,
+        # 40×12 kiriş %+0,35 (sonda), keskin eğri çubuk %−0,40. Sınır oranı (Saint-Venant/kullanılan) bu dördü ayırmıyor
+        # (1,13–1,39), o yüzden yalnız bilgi verilir, güven değişmez. Kural kör sonuca göre değiştirilmedi.
+        skip = set(raw.get("symmetry_bcs") or []) | set(raw.get("smooth_bcs") or [])
+        sv = max([max(sum(float(f.get("area_mm2") or 0.0) for f in fs) ** 0.5,
+                      max([float(f.get("span_mm") or 0.0) for f in fs] or [0.0]))
+                  for nm, fs in (raw.get("bc_locations") or {}).items() if nm not in skip and fs] or [0.0])
+        if sv > float(cfg["exclusion_mm"]):
+            out["findings"].append(
+                f"Etki bölgesi parça boyuyla kırpıldı: mesnet/yük yüzünün Saint-Venant boyu {sv:.1f} mm, kullanılan "
+                f"{float(cfg['exclusion_mm']):.1f} mm. Bölge dışı değer uç etkisini kısmen içerebilir; kör setlerde "
+                "böyle dört vakada tam çözümden %−0,4 ile %+2,1 arasında saptı. Daha kesin değer için yük yolunu "
+                "uzat ya da mesnedi gerçek bağlantıya göre modelle.")
     if ((out.get("singularity") or {}).get("kind") == "sınır şartı"
             and ds_x.get("source") in ("von_mises_outside_zone", "von_mises_probe", "von_mises_away_from_peak")):
         # Rover braketi (26.11): R5 gövde-taban radyusu ankastre tabana 8 mm uzaklıkta, 23,6 mm'lik bölgenin içinde.

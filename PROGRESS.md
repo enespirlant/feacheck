@@ -335,3 +335,13 @@ Proje bu hâliyle duraklatıldı. Kullanıcı kodu kendisi inceleyecek; gelişti
   6. `tests/`: 200 test; `cadfea` ortamında `python -m pytest -q`.
 - Devam edildiğinde ilk adaylar: dikdörtgen burulmada %+2,1; K4 Peterson güncel baskı; rover parçasıyla uçtan uca koşu.
 - Kapsam dışı (bilinçli): ısıl, montaj/temas, doğrusal olmayan, dinamik.
+
+## 2026-12-23
+
+**Yapılan:**
+- Kullanıcı devam istedi. Kodda kullanıcı değişikliği yoktu.
+- 2:1 dikdörtgen burulmadaki %+2,1'in nedeni bulundu: etki bölgesi L/4 ile kırpılıyor (Saint-Venant boyu 44,7, kullanılan 37,5 mm).
+- Kural kör sonuca göre oynatılmadı. Kırpılan dört kör vakada sapma %−0,4…%+2,1 ve oran bunları ayırmıyor. Rapor artık kırpmayı ve bu ölçülmüş aralığı yazıyor; güven değişmiyor.
+- Kayıtlı 40 koşunun 13'ünde uyarı çıkıyor. Test 201.
+
+**Sıradaki:** K4 Peterson güncel baskı (internet gerekir); rover parçasıyla uçtan uca koşu; elips burulmada %+1,7'nin nedeni.

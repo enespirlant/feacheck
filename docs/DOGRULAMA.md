@@ -320,6 +320,10 @@ Dört basınç vakasındaki "düşük güven" yanlış alarmı kalktı.
     Mechanical içe aktarma sorunu.
 - Uç etkili 12 vakada bölge dışı değer 10 vakada tam çözüme %1 içinde. Kalan ikisi 2:1 dikdörtgen burulma (%+2,1)
   ve elips (%+1,7).
+- 2:1 burulmanın nedeni (23.12): etki bölgesi parça boyuyla kırpıldı (Saint-Venant boyu 44,7 mm, L/4 = 37,5 mm).
+  Kırpılan dört kör vaka %−0,4 (keskin eğri çubuk), %+0,01 (kare burulma), %+0,35 (40×12 kiriş) ve %+2,1; boy oranı
+  (1,13–1,39) bunları ayırmıyor. Kural kör sonuca göre değiştirilmedi; rapor artık kırpmayı ve bu aralığı yazıyor.
+  Kayıtlı 40 koşunun 13'ünde çıkıyor; gerçek parçalarda oran 5'e kadar (rover braketi 134/30 mm).
 
 ### 4.12 İkinci kör set ve 13 internet parçası (30.11–02.12)
 

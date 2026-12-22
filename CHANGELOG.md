@@ -1,5 +1,12 @@
 # Değişiklik günlüğü
 
+## Yayımlanmamış
+
+### Eklendi
+
+- Etki bölgesi parça boyuyla kırpıldığında (üst sınır max(Lc/2, L/4)) rapor bunu söylüyor: Saint-Venant
+  boyu, kullanılan mesafe ve kör setlerde böyle dört vakada ölçülen sapma (%−0,4 ile %+2,1). Kural değişmedi.
+
 ## 0.4.0 (2026-12-08)
 
 Kapsam sabitlendi: tek parça, doğrusal statik mukavemet (README "Sınırlar").
