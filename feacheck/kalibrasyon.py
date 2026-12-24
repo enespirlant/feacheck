@@ -139,6 +139,10 @@ KOR_VAKALAR = {
     "KOR4_inglis_kt5": ("inglis", {"a": 10.0, "b": 5.0, "t": 2.0, "W": 200.0, "H": 200.0, "F": 4000.0}),
     "KOR4_inglis_kt7": ("inglis", {"a": 10.0, "b": 10.0 / 3.0, "t": 1.0, "W": 200.0, "H": 200.0, "F": 2000.0}),
     "KOR4_inglis_kt11": ("inglis", {"a": 10.0, "b": 2.0, "t": 1.0, "W": 200.0, "H": 200.0, "F": 2000.0}),
+    # Kenar yükü (Flamant benzeri, σ ~ 1/r: gerçek tekillik) ve aynı kuvvetin 4 mm şeride basınç olarak verildiği
+    # negatif kontrol (sonlu tepe). Sayısal referans yok; ölçüt sınıflandırma (PROGRESS 25.12, koşudan önce).
+    "KOR4_kenar_yuku": ("blok", {"L": 200.0, "B": 100.0, "H": 100.0, "F": 1000.0}),
+    "KOR4_serit_basinc": ("blok", {"L": 200.0, "B": 100.0, "H": 100.0, "w": 4.0, "p": 2.5}),
     "KOR3_silindir_ince": ("silindir", {"ri": 95.0, "ro": 100.0, "L": 20.0, "pi": 10.0}),
 }
 
@@ -208,7 +212,7 @@ def _ref_inglis(p):
 _REF_KOR = {"silindir": _ref_lame_genel, "kure": _ref_kure_genel, "kiris": _ref_kiris,
             "cubuk": _ref_dikdortgen_burulma, "yuvarlak": _ref_egilme_genel, "kutu": _ref_egilme_genel,
             "elips": _ref_elips_burulma, "ucgen": _ref_ucgen_burulma, "egri": _ref_egri_cubuk,
-            "inglis": _ref_inglis}
+            "inglis": _ref_inglis, "blok": lambda p: K._kor({"kaynak": "Flamant (sonsuz ortam): sayısal referans yok"})}
 
 
 def _geom(aile, p):
@@ -237,6 +241,14 @@ def _geom(aile, p):
     if aile == "inglis":   # çeyrek levha, delik merkezi orijinde; a x ekseninde (yüke dik), yük y yönünde
         plate = cq.Workplane("XY").box(p["W"] / 2, p["H"] / 2, p["t"], centered=False)
         return plate.cut(cq.Workplane("XY").ellipse(p["a"], p["b"]).extrude(p["t"]))
+    if aile == "blok":   # üst yüz x = 0 çizgisinde (kenar) ya da |x| ≤ w/2 şeridinde bölünmüş blok
+        L, B, H, w = p["L"], p["B"], p["H"], p.get("w", 0.0)
+        xs = [-L / 2, 0.0, L / 2] if not w else [-L / 2, -w / 2, w / 2, L / 2]
+        out = None
+        for x0, x1 in zip(xs, xs[1:]):
+            b = cq.Workplane("XY").box(x1 - x0, B, H, centered=False).translate((x0, 0, 0))
+            out = b if out is None else out.union(b, clean=False)
+        return out
     if aile == "egri":   # yarım halka (180°): uç bölgeleri iç lifin ortasını yutmasın
         ri, ro = p["ri"], p["ro"]
         return (cq.Workplane("XY").moveTo(ri, 0).lineTo(ro, 0).threePointArc((0, ro), (-ro, 0)).lineTo(-ri, 0)
@@ -278,6 +290,19 @@ def _bcs(aile, p, shape):
                 out.append(("Frictionless", r3(c), round(a, 3), None, None))
             elif abs(c.y - p["H"] / 2) < 1e-6:
                 out.append(("Force", r3(c), round(a, 3), p["F"], "y"))
+        return out
+    if aile == "blok":
+        # alt yüz, x = −L/2 ve y = 0 yüzleri sürtünmesiz (tekil olmayan mesnet); yük üst yüzde: kenar kuvveti (−z)
+        # ya da şerit basıncı. Ankastre taban kullanılmadı: onun Poisson tekilliği yükün tekilliğiyle karışırdı.
+        for t, a, c in faces:
+            if t != "PLANE":
+                continue
+            if abs(c.z) < 1e-6 or abs(c.x + p["L"] / 2) < 1e-6 or abs(c.y) < 1e-6:
+                out.append(("Frictionless", r3(c), round(a, 3), None, None))
+            elif p.get("w") and abs(c.z - p["H"]) < 1e-6 and abs(c.x) < 1e-6:
+                out.append(("Pressure", r3(c), round(a, 3), p["p"], None))
+        if not p.get("w"):
+            out.append(("ForceEdge", (0.0, round(p["B"] / 2, 4), p["H"]), p["B"], -p["F"], "z"))
         return out
     if aile == "egri":
         # sabit uç x > 0 yarısında, moment (z ekseni) x < 0 ucunda; iki yan yüz sürtünmesiz: düzlem şekil değiştirme
@@ -369,6 +394,8 @@ def kapsama(results: list[dict], names=None) -> dict:
         if r is None or ad not in K.KIYASLAR:
             continue
         ref = K.referans(ad)["gerilme"]
+        if ref is None:   # kör (referanssız) vaka: kapsamaya girmez
+            continue
         ds = r.get("design_stress") or {}
         fine = ds.get("fine_mesh_mpa")
         if fine is None:

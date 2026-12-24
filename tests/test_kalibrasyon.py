@@ -149,3 +149,20 @@ def test_inglis_sinir_sartlari():
     assert f[1][1] == 100.0 and f[2] == 200.0 and f[4] == "y"
     hacim = shape.val().Volume()
     assert abs(hacim - (100 * 100 - 3.141592653589793 * 10 * 5 / 4) * 2) < 1e-3
+
+
+def test_blok_kenar_ve_serit_sinir_sartlari():
+    pytest.importorskip("cadquery")
+    p = C.KOR_VAKALAR["KOR4_kenar_yuku"][1]
+    shape = C._geom("blok", p)
+    tops = [f for f in shape.val().Faces() if abs(f.Center().z - 100.0) < 1e-6]
+    assert len(tops) == 2                                   # üst yüz x = 0'da bölündü (kenar var)
+    assert any(abs(e.Center().x) < 1e-6 and abs(e.Center().z - 100) < 1e-6 and abs(e.Length() - 100) < 1e-6
+               for e in shape.val().Edges())
+    bc = C._bcs("blok", p, shape)
+    assert [b for b in bc if b[0] == "ForceEdge"] == [("ForceEdge", (0.0, 50.0, 100.0), 100.0, -1000.0, "z")]
+    assert sum(1 for b in bc if b[0] == "Frictionless") == 5 and not any(b[0] == "Fixed" for b in bc)  # alt ve y=0 yüzü de ikiye bölündü
+    q = C.KOR_VAKALAR["KOR4_serit_basinc"][1]
+    bq = C._bcs("blok", q, C._geom("blok", q))
+    pr = [b for b in bq if b[0] == "Pressure"]
+    assert len(pr) == 1 and pr[0][2] == 400.0 and pr[0][3] == 2.5   # 4 × 100 mm şerit, 1000 N

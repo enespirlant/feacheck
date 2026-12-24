@@ -482,6 +482,15 @@ _faces = []
 for _b in _bodies:
     for _f in _b.GetGeoBody().Faces:
         _faces.append((_f.Id, [float(_v) * _sc for _v in _f.Centroid], float(_f.Area) * _sc * _sc))
+_edges = []   # kenar yuku (ForceEdge) icin: (Id, orta nokta, uzunluk); duz kenarda orta nokta = uclarin ortalamasi
+for _b in _bodies:
+    for _e in _b.GetGeoBody().Edges:
+        try:
+            _cc = [float(_v) * _sc for _v in _e.Centroid]
+        except Exception:
+            _p0, _p1 = _e.StartVertex, _e.EndVertex
+            _cc = [(_p0.X + _p1.X) / 2.0 * _sc, (_p0.Y + _p1.Y) / 2.0 * _sc, (_p0.Z + _p1.Z) / 2.0 * _sc]
+        _edges.append((_e.Id, _cc, float(_e.Length) * _sc))
 
 
 def _pick(c, area):
@@ -494,6 +503,19 @@ def _pick(c, area):
             best = (d, fid)
     if best is None or best[0] > 0.05 * area ** 0.5 + 0.5:
         raise Exception("Kiyas yuzu bulunamadi: merkez %s, alan %g mm2" % (c, area))
+    return best[1]
+
+
+def _pick_edge(c, length):
+    best = None
+    for eid, cc, ll in _edges:
+        if abs(ll - length) > 0.02 * length:
+            continue
+        d = ((cc[0] - c[0]) ** 2 + (cc[1] - c[1]) ** 2 + (cc[2] - c[2]) ** 2) ** 0.5
+        if best is None or d < best[0]:
+            best = (d, eid)
+    if best is None or best[0] > 0.05 * length + 0.5:
+        raise Exception("Kiyas kenari bulunamadi: orta nokta %s, uzunluk %g mm" % (c, length))
     return best[1]
 
 
@@ -510,7 +532,7 @@ for _c in list(_A.Children):
 _n = {}
 for _tip, _c, _area, _val, _yon in _KD[_ad]:
     _sel = ExtAPI.SelectionManager.CreateSelectionInfo(SelectionTypeEnum.GeometryEntities)
-    _sel.Ids = [_pick(_c, _area)]
+    _sel.Ids = [_pick_edge(_c, _area) if _tip == "ForceEdge" else _pick(_c, _area)]
     if _tip == "Fixed":
         _o = _A.AddFixedSupport()
     elif _tip == "Frictionless":
@@ -526,7 +548,7 @@ for _tip, _c, _area, _val, _yon in _KD[_ad]:
     _o.Name = "Kiyas %s %d" % (_tip, _n[_tip])
     if _tip == "Pressure":
         _vals(_o.Magnitude, Quantity("%g [MPa]" % _val))
-    elif _tip == "Force":
+    elif _tip in ("Force", "ForceEdge"):
         _o.DefineBy = LoadDefineBy.Components
         for _ax in "xyz":
             _vals(getattr(_o, _ax.upper() + "Component"), Quantity("%g [N]" % (_val if _ax == _yon else 0.0)))

@@ -374,3 +374,9 @@ mesnet duyarlılığı ölçer.
 - Kt 5 ve Kt 7'de tasarım değerinin tam çözüme |hatası| ≤ %3 (sonlu genişlik ~%+1 dahil).
 - Kt 11 keşif vakası (ρ = 0,4 mm, t/ρ = 2,5): ±%5; tutmazsa nedeni (3B etkisi, mesh çözünürlüğü) ayrıca yazılacak.
 - Kural değişikliği yok; yalnız ölçülecek.
+
+**KOR4 kenar/şerit beklentisi (sonuçlardan önce; GPT önerisinden uyarlandı):**
+- Kenar yükü (200×100×100 blok, üst yüz ortasındaki 100 mm kenara 1000 N, mesnetler sürtünmesiz): tepe tekil
+  sayılacak (singularity.detected = True) ve ham tepeye "güvenilir" denmeyecek.
+- Şerit basıncı (aynı kuvvet 4×100 mm şeride 2,5 MPa): tekil sayılmayacak; ham tepe yakınsayacak.
+- İkisinde de denge hatası < %1. Tutmazsa neden yazılacak; kural ayarı bu adımda yok.
