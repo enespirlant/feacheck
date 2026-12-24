@@ -1,4 +1,5 @@
 import math
+import copy
 
 import pytest
 
@@ -747,3 +748,18 @@ def test_yerel_seri_global_bandin_ustundeyse_tercih_edilir():
     assert r["quantities"]["max_von_mises"]["verdict"].startswith("güvenilir")
     assert r["design_stress"]["source"] == "radius_peak"
     assert abs(r["design_stress"]["fine_mesh_mpa"] - 140.0) < 0.01
+
+
+def test_ortalamasiz_fark_bulgusu():
+    # Ön kayıt 25.12-4: D > %5 ve tasarım değeri global tepeden → bulgu; karar değişmez.
+    cfg = {"exclusion_mm": 5, "gci_tol_pct": 5, "yield_mpa": 250, "model_size_mm": 100}
+    raw = _bspline_raw([113.5, 127.0, 133.1], faces=("GeoSurfacePlane",))
+    for lv, n in zip(raw["levels"], (15375, 33247, 116524)):
+        lv["nodes"] = n
+    base = evaluate(copy.deepcopy(raw), cfg)
+    for lv, d in zip(raw["levels"], (0.108, 0.147, 0.198)):
+        lv["max_vm_unavg"] = lv["max_vm"] * (1 + d)
+    r = evaluate(raw, cfg)
+    assert r["unaveraged_diff_pct"][-1] == 19.8
+    assert any("ortalamasız gerilme ortalamalıdan %19.8 yüksek ve fark mesh" in f for f in r["findings"])
+    assert r["design_stress"] == base["design_stress"]

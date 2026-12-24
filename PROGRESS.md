@@ -447,3 +447,8 @@ D = (ortalamasız − ortalamalı) / ortalamalı, en ince seviyede.
 **Ön kayıt (keşif, koşudan önce):** alt küme K1, K2, K3, K4, K6, K7, L keskin, delikli plaka, Inglis Kt 5 / 7,
 şerit ds. Beklenti: şerit ds'de D > %5; ortalamalı tepesi referansa |hata| ≤ %3 olan vakaların en az %80'inde
 D ≤ %5. Tutarsa D > %5 rapora bulgu olarak eklenir (karar değişmez); tutmazsa yalnız veri olarak kalır.
+
+**Sonuç (25.12-4):** ✓ ön kayıt tuttu. D (en ince): şerit ds %19,8 (10,8 → 14,7 → 18,1 → 19,8, büyüyor);
+K1 0,0, K2 0,0, K3 0,0, K6 0,0, K7 0,3, delikli plaka 0,1, Inglis Kt 5 0,5 (7/7 ≤ %5). Diğerleri: K4 6,9
+(tasarım yerel seriden), L keskin 51,9 (tekil), Kt 7 0,0 (kaba seri %−5: gösterge düşük tahmini yakalamaz).
+D > %5 ve tasarım değeri global tepeden ise bulgu eklendi; karar değişmedi.

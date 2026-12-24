@@ -819,6 +819,20 @@ def evaluate(raw: dict, cfg: dict) -> dict:
                 "yüzden tasarım değeri verilmedi. Tepe noktasının geometrisini kontrol et (keskin köşe mi, eğri yüz mü).")
             design = None
     out["decision_trace"] = trace
+    # Ortalamasız/ortalamalı tepe farkı D (ön kayıt 25.12-4, tuttu): şerit ds %19,8 (tepe tam çözümün %16 üstünde),
+    # referansa ±%3 içindeki 7 vakada ≤ %0,5. Süreksizliği gösterir; düşük tahmini göstermez (Inglis Kt 7 kaba
+    # seri D = 0, hata %−5). Karar değişmez, bulgu olarak raporlanır.
+    du = [100.0 * (lv["max_vm_unavg"] - lv["max_vm"]) / lv["max_vm"] for lv in levels
+          if lv.get("max_vm_unavg") and lv.get("max_vm")]
+    if du:
+        out["unaveraged_diff_pct"] = [round(x, 2) for x in du]
+        if design and design[0] == "max_von_mises" and du[-1] > 5.0:
+            out["findings"].append(
+                f"Tepede ortalamasız gerilme ortalamalıdan %{du[-1]:.1f} yüksek"
+                + (" ve fark mesh inceldikçe büyüyor" if len(du) >= 2 and du[-1] > du[0] else "")
+                + ": tepede gerilme süreksizliği var (kısmi yük kenarı, kesit/malzeme geçişi ya da tekil nokta). "
+                "Ortalamalı tepe yakınsıyor görünse de doğru olmayabilir: kör şerit yükü vakasında D %19,8 iken tepe "
+                "tam çözümün %16 üstündeydi. Yük kenarına yerel sıklaştırma ver ya da tepeyi kenardan uzakta oku.")
     if design:
         key, qq = design
         g = qq.get("gci", {})
