@@ -1462,6 +1462,16 @@ def run():
         ST["s1"] = s1
     except Exception as _se:
         warn("Maximum Principal Stress eklenemedi (%s)." % _se)
+    # Ortalamasiz (eleman-dugum) esdeger gerilme: ortalamali tepeyle farki gerilme surekszliginin/cozunurlugun
+    # yerel gostergesi (GPT onerisi, 25.12; KOR4 serit: ortalamali tepe tam cozumun %16 ustunde).
+    try:
+        eqvu = sol.AddEquivalentStress()
+        eqvu.Name = "FEACHECK_EquivalentStressUnavg"
+        eqvu.DisplayOption = ResultAveragingType.Unaveraged
+        added.append(eqvu)
+        ST["eqvu"] = eqvu
+    except Exception as _ue:
+        warn("Ortalamasiz esdeger gerilme eklenemedi (%s)." % _ue)
     # Zienkiewicz-Zhu enerji normu hata tahmini: eleman basina Structural Error (SERR) ve gerinim enerjisi (SENE).
     # Ek bir cozum gerektirmez; API yoksa yalniz uyari verilir.
     # 2024 R1'de Solution.AddStrainEnergy yok (K3 kosusu, 25.11): enerji sonucu varsa kullanilir, yoksa yalniz
@@ -1631,6 +1641,11 @@ def run():
             break
         lv["max_vm"] = q_mm(eqv.Maximum)
         lv["max_def"] = q_mm(dfm.Maximum)
+        if ST.get("eqvu") is not None:
+            try:
+                lv["max_vm_unavg"] = q_mm(ST["eqvu"].Maximum)
+            except Exception as _ue:
+                warn("ortalamasiz gerilme okunamadi: %s" % _ue)
         read_s1(lv)
         zz_level(lv)
 

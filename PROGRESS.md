@@ -439,3 +439,11 @@ Yeni vaka KOR4_serit_ds: 40×10×20 blok, w = 4 mm, p = 2,5 MPa; taban, x = −L
 - Şerit ds: ✓ tekil değil. ✗ değer 1,711 MPa / 1,471 (%+16,3), U %5,9 kapsamıyor. Tepe şerit kenarının hemen
   içinde, 0,7 mm derinde: yük süreksizliği. Basınç yüzleri "düzgün" sayılıp bölge dışı tutuluyor; kenarı hesaba
   katılmıyor.
+
+## 2026-12-25 (4) — Ortalamasız gerilme göstergesi (GPT önerisi)
+
+Şablon her seviyede ortalamasız (eleman-düğüm) eşdeğer gerilmenin en büyüğünü de okuyor (max_vm_unavg).
+D = (ortalamasız − ortalamalı) / ortalamalı, en ince seviyede.
+**Ön kayıt (keşif, koşudan önce):** alt küme K1, K2, K3, K4, K6, K7, L keskin, delikli plaka, Inglis Kt 5 / 7,
+şerit ds. Beklenti: şerit ds'de D > %5; ortalamalı tepesi referansa |hata| ≤ %3 olan vakaların en az %80'inde
+D ≤ %5. Tutarsa D > %5 rapora bulgu olarak eklenir (karar değişmez); tutmazsa yalnız veri olarak kalır.
