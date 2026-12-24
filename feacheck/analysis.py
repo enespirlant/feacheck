@@ -826,6 +826,18 @@ def evaluate(raw: dict, cfg: dict) -> dict:
           if lv.get("max_vm_unavg") and lv.get("max_vm")]
     if du:
         out["unaveraged_diff_pct"] = [round(x, 2) for x in du]
+        # Eğilim q_D = d ln D / d ln h (son üç seviye, log-log EKK; GPT 25.12): > 0,3 azalan, |q| ≤ 0,2 kalıcı,
+        # < −0,3 artan hassasiyet. Yardımcı teşhis: tekillik türü ya da güvenilirlik kararı bundan verilmez.
+        hd = [(float(lv["element_size_mm"]), d_) for lv, d_ in
+              zip([lv for lv in levels if lv.get("max_vm_unavg") and lv.get("max_vm")], du)][-3:]
+        if du[-1] > 5.0 and len(hd) >= 3 and all(d_ > 0.5 for _, d_ in hd) and hd[0][0] > hd[-1][0]:
+            xs, ys = [math.log(a) for a, _ in hd], [math.log(b) for _, b in hd]
+            mx, my = sum(xs) / 3, sum(ys) / 3
+            sxx = sum((x - mx) ** 2 for x in xs)
+            if sxx > 0:
+                q = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx
+                lab = ("azalan" if q > 0.3 else "kalıcı" if abs(q) <= 0.2 else "artan" if q < -0.3 else "belirsiz")
+                out["unaveraged_trend"] = {"q_d": round(q, 3), "label": lab}
         if design and design[0] == "max_von_mises" and du[-1] > 5.0:
             out["findings"].append(
                 f"Tepede ortalamasız gerilme ortalamalıdan %{du[-1]:.1f} yüksek"

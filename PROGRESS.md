@@ -452,3 +452,8 @@ D ≤ %5. Tutarsa D > %5 rapora bulgu olarak eklenir (karar değişmez); tutmazs
 K1 0,0, K2 0,0, K3 0,0, K6 0,0, K7 0,3, delikli plaka 0,1, Inglis Kt 5 0,5 (7/7 ≤ %5). Diğerleri: K4 6,9
 (tasarım yerel seriden), L keskin 51,9 (tekil), Kt 7 0,0 (kaba seri %−5: gösterge düşük tahmini yakalamaz).
 D > %5 ve tasarım değeri global tepeden ise bulgu eklendi; karar değişmedi.
+- D eğilimi q_D (GPT): şerit −0,36 "artan", K4 +2,26 "azalan", L köşe +0,07 "kalıcı". Yalnız raporlanır.
+
+**Sıradaki:** kısmi yük kenarı tespiti (basınç yüzünün komşu yüzünde traction sıçraması, tepe ≤ 2h ise uyarı);
+ρ'yu yerel serinin her seviyesinde yeniden uydurma; GPT'nin 12 vakalık yeni kör seti (V-çentik açıları, kosinüs
+profilli şerit, kaba mesh Inglis) ön kayıtla.

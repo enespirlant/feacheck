@@ -763,3 +763,17 @@ def test_ortalamasiz_fark_bulgusu():
     assert r["unaveraged_diff_pct"][-1] == 19.8
     assert any("ortalamasız gerilme ortalamalıdan %19.8 yüksek ve fark mesh" in f for f in r["findings"])
     assert r["design_stress"] == base["design_stress"]
+
+
+def test_ortalamasiz_fark_egilimi():
+    cfg = {"exclusion_mm": 5, "gci_tol_pct": 5, "yield_mpa": 250, "model_size_mm": 100}
+    raw = _bspline_raw([113.5, 127.0, 133.1], faces=("GeoSurfacePlane",))
+    for lv, n in zip(raw["levels"], (15375, 33247, 116524)):
+        lv["nodes"] = n
+    for lv, d in zip(raw["levels"], (0.147, 0.181, 0.198)):     # şerit ds son üç seviye: artan
+        lv["max_vm_unavg"] = lv["max_vm"] * (1 + d)
+    t = evaluate(copy.deepcopy(raw), cfg)["unaveraged_trend"]
+    assert t["label"] == "artan" and -0.45 < t["q_d"] < -0.25
+    for lv in raw["levels"]:                                     # L köşe gibi sabit ~%52
+        lv["max_vm_unavg"] = lv["max_vm"] * 1.52
+    assert evaluate(raw, cfg)["unaveraged_trend"]["label"] == "kalıcı"
