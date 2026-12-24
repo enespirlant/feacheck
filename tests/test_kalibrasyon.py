@@ -130,3 +130,22 @@ def test_wilson_araligi():
     assert abs(lo - 0.624) < 0.005 and abs(hi - 0.945) < 0.005
     assert C.wilson(0, 0) == (None, None)
     assert C.wilson(13, 13)[1] == 1.0 and C.wilson(13, 13)[0] < 0.8
+
+
+def test_inglis_referansi():
+    r = C._REF_KOR["inglis"](C.KOR_VAKALAR["KOR4_inglis_kt5"][1])
+    assert abs(r["gerilme"] - 100.0) < 1e-9            # σ∞ = 4000/(100·2) = 20 MPa, Kt = 5
+    assert abs(C._REF_KOR["inglis"](C.KOR_VAKALAR["KOR4_inglis_kt7"][1])["gerilme"] - 140.0) < 1e-9
+    assert abs(C._REF_KOR["inglis"](C.KOR_VAKALAR["KOR4_inglis_kt11"][1])["gerilme"] - 220.0) < 1e-9
+
+
+def test_inglis_sinir_sartlari():
+    pytest.importorskip("cadquery")
+    p = C.KOR_VAKALAR["KOR4_inglis_kt5"][1]
+    shape = C._geom("inglis", p)
+    bc = C._bcs("inglis", p, shape)
+    assert sorted(b[0] for b in bc) == ["Force", "Frictionless", "Frictionless", "Frictionless"]
+    f = [b for b in bc if b[0] == "Force"][0]
+    assert f[1][1] == 100.0 and f[2] == 200.0 and f[4] == "y"
+    hacim = shape.val().Volume()
+    assert abs(hacim - (100 * 100 - 3.141592653589793 * 10 * 5 / 4) * 2) < 1e-3

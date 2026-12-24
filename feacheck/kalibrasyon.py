@@ -133,6 +133,12 @@ KOR_VAKALAR = {
     "KOR3_yuvarlak_cekme": ("yuvarlak", {"D": 20.0, "L": 150.0, "F": 50000.0}),
     "KOR3_egri_cubuk_genis": ("egri", {"ri": 40.0, "ro": 70.0, "t": 10.0, "M": 300000.0}),
     "KOR3_egri_cubuk_keskin": ("egri", {"ri": 20.0, "ro": 50.0, "t": 10.0, "M": 300000.0}),
+    # Dördüncü kör set (25.12, GPT eleştirisi): "çok keskin ama sonlu" yığılma. Inglis eliptik delik, Kt = 5, 7, 11.
+    # Beklenti sonuçlardan önce PROGRESS'e yazıldı: tekillik denmeyecek; Kt 5 ve 7'de |hata| ≤ %3; Kt 11 keşif
+    # (ρ = 0,4 mm, t/ρ = 2,5: 3B etkisi beklenir, ±%5).
+    "KOR4_inglis_kt5": ("inglis", {"a": 10.0, "b": 5.0, "t": 2.0, "W": 200.0, "H": 200.0, "F": 4000.0}),
+    "KOR4_inglis_kt7": ("inglis", {"a": 10.0, "b": 10.0 / 3.0, "t": 1.0, "W": 200.0, "H": 200.0, "F": 2000.0}),
+    "KOR4_inglis_kt11": ("inglis", {"a": 10.0, "b": 2.0, "t": 1.0, "W": 200.0, "H": 200.0, "F": 2000.0}),
     "KOR3_silindir_ince": ("silindir", {"ri": 95.0, "ro": 100.0, "L": 20.0, "pi": 10.0}),
 }
 
@@ -190,9 +196,19 @@ def _ref_egri_cubuk(p):
             "kaynak": "tam çözüm"}
 
 
+def _ref_inglis(p):
+    """Eliptik delikli levha, delik ekseni a yüke dik, b yüke paralel (Inglis 1913): Kt = 1 + 2a/b, σmax = Kt·σ∞,
+    σ∞ = F/((W/2)·t) (çeyrek model). Sonsuz levha ve düzlem gerilme için tam; 2a/W = 0,1'de sonlu genişlik etkisi
+    yaklaşık %+1, kalınlık t ≲ ρ = b²/a tutularak 3B etkisi küçük tutuldu. Delik kenarında gerilme tek eksenli: vM = σ1."""
+    s_inf = p["F"] / (p["W"] / 2 * p["t"])
+    return {"gerilme": (1 + 2 * p["a"] / p["b"]) * s_inf, "deformasyon": None, "tol": 3.0,
+            "formul": "Inglis eliptik delik Kt = 1 + 2a/b", "kaynak": "tam çözüm (sonsuz levha)"}
+
+
 _REF_KOR = {"silindir": _ref_lame_genel, "kure": _ref_kure_genel, "kiris": _ref_kiris,
             "cubuk": _ref_dikdortgen_burulma, "yuvarlak": _ref_egilme_genel, "kutu": _ref_egilme_genel,
-            "elips": _ref_elips_burulma, "ucgen": _ref_ucgen_burulma, "egri": _ref_egri_cubuk}
+            "elips": _ref_elips_burulma, "ucgen": _ref_ucgen_burulma, "egri": _ref_egri_cubuk,
+            "inglis": _ref_inglis}
 
 
 def _geom(aile, p):
@@ -218,6 +234,9 @@ def _geom(aile, p):
         a = p["a"]
         h = a * math.sqrt(3) / 2
         return cq.Workplane("XY").polyline([(-a / 2, -h / 3), (a / 2, -h / 3), (0, 2 * h / 3)]).close().extrude(p["L"])
+    if aile == "inglis":   # çeyrek levha, delik merkezi orijinde; a x ekseninde (yüke dik), yük y yönünde
+        plate = cq.Workplane("XY").box(p["W"] / 2, p["H"] / 2, p["t"], centered=False)
+        return plate.cut(cq.Workplane("XY").ellipse(p["a"], p["b"]).extrude(p["t"]))
     if aile == "egri":   # yarım halka (180°): uç bölgeleri iç lifin ortasını yutmasın
         ri, ro = p["ri"], p["ro"]
         return (cq.Workplane("XY").moveTo(ri, 0).lineTo(ro, 0).threePointArc((0, ro), (-ro, 0)).lineTo(-ri, 0)
@@ -249,6 +268,16 @@ def _bcs(aile, p, shape):
                 out.append(("Frictionless", r3(c), round(a, 3), None, None))
             elif t == "PLANE" and p.get("kapali"):
                 out.append(("Force", r3(c), round(a, 3), round(pi_ * math.pi * p["ri"] ** 2 / 4, 4), "z"))
+        return out
+    if aile == "inglis":
+        # x = 0, y = 0 simetri düzlemleri ve z = 0 orta düzlem sürtünmesiz; y = H/2 yüzünde çekme kuvveti
+        for t, a, c in faces:
+            if t != "PLANE":
+                continue
+            if abs(c.x) < 1e-6 or abs(c.y) < 1e-6 or abs(c.z) < 1e-6:
+                out.append(("Frictionless", r3(c), round(a, 3), None, None))
+            elif abs(c.y - p["H"] / 2) < 1e-6:
+                out.append(("Force", r3(c), round(a, 3), p["F"], "y"))
         return out
     if aile == "egri":
         # sabit uç x > 0 yarısında, moment (z ekseni) x < 0 ucunda; iki yan yüz sürtünmesiz: düzlem şekil değiştirme

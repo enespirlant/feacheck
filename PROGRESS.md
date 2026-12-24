@@ -359,3 +359,18 @@ bölge iç yüzü yuttu). Ölçüt (1) tutmadı; v₂ yalnız raporlanıyor. Tas
 yazılarak sınanabilir (ör. v₂ konumu v₁ ile aynı yüz ailesinde). K4 Peterson güncel baskı internet ister.
 
 **Regresyon (23.12):** referanslı 10 kıyas aynı (K1 %−0,1, K2 %0,0, K3 %+2,2, K4 %+13,7 bilinen, K5 266,8 aralıkta, K6 %−0,1, K7 %+0,5, L keskin %+0,3, L R5 aralıkta, plaka %+4,1).
+
+## 2026-12-25
+
+**GPT ile eleştiri (oturum açık sohbet "FEA doğrulama eleştirisi"):** en zayıf nokta geometrik dışlama kuralı;
+kapsama oranları küçük örneklem (Wilson aralığı verilmeli); "çok keskin ama sonlu" yığılma (Inglis) ile noktasal/kenar
+yükü test sette yok; P99 yardımcı gösterge olabilir ama tepe yerine geçmez; ikinci mesnet idealleştirmesi tekillik değil
+mesnet duyarlılığı ölçer.
+
+**Yapılan:** kapsama çıktısına Wilson %95 aralığı (13/13 → %77–100).
+
+**KOR4 beklentisi (sonuçlardan önce):** Inglis eliptik delik Kt 5 / 7 / 11 (çeyrek levha, 2a/W = 0,1).
+- Üçünde de tepe "tekillik" sınıflandırılmayacak.
+- Kt 5 ve Kt 7'de tasarım değerinin tam çözüme |hatası| ≤ %3 (sonlu genişlik ~%+1 dahil).
+- Kt 11 keşif vakası (ρ = 0,4 mm, t/ρ = 2,5): ±%5; tutmazsa nedeni (3B etkisi, mesh çözünürlüğü) ayrıca yazılacak.
+- Kural değişikliği yok; yalnız ölçülecek.
