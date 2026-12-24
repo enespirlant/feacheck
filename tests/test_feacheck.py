@@ -665,3 +665,16 @@ def test_ozet_denge_atlanmissa_cokmez(capsys):
     from feacheck.cli import _print_summary
     _print_summary("abc", {"design_stress": None, "equilibrium": {"skipped": True, "note": "yalnız moment"}}, None)
     assert "atlandı" in capsys.readouterr().out
+
+
+def test_ayni_duzlemde_bolunmus_mesnet_denge_bulgusu():
+    # KOR4 kenar yükü (25.12): taban x = 0'da ikiye bölünmüş; ortak kenar tepkisi iki mesnette sayıldı (%1,79).
+    from feacheck.analysis import coplanar_supports
+    raw = {"bc_locations": {
+        "A": [{"normal": [0, 0, -1], "c": [-50, 50, 0]}], "B": [{"normal": [0, 0, -1], "c": [50, 50, 0]}],
+        "C": [{"normal": [0, 0, 1], "c": [0, 50, 100]}],            # karşı yüz: aynı düzlem değil
+        "D": [{"normal": [0, 0, 1], "c": [0, 50, 0]}]}}             # ters normal, aynı düzlem
+    last = {"reactions_by_support": [{"name": n} for n in "ABCD"]}
+    assert coplanar_supports(raw, last) == [["A", "B", "D"]]
+    raw2 = {"bc_locations": {"E": [{"normal": [0, 0, 1], "c": [0, 0, 5]}], "F": [{"normal": [0, 0, -1], "c": [0, 0, -5]}]}}
+    assert coplanar_supports(raw2, {"reactions_by_support": [{"name": "E"}, {"name": "F"}]}) == []

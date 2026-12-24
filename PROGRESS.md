@@ -393,3 +393,14 @@ mesnet duyarlılığı ölçer.
 - Şerit basıncı: ✗ "geometrik tekillik" (üs 0,45). Şerit kenarındaki gerilme süreksizliği ve şeridin serbest yüzle
   kesiştiği köşe; negatif kontrol temiz değil ya da basınç yüzleri mesnet bölgesinden hariç tutulduğu için tür
   yanlış etiketleniyor. Açık konu.
+
+**GPT eleştirisi (KOR4 sonrası, 25.12):**
+- Kabul: B-spline kuralı güvenlik önlemi, ayırt edici değil; sağlam yol yüz eğriliği ile h/ρ (yapılmadı, sırada).
+- Kabul: şerit negatif kontrolü geçersiz (tepe şerit kenarı × serbest yüz köşesinde; h_min 7 mm > w 4 mm).
+- Kabul: denge %1,79 incelendi → aynı düzlemdeki iki mesnetin ortak kenarı çift sayılıyor; bulgu metni eklendi.
+- Ret: GPT şerit büyüme üssünü 0,22 hesapladı (h'nin yarıya indiğini varsaymış); gerçek oran 1,5, üs 0,45 doğru.
+- Açık öneri: "tekillik tespiti" ile "tasarım değeri verme yetkisi" ayrılsın; tepe dışı değer tepenin ~%17'si
+  olduğunda ikinci bir kontrol. Gerçek keskin köşe vakalarında oran bilinmeden eşik konmadı.
+
+**Sıradaki:** h/ρ eğrilik ölçütü; şerit kontrolünü yerel sıklaştırmayla tekrarla; tepe dışı/tepe oranı için
+keskin köşe vakalarından veri topla.

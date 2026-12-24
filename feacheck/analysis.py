@@ -339,6 +339,33 @@ def frictionless_normal_reaction(raw: dict, last: dict, rea):
     return tot, tang
 
 
+def coplanar_supports(raw: dict, last: dict) -> list[list[str]]:
+    """Aynı düzlemde (aynı normal ve aynı n·c) yer alan, tepkisi okunan mesnet grupları (≥ 2 mesnet). Bitişiklerse
+    ortak kenar düğümlerinin tepkisi iki kez sayılır; normali aynı olduğundan izdüşümle ayıklanamaz."""
+    locs = raw.get("bc_locations") or {}
+    planes = []
+    for s_ in last.get("reactions_by_support") or []:
+        faces = locs.get(s_.get("name")) or []
+        if len(faces) != 1 or not faces[0].get("normal") or not faces[0].get("c"):
+            continue
+        n, c = faces[0]["normal"], faces[0]["c"]
+        planes.append((s_["name"], n, sum(a * b for a, b in zip(n, c))))
+    groups = []
+    used = set()
+    for i, (a, na, da) in enumerate(planes):
+        if a in used:
+            continue
+        g = [a]
+        for b, nb, db in planes[i + 1:]:
+            dot = sum(x * y for x, y in zip(na, nb))
+            if b not in used and abs(abs(dot) - 1) < 1e-6 and abs(da - dot * db) < 1e-3 * max(1.0, abs(da)):
+                g.append(b)
+        if len(g) > 1:
+            used.update(g)
+            groups.append(g)
+    return groups
+
+
 def energy_error(levels: list[dict], h: list[float]) -> dict | None:
     """Zienkiewicz–Zhu (1987) enerji normu bağıl hatası η ve mesh ile azalma hızı k (η ∝ h^k, log-log en küçük
     kareler). A priori kestirim ‖e‖_E ≤ C·h^min(p, λ): düzgün çözümde k ≈ eleman mertebesi p (kuadratikte 2),
@@ -819,7 +846,19 @@ def evaluate(raw: dict, cfg: dict) -> dict:
             out["equilibrium"]["note"] = (
                 f"Sürtünmesiz mesnetlerin teğet tepkisi ({tang:.4g} N) çıkarıldı: bu mesnet yalnız normal yönde "
                 "kuvvet taşır, teğet bileşen başka mesnetle paylaşılan kenar düğümlerinin iki kez sayılmasıdır.")
-        if err >= 1.0:
+        cop = coplanar_supports(raw, last)
+        if cop:
+            out["equilibrium"]["coplanar_supports"] = cop
+        if err >= 1.0 and cop:
+            # KOR4 kenar yükü (25.12): taban x = 0'da ikiye bölünmüş, iki sürtünmesiz mesnet; tam yükün altındaki
+            # ortak kenarın tepkisi iki mesnette de sayıldı (taban toplamı 1013,9 N / 1000 N, %1,79). Normal
+            # izdüşümü bunu gideremez (iki yüzün normali aynı).
+            out["findings"].append(
+                f"Denge hatası %{err:.2f}. Aynı düzlemde birden çok mesnet var ({'; '.join(', '.join(g) for g in cop)}); "
+                "birbirine değiyorlarsa ortak kenar düğümlerinin tepkisi ikisinde de sayılır ve toplam gerçekte "
+                "olduğundan büyük görünür. Kurulum büyük ihtimalle doğrudur; kontrol için bu yüzleri tek mesnette "
+                "topla ya da tek bir Force Reaction sondasıyla bak.")
+        elif err >= 1.0:
             out["findings"].append(f"Denge hatası %{err:.2f}: sınır şartı veya temas kurulumunu kontrol et.")
     elif rea and vmag and not other and not any(abs(a) > 0 for a in (app or [])) \
             and raw.get("applied_force_vector_count") == 1:

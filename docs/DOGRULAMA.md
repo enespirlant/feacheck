@@ -229,6 +229,34 @@ sayısından (V/N)^(1/3) alınır; Ansys'e verilen eleman boyu oranı 1,5 iken g
 çıktı, eleman boyuyla hesaplanan hızlar bu yüzden sistematik olarak düşük (K3'te 2,26). Rapor artık adım adım
 hızları da verir.
 
+### 4.15 Dördüncü set: eliptik delik, kenar yükü, şerit basıncı (25.12)
+
+Beklentiler koşudan önce PROGRESS'e yazıldı (25.12). Inglis referansı düzlem gerilme, sonsuz levha, brüt gerilme:
+Kt = 1 + 2a/b. Çeyrek levha 200×200 mm (2a/W = 0,1), üç simetri düzlemi sürtünmesiz.
+
+| Vaka | t / ρ | Referans | Araç (ilk koşu) | Sonuç |
+|---|---|---|---|---|
+| Inglis Kt 5 (t = 2) | 0,8 | 100 MPa | vM 99,1 (%−0,9), σ1 103,0; U %6,2 | ✓ |
+| Inglis Kt 7 (t = 1) | 0,9 | 140 MPa | "geometrik tekillik", tasarım 22,5 MPa (%−84) | ✗ emniyetsiz |
+| Inglis Kt 11 (t = 1) | 2,5 | 220 MPa | "geometrik tekillik", tasarım 22,3 MPa (%−90) | ✗ emniyetsiz |
+| Kenar yükü 1000 N | – | tekil (σ ~ 1/r) | tekil, büyüme üssü 1,05 | ✓ |
+| Şerit basıncı 2,5 MPa, w = 4 mm | – | sonlu | "geometrik tekillik", üs 0,45 | belirsiz |
+
+- **Kt 7 / 11.** Tepe serileri 113,5 → 127,0 → 133,0 ve 155,2 → 146,4 → 171,8 MPa (h 2,21 → 1,48 → 0,99 mm).
+  Elips yüzü Ansys'te `GeoSurfaceBSpline`; radyus tanıma yalnız silindir/torus/koni idi, tepe düzlem + B-spline
+  yüzde "keskin köşe" sayıldı. Düzeltme sonuç görüldükten sonra yapıldı; bu iki vaka artık kör değil, regresyon
+  testidir. Kalan zayıflık (GPT eleştirisi): yüz tipi fiziksel düzgünlüğü belirlemez; daha sağlam ayırt edici,
+  tepe çevresindeki yüz eğriliği ile yerel eleman boyunun oranı (h/ρ) olur. Yapılmadı.
+- **Kt 5.** σ1 referansa %+3,0, vM %−0,9. Fark kalınlık yönü gerilmesinden beklenen yönde (σzz/σyy = 0,1 vM'yi
+  ~%4,6 düşürür); She ve Guo (2007) eğilimine göre t/ρ < 1'de 3B sapma %0–2 beklenir.
+- **Kenar yükü.** Sınıflandırma doğru. Denge %1,79 çıktı: taban x = 0'da (tam yükün altında) ikiye bölünmüş, iki
+  sürtünmesiz mesnetin ortak kenar tepkisi iki kez sayıldı (taban toplamı 1013,9 N). Yan yüzlerdeki teğet tepkiler
+  (normal izdüşümüyle çıkarılan) aynı kaynaktan. Rapor artık bunu söylüyor.
+- **Şerit basıncı (negatif kontrol).** Tepe şerit kenarının (x = −2) serbest yan yüzle kesiştiği köşede
+  (y = 100). En ince global eleman 7 mm, şerit 4 mm: şerit çözülmedi. Ayrıca 3B köşede sonlu tepe garantisi yok
+  (ideal 2B şerit yükünde gerilme sınırlıdır). Negatif kontrol bu hâliyle geçersiz; yerel sıklaştırma ya da 2B
+  düzlem şekil değiştirme modeli gerekir.
+
 ### 4.14 Bölge dışı değerin bölge sınırına duyarlılığı (23.12)
 
 Elips burulmada bölge dışı değerin bildirilen belirsizliği %0,14, gerçek hatası %+1,7 idi. En büyük değer her
@@ -659,6 +687,9 @@ Doğrulama çalışmasının asıl değeri aracın kendi hatalarını ortaya ç�
   - Denge kontrolü yalnız Force yüklerinde otomatik yapılır; basınçlı modellerde atlanır ve raporda
     yazılır.
   - Araç yükü kıyası teker başına eşit yük paylaşımı varsayar; bağlantı kolları için geçerli değildir.
+  - Aynı düzlemde bitişik mesnetlerin ortak kenar tepkisi iki kez sayılır; denge hatası büyük görünür (§4.15).
+- **Radyus tanıma yüz tipine dayanır.** B-spline yüzde büyüme hızına bakılır; mesh düzensizliği bir tekilliği
+  radyus, ya da yavaş yakınsayan bir radyusu tekillik gösterebilir (§4.15).
 - **Kapsam.**
   - Kıyaslar tek gövdeli, doğrusal statik, izotrop malzemeli problemlerdir.
   - Temas, plastisite ve montajlar kapsam dışıdır.

@@ -8,6 +8,18 @@
   boyu, kullanılan mesafe ve kör setlerde böyle dört vakada ölçülen sapma (%−0,4 ile %+2,1). Kural değişmedi.
 - Bölge dışı en büyük gerilme, bölge 1,25 kat genişletilmiş hâlde de okunup raporlanıyor. Bunu bölge dışı değer
   yerine kullanan aday kural kör sette ölçütü geçemedi (keskin eğri çubuk %−44); uygulanmadı (DOGRULAMA §4.14).
+- Kalibrasyon özetinde kapsama oranının Wilson %95 aralığı (13/13 → %77–100).
+- Kenar yükü (`ForceEdge`) kıyas kurulumunda; KOR4 seti: Inglis eliptik delik (Kt 5/7/11), kenar yükü, şerit basıncı.
+- Aynı düzlemde birden çok mesnet varsa denge hatası bulgusu ortak kenar düğümlerinin çift sayımını söylüyor
+  (KOR4 kenar yükü %1,79; kurulum hatası değildi).
+
+### Düzeltildi
+
+- **Eliptik/serbest biçimli radyus tekillik sanılıyordu (emniyetsiz).** Ansys elips yüzünü B-spline verir; radyus
+  tanıma yalnız silindir/torus/koni idi. Inglis Kt 7 ve 11'de tepe "keskin köşe" sayıldı, tepe dışından 22,5 MPa
+  verildi (tam çözüm 140 / 220 MPa, %−84 / %−90). Artık B-spline yüzde büyüme tekillik imzası taşımıyorsa
+  (sürekli pozitif ve azalmayan adım üssü) "çözülmemiş radyus" denir ve tasarım değeri verilmez. Kayıtlı 73
+  modelin diğer 71'inde sınıflandırma değişmedi.
 
 ## 0.4.0 (2026-12-08)
 
