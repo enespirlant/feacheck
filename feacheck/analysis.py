@@ -782,6 +782,20 @@ def evaluate(raw: dict, cfg: dict) -> dict:
         design = (key, qq)
         trace.append({"source": key, "name": names[key], "accepted": True,
                       "reason": f"{qq['verdict']}, GCI %{gtxt}", "gci_pct": gtxt})
+    # İkinci güvenlik katmanı (ön kayıt PROGRESS 25.12-2): tekillik sınıflandırması yanlışsa tepe dışı değer
+    # emniyetsiz olur (Inglis Kt 7 eski kod: 22,5 / 133 = 0,17, tam çözüm 140 MPa). Gerçek keskin köşelerde oran
+    # 0,59–0,71 ölçüldü. Fiziksel bir ayırt edici değil, ihtiyatlı filtre: oran < 0,3 ise tasarım değeri verilmez.
+    if design and kind == "geometrik" and design[0] == "von_mises_away_from_peak":
+        pk = vm["values"][-1] if vm["values"] else 0.0
+        ratio = design[1]["values"][-1] / pk if pk > 0 else 1.0
+        if ratio < 0.3:
+            trace.append({"source": design[0], "accepted": False,
+                          "reason": f"tepe dışı/tepe oranı {ratio:.2f} < 0,3: tekillik yanlış sınıflandırılmış olabilir"})
+            out["findings"].append(
+                f"Tepe dışı değer tepenin yalnız %{100 * ratio:.0f}'i. Tepe gerçekten tekil bir köşe değil de çözülmemiş "
+                "bir çentik/radyus ise gerçek gerilme tepe değerine yakındır ve tepe dışı değer emniyetsiz olur; bu "
+                "yüzden tasarım değeri verilmedi. Tepe noktasının geometrisini kontrol et (keskin köşe mi, eğri yüz mü).")
+            design = None
     out["decision_trace"] = trace
     if design:
         key, qq = design

@@ -678,3 +678,17 @@ def test_ayni_duzlemde_bolunmus_mesnet_denge_bulgusu():
     assert coplanar_supports(raw, last) == [["A", "B", "D"]]
     raw2 = {"bc_locations": {"E": [{"normal": [0, 0, 1], "c": [0, 0, 5]}], "F": [{"normal": [0, 0, -1], "c": [0, 0, -5]}]}}
     assert coplanar_supports(raw2, {"reactions_by_support": [{"name": "E"}, {"name": "F"}]}) == []
+
+
+def test_tepe_disi_orani_dusukse_tasarim_degeri_verilmez():
+    # Ön kayıt 25.12-2, kural A. Yalnız düzlemsel yüzler → "geometrik"; tepe dışı 22,5 / tepe 133 = 0,17.
+    cfg = {"exclusion_mm": 5, "gci_tol_pct": 5, "yield_mpa": 250, "model_size_mm": 100}
+    raw = _bspline_raw([100.0, 114.0, 143.5], faces=("GeoSurfacePlane", "GeoSurfacePlane"))
+    r = evaluate(raw, cfg)
+    assert r["singularity"]["kind"] == "geometrik"
+    assert not r.get("design_stress")
+    assert r["indicative_stress"]["source"] == "von_mises_away_from_peak"
+    assert any("Tepe dışı değer tepenin yalnız" in f for f in r["findings"])
+    for lv in raw["levels"]:                       # oran 0,7: gerçek keskin köşe gibi, değer verilir
+        lv["max_away_from_peak"]["value"] = 100.0
+    assert evaluate(raw, cfg)["design_stress"]["source"] == "von_mises_away_from_peak"
