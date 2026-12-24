@@ -257,6 +257,24 @@ Kt = 1 + 2a/b. Çeyrek levha 200×200 mm (2a/W = 0,1), üç simetri düzlemi sü
   (ideal 2B şerit yükünde gerilme sınırlıdır). Negatif kontrol bu hâliyle geçersiz; yerel sıklaştırma ya da 2B
   düzlem şekil değiştirme modeli gerekir.
 
+#### 4.15.1 İkinci tur (GPT tartışması, 25.12)
+
+| Değişiklik | Ön kayıt | Sonuç |
+|---|---|---|
+| Tepe dışı/tepe < 0,3 → değer yok | 73 modelde değişiklik yok | ✓ 0 / 73 |
+| Kuadratik yüzey uydurmayla ρ | Inglis ρ ±%20 | ✗ Kt 5 +%38, Kt 7 +%124, Kt 11 +%540 |
+| Yerel seri global bandın üstündeyse seçilir | (sonradan) | Kt 7 133,1 → 140,0 (tam 140); 73 model aynı |
+| Şerit, düzlem ş.d. (40×10×20, w = 4) | tekil değil, ±%5 | tekil değil ✓, 1,711 / 1,471 = %+16,3 ✗ |
+| Ortalamasız fark D | şerit > %5; doğru vakaların ≥ %80'i ≤ %5 | ✓ 19,8; 7/7 ≤ 0,5 |
+
+- **ρ kestirimi.** En yakın 20 düğüm çözülmemiş uçta eğriliği ortalıyor; bağıl uyum hatası (%0,1–1,6) bunu
+  göstermiyor. Yine de ρ < 20·h koşulu yerel seriyi tetikledi; Kt 7 doğru değere bundan ulaştı.
+- **Şerit.** Tepe şerit kenarının 0,57 mm içinde, 0,74 mm derinde (≈ 1 eleman): yük süreksizliğinde düğüm
+  ortalamasının aşması ile yavaş yakınsama ayrılamadı. D bunu işaretliyor (artan, q_D = −0,36). Yük kenarı
+  tespiti (komşu yüzde traction sıçraması) yapılmadı.
+- **D'nin sınırı.** Düşük tahmini göstermez: Kt 7 kaba seride D = 0, hata %−5. Gerçek hata değil, iki gerilme
+  kestirim yöntemi arasındaki uyuşmazlıktır; düşük D güvenilirlik onayı sayılmaz.
+
 ### 4.14 Bölge dışı değerin bölge sınırına duyarlılığı (23.12)
 
 Elips burulmada bölge dışı değerin bildirilen belirsizliği %0,14, gerçek hatası %+1,7 idi. En büyük değer her

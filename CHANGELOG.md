@@ -13,8 +13,16 @@
 - Aynı düzlemde birden çok mesnet varsa denge hatası bulgusu ortak kenar düğümlerinin çift sayımını söylüyor
   (KOR4 kenar yükü %1,79; kurulum hatası değildi).
 
+- Tepe dışı/tepe oranı < 0,3 ise "geometrik tekillik" vakasında tasarım değeri verilmiyor (ihtiyatlı filtre).
+- Şablon B-spline yüzlerde tepe çevresindeki 20 düğüme kuadratik yüzey uydurup eğrilik yarıçapı kestiriyor ve
+  yerel radyus serisini tetikliyor. Kestirim yarıçapı sistematik büyük buluyor (Inglis Kt 7: 2,49 / 1,11 mm).
+- Ortalamasız/ortalamalı tepe farkı D ve eğilimi (azalan/kalıcı/artan). D > %5 ve tasarım değeri global tepeden
+  ise bulgu. Ön kayıt tuttu: şerit yükü %19,8 (tepe %+16), referansa ±%3 içindeki 7 vakada ≤ %0,5.
+
 ### Düzeltildi
 
+- Yerel radyus serisi güvenilir yakınsar ve global ihtiyatlı değerin üstündeyse o seçilir. Inglis Kt 7: global
+  133,1 MPa "güvenilir" (GCI %3,2) ama tam çözüm 140; artık 140,0 (yerel seri).
 - **Eliptik/serbest biçimli radyus tekillik sanılıyordu (emniyetsiz).** Ansys elips yüzünü B-spline verir; radyus
   tanıma yalnız silindir/torus/koni idi. Inglis Kt 7 ve 11'de tepe "keskin köşe" sayıldı, tepe dışından 22,5 MPa
   verildi (tam çözüm 140 / 220 MPa, %−84 / %−90). Artık B-spline yüzde büyüme tekillik imzası taşımıyorsa
