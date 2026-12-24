@@ -380,3 +380,16 @@ mesnet duyarlılığı ölçer.
   sayılacak (singularity.detected = True) ve ham tepeye "güvenilir" denmeyecek.
 - Şerit basıncı (aynı kuvvet 4×100 mm şeride 2,5 MPa): tekil sayılmayacak; ham tepe yakınsayacak.
 - İkisinde de denge hatası < %1. Tutmazsa neden yazılacak; kural ayarı bu adımda yok.
+
+**KOR4 sonuçları (25.12):**
+- Inglis Kt 5: ✓ tekillik değil, vM %−0,86 (σ1 %+3,0, U %6,2 kapsıyor).
+- Inglis Kt 7 / 11: ✗ "geometrik tekillik", tasarım değeri tepe dışından 22,5 MPa (%−84 / %−90, **emniyetsiz**).
+  Neden: elips yüzü GeoSurfaceBSpline; radyus tanıma yalnız silindir/torus/koni. Düzeltme: B-spline yüz, büyüme
+  tekillik imzası (sürekli pozitif, azalmayan adım üssü) taşımıyorsa radyus sayılır. İki vaka artık "çözülmemiş
+  radyus" ve tasarım değeri verilmiyor; kayıtlı 73 modelin diğer 71'inde sınıflandırma değişmedi. Bu bir kural
+  düzeltmesi: KOR4 Inglis artık kör değil.
+- Kenar yükü: ✓ tekil (büyüme üssü 1,05; Flamant 1/r ile uyumlu), ✓ ham tepe yakınsamıyor, ✗ denge %1,79
+  (çok yüzlü sürtünmesiz mesnetlerde paylaşılan kenar düğümleri; bilinen sınırlama).
+- Şerit basıncı: ✗ "geometrik tekillik" (üs 0,45). Şerit kenarındaki gerilme süreksizliği ve şeridin serbest yüzle
+  kesiştiği köşe; negatif kontrol temiz değil ya da basınç yüzleri mesnet bölgesinden hariç tutulduğu için tür
+  yanlış etiketleniyor. Açık konu.

@@ -228,7 +228,17 @@ def _looks_like_radius(levels, steps):
     if faces:
         curved = any(("Cylind" in f.get("type", "") or "Torus" in f.get("type", "") or "Cone" in f.get("type", ""))
                      for f in faces)
-        return curved
+        if curved:
+            return True
+        # Eliptik/serbest biçimli radyus Ansys'e B-spline yüz olarak gelir (KOR4 Inglis, 25.12: Kt 7 elips deliği
+        # "geometrik tekillik" sanılıp tepe dışı değer verildi, %−84). B-spline yüz yarıçapsız da olabilir (keskin
+        # köşeye bitişik serbest yüz), o yüzden yalnız büyüme tekillik imzası taşımıyorsa radyus sayılır: tekillikte
+        # adım üsleri sürekli pozitif ve azalmayandır; azalan ya da işaret değiştiren seri çözülmemiş yığılmadır.
+        if any("BSpline" in f.get("type", "") or "Spline" in f.get("type", "") for f in faces):
+            singular_sig = bool(steps) and all(s_ > 0 for s_ in steps) and (
+                len(steps) < 2 or steps[-1] >= 0.9 * steps[0])
+            return not singular_sig
+        return False
     if steps and len(steps) >= 2 and steps[0] > 0:
         return steps[-1] < 0.9 * steps[0]
     return False

@@ -608,6 +608,34 @@ def test_bolge_genisletilince_degisim_raporlanir():
     assert "zone_125" not in evaluate(raw, cfg)["quantities"]["von_mises_outside_zone"]
 
 
+def _bspline_raw(vals, faces=("GeoSurfacePlane", "GeoSurfaceBSpline", "GeoSurfacePlane")):
+    lv = []
+    for size, n, vm in zip((2.2141, 1.4753, 0.985), (15254, 33419, 116893), vals):   # gerçek Kt 7 koşusu
+        lv.append({"element_size_mm": size, "nodes": n, "elements": n // 4, "quality_min": 0.5, "quality_avg": 0.8,
+                   "skewness_max": 0.5, "state": "Solved", "max_vm": vm, "max_def": 0.1,
+                   "max_location": {"value": vm, "xyz_mm": [10, 0, 1], "dist_to_bc_mm": 9.0},
+                   "max_faces": [{"type": t, "radii_mm": [], "id": i} for i, t in enumerate(faces)],
+                   "max_away_from_peak": {"value": 22.5, "xyz_mm": [60, 60, 1], "dist_to_bc_mm": 40.0},
+                   "reaction_n": [0.0, 0.0, 0.0]})
+    return {"ok": True, "analysis": "Static", "levels": lv, "warnings": [], "errors": []}
+
+
+def test_bspline_yaricap_tekillik_sayilmaz():
+    # KOR4 Inglis Kt 7 (25.12): elips yüzü GeoSurfaceBSpline; azalan hızla büyüyen tepe (113,5 → 127 → 133, tam
+    # çözüm 140) "geometrik tekillik" sanılıp tepe dışı 22,5 MPa tasarım değeri verilmişti (%−84, emniyetsiz).
+    cfg = {"exclusion_mm": 5, "gci_tol_pct": 5, "yield_mpa": 250, "model_size_mm": 100}
+    r = evaluate(_bspline_raw([113.5, 127.0, 133.0]), cfg)
+    assert r["singularity"]["kind"] == "çözülmemiş radyus"
+    assert (r.get("design_stress") or {}).get("source") != "von_mises_away_from_peak"
+    # Kt 11: salınımlı seri (155 → 146 → 172) da tekillik imzası değil
+    assert evaluate(_bspline_raw([155.2, 146.4, 171.8]), cfg)["singularity"].get("kind") != "geometrik"
+    # B-spline yüzde ama sürekli ve azalmayan büyüme: tekillik imzası, geometrik kalır
+    assert evaluate(_bspline_raw([100.0, 114.0, 143.5]), cfg)["singularity"]["kind"] == "geometrik"
+    # yalnız düzlemsel yüzler: eskisi gibi geometrik
+    raw = _bspline_raw([113.5, 127.0, 133.0], faces=("GeoSurfacePlane", "GeoSurfacePlane"))
+    assert evaluate(raw, cfg)["singularity"]["kind"] == "geometrik"
+
+
 def test_kucuk_degisimde_dar_bant_orta_guven():
     from feacheck.analysis import _quantity
     lv = [{"x": v} for v in (200.318, 200.320, 200.319)]   # ince cidarlı silindir: mesh'ten bağımsız
