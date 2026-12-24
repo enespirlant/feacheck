@@ -404,3 +404,16 @@ mesnet duyarlılığı ölçer.
 
 **Sıradaki:** h/ρ eğrilik ölçütü; şerit kontrolünü yerel sıklaştırmayla tekrarla; tepe dışı/tepe oranı için
 keskin köşe vakalarından veri topla.
+
+## 2026-12-25 (2) — İkinci güvenlik katmanı ve eğrilik kestirimi (GPT tartışması 3)
+
+GPT: tasarım/tepe oranı tekillik ayırt edicisi değil (Flamant α = 1, d/h = 10 → ~0,09), ama geçici, ihtiyatlı bir
+"tasarım değeri verme" filtresi olarak tutulabilir. ρ için tepe yüzündeki düğümlere yerel kuadratik yüzey.
+
+**Ön kayıt (uygulamadan önce):**
+- Kural A: tür "geometrik" ve tasarım değeri tepe dışından alınıyorsa, değer/tepe < 0,3 ise tasarım değeri
+  verilmez (gösterge olarak kalır). Beklenti: kayıtlı 73 modelde hiçbir sonuç değişmez (oranlar 0,59–0,71).
+- Kural B: en ince seviyede tepe düğümünün silindir/torus/koni dışı eğri yüzlerinde (B-spline vb.) 2–3 eleman
+  halkası içindeki düğümlere z = ax² + bxy + cy² + dx + ey + f uydurulur, ρ = 1/max|κ|. Uyum hatası ≤ %2 ve
+  ρ < 20·h ise yüz radyus sayılır (büyüme imzasından önce). Beklenti: Inglis Kt 7 → ρ ≈ 1,11 mm, Kt 11 → ρ ≈
+  0,40 mm (±%20); her ikisi radyus. Düzlem yüzde ρ = ∞ (kuralı tetiklemez).
