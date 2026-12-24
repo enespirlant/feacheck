@@ -122,3 +122,11 @@ def test_kor3_sinir_sartlari():
     p = C.KOR_VAKALAR["KOR3_elips_burulma"][1]
     b = C._bcs("elips", p, C._geom("elips", p))
     assert sorted(x[0] for x in b) == ["Fixed", "Moment"]
+
+
+def test_wilson_araligi():
+    # 16/19 → %95 Wilson aralığı yaklaşık %62–94 (küçük örneklemde kapsama oranının belirsizliği)
+    lo, hi = C.wilson(16, 19)
+    assert abs(lo - 0.624) < 0.005 and abs(hi - 0.945) < 0.005
+    assert C.wilson(0, 0) == (None, None)
+    assert C.wilson(13, 13)[1] == 1.0 and C.wilson(13, 13)[0] < 0.8

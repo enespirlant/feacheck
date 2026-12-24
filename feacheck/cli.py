@@ -144,8 +144,10 @@ Raporlar ve geçmiş: {r['home']}   (feacheck log ile listele)
             lines.append(f"| {x['ad']} | {x['ref']:.2f} | {x['fea']:.2f} | %{x['hata_pct']:+.2f} | %{x['U_pct']:.2f} | "
                          f"{'✓' if x['kapsar'] else '✗'} | {'✓' if x['ihtiyatli'] else '✗'} |")
         lines.append("")
-        lines.append(f"Kapsama: {k['kapsanan']}/{k['n']}, tasarım değeri tam çözümün üstünde: {k['ihtiyatli']}/{k['n']}, "
-                     f"en büyük |hata| %{(k['max_hata_pct'] or 0):.2f}")
+        lo, hi = C.wilson(k["kapsanan"], k["n"])
+        wt = f" (Wilson %95: %{100 * lo:.0f}–{100 * hi:.0f})" if lo is not None else ""
+        lines.append(f"Kapsama: {k['kapsanan']}/{k['n']}{wt}, tasarım değeri tam çözümün üstünde: "
+                     f"{k['ihtiyatli']}/{k['n']}, en büyük |hata| %{(k['max_hata_pct'] or 0):.2f}")
         md = "\n".join(lines).replace(".", ",")
         (home / ("kor_dogrulama_ozet.md" if a.kor else "kalibrasyon_ozet.md")).write_text(md + "\n", encoding="utf-8")
         print(md)

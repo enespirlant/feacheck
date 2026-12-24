@@ -312,6 +312,18 @@ def hazirla(home, kor: bool = False) -> list[str]:
     return list(vakalar)
 
 
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float | None, float | None]:
+    """Kapsama oranı k/n için Wilson skor aralığı (%95). Küçük örneklemde (13/13, 16/19) oranın kendisi kadar
+    belirsizliği de raporlanmalı (GPT eleştirisi, 25.12)."""
+    if n <= 0:
+        return None, None
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return max(0.0, c - h), min(1.0, c + h)
+
+
 def kapsama(results: list[dict], names=None) -> dict:
     """Her tam çözümlü vaka için: hata, bildirilen U (GCI ile güvenilir LSR'nin büyüğü), kapsıyor mu, tasarım
     değeri referansın üstünde mi. names verilmezse KAL_ vakaları ve K1/K2/K6/K7 (tam çözümler)."""
