@@ -217,7 +217,16 @@ def _max_face_radius(levels):
         if "Cylind" in f.get("type", "") or "Cone" in f.get("type", "") or "Torus" in f.get("type", ""):
             if f.get("radii_mm"):
                 return min(f["radii_mm"])
-    return None
+    fits = [f["rho_fit_mm"] for f in (levels[-1].get("max_faces") or []) if _fit_ok(f, levels)]
+    return round(min(fits), 3) if fits else None
+
+
+def _fit_ok(f, levels):
+    """Şablonun yerel kuadratik uydurmasıyla kestirilen eğrilik yarıçapı kabul edilebilir mi (ön kayıt 25.12-2:
+    bağıl uyum hatası ≤ %2 ve ρ < 20·h)."""
+    rho, rms = f.get("rho_fit_mm"), f.get("rho_fit_rms")
+    h = float(levels[-1].get("element_size_mm") or 0.0)
+    return bool(rho and rms is not None and rms <= 0.02 and h > 0 and rho < 20.0 * h)
 
 
 def _looks_like_radius(levels, steps):
@@ -229,6 +238,8 @@ def _looks_like_radius(levels, steps):
         curved = any(("Cylind" in f.get("type", "") or "Torus" in f.get("type", "") or "Cone" in f.get("type", ""))
                      for f in faces)
         if curved:
+            return True
+        if any(_fit_ok(f, levels) for f in faces):
             return True
         # Eliptik/serbest biçimli radyus Ansys'e B-spline yüz olarak gelir (KOR4 Inglis, 25.12: Kt 7 elips deliği
         # "geometrik tekillik" sanılıp tepe dışı değer verildi, %−84). B-spline yüz yarıçapsız da olabilir (keskin

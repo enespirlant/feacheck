@@ -417,3 +417,6 @@ GPT: tasarım/tepe oranı tekillik ayırt edicisi değil (Flamant α = 1, d/h = 
   halkası içindeki düğümlere z = ax² + bxy + cy² + dx + ey + f uydurulur, ρ = 1/max|κ|. Uyum hatası ≤ %2 ve
   ρ < 20·h ise yüz radyus sayılır (büyüme imzasından önce). Beklenti: Inglis Kt 7 → ρ ≈ 1,11 mm, Kt 11 → ρ ≈
   0,40 mm (±%20); her ikisi radyus. Düzlem yüzde ρ = ∞ (kuralı tetiklemez).
+- Kural B'nin devamı (ön kayıt, yerel seri koşusundan önce): uydurulan ρ kabul edilirse şablon o yüze yerel
+  radyus serisi (ρ/4, ρ/6, …) uygular. Beklenti: Kt 7 tasarım değeri (vM) 140 MPa'nın ±%5'inde; Kt 11 keşif ±%8
+  (düğüm sınırı ρ = 0,4 mm'yi çözmeye yetmeyebilir; yetmezse araç "çözülemedi" demeli, değer vermemeli).

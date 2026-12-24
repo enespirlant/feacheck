@@ -539,6 +539,103 @@ def faces_containing_node(md, node_id):
     return out
 
 
+def _jacobi3(A):
+    """Simetrik 3x3 matrisin ozdegerleri ve ozvektorleri (sutunlar), Jacobi donusumu."""
+    import math as _m
+    a = [list(r) for r in A]
+    V = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+    for _ in range(50):
+        p, q, big = 0, 1, abs(a[0][1])
+        for (i, j) in ((0, 2), (1, 2)):
+            if abs(a[i][j]) > big:
+                p, q, big = i, j, abs(a[i][j])
+        if big < 1e-14:
+            break
+        th = 0.5 * _m.atan2(2.0 * a[p][q], a[q][q] - a[p][p])
+        c, s = _m.cos(th), _m.sin(th)
+        for k in range(3):
+            akp, akq = a[k][p], a[k][q]
+            a[k][p], a[k][q] = c * akp - s * akq, s * akp + c * akq
+        for k in range(3):
+            apk, aqk = a[p][k], a[q][k]
+            a[p][k], a[q][k] = c * apk - s * aqk, s * apk + c * aqk
+        for k in range(3):
+            vkp, vkq = V[k][p], V[k][q]
+            V[k][p], V[k][q] = c * vkp - s * vkq, s * vkp + c * vkq
+    return [a[0][0], a[1][1], a[2][2]], V
+
+
+def _solve(M, b):
+    n = len(b)
+    A = [list(M[i]) + [b[i]] for i in range(n)]
+    for i in range(n):
+        piv = max(range(i, n), key=lambda r: abs(A[r][i]))
+        if abs(A[piv][i]) < 1e-300:
+            return None
+        A[i], A[piv] = A[piv], A[i]
+        for r in range(i + 1, n):
+            f = A[r][i] / A[i][i]
+            for k in range(i, n + 1):
+                A[r][k] -= f * A[i][k]
+    x = [0.0] * n
+    for i in range(n - 1, -1, -1):
+        x[i] = (A[i][n] - sum(A[i][k] * x[k] for k in range(i + 1, n))) / A[i][i]
+    return x
+
+
+def fit_rho(pts, p0):
+    """Tepe cevresindeki yuzey dugumlerine yerel kuadratik yuzey (z = ax2 + bxy + cy2 + dx + ey + f) uydurur.
+    Donus: (rho_min [mm], bagil uyum hatasi) ya da None. Normal PCA'nin en kucuk ozvektoru (GPT onerisi, 25.12)."""
+    import math as _m
+    if len(pts) < 8:
+        return None
+    n = float(len(pts))
+    c = [sum(p[k] for p in pts) / n for k in range(3)]
+    C = [[sum((p[i] - c[i]) * (p[j] - c[j]) for p in pts) / n for j in range(3)] for i in range(3)]
+    w, V = _jacobi3(C)
+    order = sorted(range(3), key=lambda k: w[k])
+    nn = [V[k][order[0]] for k in range(3)]
+    u = [V[k][order[2]] for k in range(3)]
+    v = [V[k][order[1]] for k in range(3)]
+    rows, zs, span = [], [], 0.0
+    for p in pts:
+        d = [p[k] - p0[k] for k in range(3)]
+        x = sum(d[k] * u[k] for k in range(3))
+        y = sum(d[k] * v[k] for k in range(3))
+        z = sum(d[k] * nn[k] for k in range(3))
+        span = max(span, _m.sqrt(x * x + y * y))
+        rows.append([x * x, x * y, y * y, x, y, 1.0])
+        zs.append(z)
+    M = [[sum(r[i] * r[j] for r in rows) for j in range(6)] for i in range(6)]
+    b = [sum(r[i] * z for r, z in zip(rows, zs)) for i in range(6)]
+    sol = _solve(M, b)
+    if sol is None or span <= 0:
+        return None
+    a_, b_, c_, d_, e_ = sol[:5]
+    res = [z - sum(r[i] * sol[i] for i in range(6)) for r, z in zip(rows, zs)]
+    rms = _m.sqrt(sum(x * x for x in res) / n) / span
+    g = 1.0 + d_ * d_ + e_ * e_
+    tr, det = a_ + c_, a_ * c_ - 0.25 * b_ * b_
+    disc = _m.sqrt(max(tr * tr - 4.0 * det, 0.0))
+    kmax = max(abs(tr + disc), abs(tr - disc)) / g ** 1.5   # 2a,2c Hessian ozdegeri = tr +- disc
+    if kmax < 1e-12:
+        return (1e30, rms)
+    return (1.0 / kmax, rms)
+
+
+def face_rho(md, fid, p0, k=20):
+    """Yuzun tepeye en yakin k dugumunden (ara dugumler dahil) yerel egrilik yaricapi [mm]."""
+    S = length_scale(None)
+    reg = md.MeshRegionById(fid)
+    pts = []
+    for nid in list(reg.NodeIds):
+        nd = md.NodeById(nid)
+        q = [nd.X * S, nd.Y * S, nd.Z * S]
+        pts.append((sum((q[i] - p0[i]) ** 2 for i in range(3)), q))
+    pts.sort(key=lambda t: t[0])
+    return fit_rho([q for _, q in pts[:k]], p0)
+
+
 def face_info(fids):
     """Maksimum dugumun bulundugu yuzlerin tipi ve (varsa) dairesel kenar yaricaplari [mm].
     Keskin kosede duzlemsel yuzler, radyusta silindirik yuz beklenir."""
@@ -606,6 +703,11 @@ def radius_target(levels):
             if [c for c in CURVED if c in t] and f.get("radii_mm"):
                 fids.append(f["id"])
                 radii.append(min(f["radii_mm"]))
+            elif f.get("rho_fit_mm") and (f.get("rho_fit_rms") or 1.0) <= 0.02 \
+                    and f["rho_fit_mm"] < 20.0 * float(last["element_size_mm"]):
+                # B-spline/serbest bicimli radyus (Inglis elipsi, 25.12): yaricap yerel uydurmadan
+                fids.append(f["id"])
+                radii.append(f["rho_fit_mm"])
         return fids, radii
 
     tol = float(CFG.get("gci_tol_pct", 5.0))
@@ -1101,6 +1203,16 @@ def read_nodes(lv, eqv, size, excl, singular_faces, local):
         if first is not None:
             try:
                 lv["max_faces"] = face_info(faces_containing_node(md, first["node_id"]))
+                for _f in lv["max_faces"]:
+                    _t = _f.get("type", "")
+                    if "Plane" in _t or [c for c in CURVED if c in _t]:
+                        continue
+                    try:
+                        _r = face_rho(md, _f["id"], first["xyz_mm"])
+                        if _r:
+                            _f["rho_fit_mm"], _f["rho_fit_rms"] = round(_r[0], 4), round(_r[1], 5)
+                    except Exception as _re:
+                        warn("egrilik kestirimi yapilamadi: %s" % _re)
             except Exception as _fe:
                 warn("maksimumun yuz bilgisi okunamadi: %s" % _fe)
         if outside is not None and first is not None and outside is not first:

@@ -692,3 +692,40 @@ def test_tepe_disi_orani_dusukse_tasarim_degeri_verilmez():
     for lv in raw["levels"]:                       # oran 0,7: gerçek keskin köşe gibi, değer verilir
         lv["max_away_from_peak"]["value"] = 100.0
     assert evaluate(raw, cfg)["design_stress"]["source"] == "von_mises_away_from_peak"
+
+
+def _rho_funcs():
+    ns = {}
+    for nm in ("_jacobi3", "_solve", "fit_rho"):
+        ns[nm] = _template_func(nm)
+    ns["fit_rho"].__globals__.update(ns)
+    return ns["fit_rho"]
+
+
+def test_egrilik_uydurma_silindir_elips_duzlem():
+    import math
+    fit = _rho_funcs()
+    # R = 5 silindir, düğüm aralığı 0,5 mm (açı) ve 0,5 mm (eksen), tepe (5, 0, 0)
+    pts = [(5 * math.cos(t), 5 * math.sin(t), z) for t in [i * 0.1 for i in range(-3, 4)] for z in (-0.5, 0, 0.5)]
+    rho, rms = fit(pts, (5.0, 0.0, 0.0))
+    assert abs(rho - 5.0) / 5.0 < 0.05 and rms < 0.01
+    # Inglis Kt 7 elipsi (a = 10, b = 10/3, ρ = 1,111 mm), uç çevresi ~ ±1 mm yay, eğik eksenlerde
+    a, b = 10.0, 10.0 / 3.0
+    ts = [i * 0.03 for i in range(-5, 6)]
+    pts = [(a * math.cos(t), b * math.sin(t), z) for t in ts for z in (0.0, 0.5, 1.0)]
+    rho, _ = fit(pts, (a, 0.0, 0.5))
+    assert abs(rho - b * b / a) / (b * b / a) < 0.2
+    # düzlem: sonsuz yarıçap
+    rho, rms = fit([(x, y, 0.0) for x in range(4) for y in range(4)], (0.0, 0.0, 0.0))
+    assert rho > 1e6
+
+
+def test_uydurulan_egrilik_radyus_sayilir():
+    # Ön kayıt 25.12-2, kural B: sürekli büyüyen seri (tekillik imzası) olsa bile uydurulmuş ρ < 20·h ise radyus.
+    cfg = {"exclusion_mm": 5, "gci_tol_pct": 5, "yield_mpa": 250, "model_size_mm": 100}
+    raw = _bspline_raw([100.0, 114.0, 143.5])
+    raw["levels"][-1]["max_faces"][1].update({"rho_fit_mm": 1.1, "rho_fit_rms": 0.004})
+    r = evaluate(raw, cfg)
+    assert r["singularity"]["kind"] == "çözülmemiş radyus" and r["singularity"]["radius_mm"] == 1.1
+    raw["levels"][-1]["max_faces"][1].update({"rho_fit_mm": 50.0})       # neredeyse düz: kural tetiklenmez
+    assert evaluate(raw, cfg)["singularity"]["kind"] == "geometrik"
