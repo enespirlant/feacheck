@@ -427,3 +427,15 @@ GPT: tasarım/tepe oranı tekillik ayırt edicisi değil (Flamant α = 1, d/h = 
 Yeni vaka KOR4_serit_ds: 40×10×20 blok, w = 4 mm, p = 2,5 MPa; taban, x = −L/2 ve iki y yüzü sürtünmesiz
 (düzlem şekil değiştirme). **Ön kayıt:** tekil sayılmayacak; tasarım değeri (vM) 1,471 MPa'nın ±%5'inde
 (yarı düzlem tam çözümü, max vM = 0,588 p, şeridin altında α ≈ 95°).
+
+**Sonuçlar (25.12-2/3):**
+- Kural B ρ kestirimi: ✗ ±%20 ölçütü tutmadı. Uydurma ρ'yu büyük buluyor: Kt 5 3,46 / 2,50 (+%38), Kt 7 2,49 / 1,11
+  (+%124), Kt 11 2,56 / 0,40 (+%540). En yakın 20 düğüm, çözülmemiş uçta eğriliği ortalıyor (GPT'nin uyardığı
+  durum). Yine de ρ < 20·h koşulu sağlandı ve yerel seri tetiklendi.
+- Yerel seri: Kt 7 140,1 → 139,3 → 142,2 → 140,0 (tam çözüm 140). Ama global seri "güvenilir" sayıldığı için
+  (133,1, GCI %3,2, gerçek hata %−4,9, bant kapsamıyor) kullanılmıyordu. Sonradan yapılan düzeltme: yerel seri
+  güvenilir yakınsar ve global ihtiyatlı değerin üstündeyse o seçilir. Kt 7 → 140,0 (%+0,03); 74 modelin diğer
+  73'ünde değişiklik yok. Kt 11: seri 122 → 194 → 206 (%−6,4), hâlâ artıyor, "şüpheli" (keşif ±%8 içinde).
+- Şerit ds: ✓ tekil değil. ✗ değer 1,711 MPa / 1,471 (%+16,3), U %5,9 kapsamıyor. Tepe şerit kenarının hemen
+  içinde, 0,7 mm derinde: yük süreksizliği. Basınç yüzleri "düzgün" sayılıp bölge dışı tutuluyor; kenarı hesaba
+  katılmıyor.

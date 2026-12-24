@@ -255,6 +255,17 @@ def _looks_like_radius(levels, steps):
     return False
 
 
+def _series_above_global(raw, tol, out):
+    """Global seri "güvenilir" sayılsa da yerel radyus serisi güvenilir yakınsadı ve global ihtiyatlı değerin
+    üstündeyse global bant gerçeği kapsamıyordur (KOR4 Inglis Kt 7, 25.12: global 133,1, GCI %3,2; yerel seri
+    140,1 → 139,3 → 142,2 → 140,0; tam çözüm 140). Yüksek değer ihtiyatlı yöndür."""
+    rs = _radius_series(raw, tol)
+    q = (rs or {}).get("quantity")
+    gq = out["quantities"]["max_von_mises"]
+    return bool(q and q["verdict"].startswith("güvenilir") and rs.get("peak_on_radius")
+                and q["values"][-1] > float(gq.get("conservative_value") or gq["values"][-1]))
+
+
 def _radius_series(raw, tol):
     """Radyus yüzüne yerel sıklaştırmayla yapılan ek seri (global boyut sabit, yalnız radyus incelir).
     h olarak radyustaki yerel eleman boyu kullanılır."""
@@ -673,7 +684,7 @@ def evaluate(raw: dict, cfg: dict) -> dict:
     gv = out["quantities"]["max_von_mises"].get("verdict", "")
     if (kind is None and raw.get("radius_series") and "radius_peak" not in out["quantities"]
             and (raw.get("radius_trigger") or {}).get("source", "global") == "global"
-            and gv not in ("güvenilir", "güvenilir (küçük değişim)")):
+            and (gv not in ("güvenilir", "güvenilir (küçük değişim)") or _series_above_global(raw, tol, out))):
         # Global seri temiz yakınsadıysa (delikli plaka) ona dokunulmaz; yalnız salınımlı/geniş/yakınsamamışsa.
         # Global seri tekil/çözülmemiş sayılmadı (örn. salınımlı) ama şablon radyusu yine de yerel olarak çözdü:
         # yakınsadıysa en iyi aday odur (NIST CTC-05, 26.11: global 2,39 → 2,28 → 2,42 salınım, mesh incelmiyordu).

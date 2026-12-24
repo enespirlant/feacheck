@@ -729,3 +729,21 @@ def test_uydurulan_egrilik_radyus_sayilir():
     assert r["singularity"]["kind"] == "çözülmemiş radyus" and r["singularity"]["radius_mm"] == 1.1
     raw["levels"][-1]["max_faces"][1].update({"rho_fit_mm": 50.0})       # neredeyse düz: kural tetiklenmez
     assert evaluate(raw, cfg)["singularity"]["kind"] == "geometrik"
+
+
+def test_yerel_seri_global_bandin_ustundeyse_tercih_edilir():
+    # KOR4 Inglis Kt 7 (25.12): global 113,5 → 127 → 133,1 "güvenilir" (GCI %3,2) ama tam çözüm 140;
+    # yerel radyus serisi 140,1 → 139,3 → 142,2 → 140,0.
+    cfg = {"exclusion_mm": 5, "gci_tol_pct": 5, "yield_mpa": 250, "model_size_mm": 100}
+    raw = _bspline_raw([113.5, 127.0, 133.1])
+    for lv, n in zip(raw["levels"], (15375, 33247, 116524)):
+        lv["nodes"] = n
+    sizes = [0.6213, 0.4142, 0.2761, 0.1841]
+    raw["radius_series"] = {"radius_mm": 2.49, "sizes_mm": sizes, "levels": [
+        {"element_size_mm": s, "max_vm": v, "nodes": 74000 + i, "state": "Solved", "on_target": True,
+         "max_location": {"value": v, "xyz_mm": [10, 0, 1], "dist_to_bc_mm": 9.0}}
+        for i, (s, v) in enumerate(zip(sizes, (140.1, 139.3, 142.2, 140.0)))]}
+    r = evaluate(raw, cfg)
+    assert r["quantities"]["max_von_mises"]["verdict"].startswith("güvenilir")
+    assert r["design_stress"]["source"] == "radius_peak"
+    assert abs(r["design_stress"]["fine_mesh_mpa"] - 140.0) < 0.01
