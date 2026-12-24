@@ -143,6 +143,9 @@ KOR_VAKALAR = {
     # negatif kontrol (sonlu tepe). Sayısal referans yok; ölçüt sınıflandırma (PROGRESS 25.12, koşudan önce).
     "KOR4_kenar_yuku": ("blok", {"L": 200.0, "B": 100.0, "H": 100.0, "F": 1000.0}),
     "KOR4_serit_basinc": ("blok", {"L": 200.0, "B": 100.0, "H": 100.0, "w": 4.0, "p": 2.5}),
+    # Düzeltilmiş negatif kontrol (25.12-3): küçük blok (h şeridi çözer), iki y yüzü sürtünmesiz (serbest yan yüz
+    # köşesi yok), referans yarı düzlem şerit çözümü 1,471 MPa.
+    "KOR4_serit_ds": ("blok", {"L": 40.0, "B": 10.0, "H": 20.0, "w": 4.0, "p": 2.5, "ds": True}),
     "KOR3_silindir_ince": ("silindir", {"ri": 95.0, "ro": 100.0, "L": 20.0, "pi": 10.0}),
 }
 
@@ -200,6 +203,21 @@ def _ref_egri_cubuk(p):
             "kaynak": "tam çözüm"}
 
 
+def _ref_serit(p):
+    """Yarı düzlemde düzgün şerit basıncı, düzlem şekil değiştirme (Johnson 1985, §2.7): σ1,3 = −p/π (α ± sin α),
+    σ2 = ν(σ1 + σ3); en büyük vM α ≈ 95°'de 0,5884·p (ν = 0,3), şeridin altında içeride: sonlu tepe. Blok derinliği
+    10·(w/2), sürtünmesiz taban; sonlu blok etkisi için tolerans %5."""
+    import math
+    nu, best = 0.3, 0.0
+    for i in range(1, 20000):
+        a = math.pi * i / 20000
+        s1, s3 = -(a + math.sin(a)) / math.pi, -(a - math.sin(a)) / math.pi
+        s2 = nu * (s1 + s3)
+        best = max(best, math.sqrt(((s1 - s2) ** 2 + (s2 - s3) ** 2 + (s3 - s1) ** 2) / 2))
+    return {"gerilme": best * p["p"], "deformasyon": None, "tol": 5.0,
+            "formul": "şerit basıncı, yarı düzlem, max vM = 0,588 p", "kaynak": "tam çözüm (yarı düzlem)"}
+
+
 def _ref_inglis(p):
     """Eliptik delikli levha, delik ekseni a yüke dik, b yüke paralel (Inglis 1913): Kt = 1 + 2a/b, σmax = Kt·σ∞,
     σ∞ = F/((W/2)·t) (çeyrek model). Sonsuz levha ve düzlem gerilme için tam; 2a/W = 0,1'de sonlu genişlik etkisi
@@ -212,7 +230,8 @@ def _ref_inglis(p):
 _REF_KOR = {"silindir": _ref_lame_genel, "kure": _ref_kure_genel, "kiris": _ref_kiris,
             "cubuk": _ref_dikdortgen_burulma, "yuvarlak": _ref_egilme_genel, "kutu": _ref_egilme_genel,
             "elips": _ref_elips_burulma, "ucgen": _ref_ucgen_burulma, "egri": _ref_egri_cubuk,
-            "inglis": _ref_inglis, "blok": lambda p: K._kor({"kaynak": "Flamant (sonsuz ortam): sayısal referans yok"})}
+            "inglis": _ref_inglis, "blok": lambda p: (_ref_serit(p) if p.get("ds") else
+                                K._kor({"kaynak": "Flamant (sonsuz ortam): sayısal referans yok"}))}
 
 
 def _geom(aile, p):
@@ -297,7 +316,8 @@ def _bcs(aile, p, shape):
         for t, a, c in faces:
             if t != "PLANE":
                 continue
-            if abs(c.z) < 1e-6 or abs(c.x + p["L"] / 2) < 1e-6 or abs(c.y) < 1e-6:
+            if abs(c.z) < 1e-6 or abs(c.x + p["L"] / 2) < 1e-6 or abs(c.y) < 1e-6 or \
+                    (p.get("ds") and abs(c.y - p["B"]) < 1e-6):   # ds: iki y yüzü de sürtünmesiz → düzlem ş.d.
                 out.append(("Frictionless", r3(c), round(a, 3), None, None))
             elif p.get("w") and abs(c.z - p["H"]) < 1e-6 and abs(c.x) < 1e-6:
                 out.append(("Pressure", r3(c), round(a, 3), p["p"], None))

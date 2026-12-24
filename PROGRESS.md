@@ -420,3 +420,10 @@ GPT: tasarım/tepe oranı tekillik ayırt edicisi değil (Flamant α = 1, d/h = 
 - Kural B'nin devamı (ön kayıt, yerel seri koşusundan önce): uydurulan ρ kabul edilirse şablon o yüze yerel
   radyus serisi (ρ/4, ρ/6, …) uygular. Beklenti: Kt 7 tasarım değeri (vM) 140 MPa'nın ±%5'inde; Kt 11 keşif ±%8
   (düğüm sınırı ρ = 0,4 mm'yi çözmeye yetmeyebilir; yetmezse araç "çözülemedi" demeli, değer vermemeli).
+
+## 2026-12-25 (3) — Düzeltilmiş şerit negatif kontrolü
+
+Önceki şerit vakası geçersizdi (tepe şerit kenarı × serbest yan yüz köşesinde, h_min 7 mm > w 4 mm).
+Yeni vaka KOR4_serit_ds: 40×10×20 blok, w = 4 mm, p = 2,5 MPa; taban, x = −L/2 ve iki y yüzü sürtünmesiz
+(düzlem şekil değiştirme). **Ön kayıt:** tekil sayılmayacak; tasarım değeri (vM) 1,471 MPa'nın ±%5'inde
+(yarı düzlem tam çözümü, max vM = 0,588 p, şeridin altında α ≈ 95°).

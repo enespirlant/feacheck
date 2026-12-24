@@ -166,3 +166,9 @@ def test_blok_kenar_ve_serit_sinir_sartlari():
     bq = C._bcs("blok", q, C._geom("blok", q))
     pr = [b for b in bq if b[0] == "Pressure"]
     assert len(pr) == 1 and pr[0][2] == 400.0 and pr[0][3] == 2.5   # 4 × 100 mm şerit, 1000 N
+
+
+def test_serit_duzlem_sd_referansi():
+    r = C._REF_KOR["blok"](C.KOR_VAKALAR["KOR4_serit_ds"][1])
+    assert abs(r["gerilme"] - 1.471) < 0.002 and r["tol"] == 5.0
+    assert C._REF_KOR["blok"](C.KOR_VAKALAR["KOR4_kenar_yuku"][1])["gerilme"] is None
