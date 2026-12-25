@@ -777,3 +777,51 @@ def test_ortalamasiz_fark_egilimi():
     for lv in raw["levels"]:                                     # L köşe gibi sabit ~%52
         lv["max_vm_unavg"] = lv["max_vm"] * 1.52
     assert evaluate(raw, cfg)["unaveraged_trend"]["label"] == "kalıcı"
+
+
+def _kademeli_raw(peaks, away, sizes=(5.0, 3.33, 2.0), nodes=(1682, 5678, 26286)):
+    """Haftalık zorlama testi 26.12 (Python FEM taklidi): kademeli çekme çubuğu, 15° radyussuz geçiş, dar bölüm
+    20×10×60 mm, 20 kN (F/A = 100 MPa). Köşe tepesi büyüyor; dışlama bölgeleri (37,4 mm) dar bölümü yutuyor ve
+    tepe dışı okuma geniş bölüme kayıyor."""
+    lv = []
+    for size, n, vm in zip(sizes, nodes, peaks):
+        lv.append({"element_size_mm": size, "nodes": n, "elements": n // 4, "quality_min": 0.5, "quality_avg": 0.8,
+                   "skewness_max": 0.5, "state": "Solved", "max_vm": vm, "max_def": 0.1,
+                   "max_location": {"value": vm, "xyz_mm": [60, 10, 5], "dist_to_bc_mm": 60.0},
+                   "max_faces": [{"type": "GeoSurfacePlane", "radii_mm": [], "id": 1},
+                                 {"type": "GeoSurfacePlane", "radii_mm": [], "id": 2}],
+                   "max_away_from_peak": {"value": away, "xyz_mm": [100, 0, 5], "dist_to_bc_mm": 60.0},
+                   "reaction_n": [-20000.0, 0.0, 0.0],
+                   "reactions_by_support": [{"name": "Sabit", "r_n": [-20000.0, 0.0, 0.0], "type": "FixedSupport"}]})
+    return {"ok": True, "analysis": "Static", "levels": lv, "warnings": [], "errors": [],
+            "applied_force_n": [20000.0, 0.0, 0.0],
+            "tree": [{"type": "Force", "name": "Kuvvet", "suppressed": False},
+                     {"type": "FixedSupport", "name": "Sabit", "suppressed": False}],
+            "bc_locations": {"Kuvvet": [{"area_mm2": 200.0, "normal": [1, 0, 0], "c": [0, 0, 5], "span_mm": 22.4}],
+                             "Sabit": [{"area_mm2": 1200.0, "normal": [-1, 0, 0], "c": [160, 0, 5], "span_mm": 41.2}]}}
+
+
+def test_tepe_disi_deger_yuk_yuzu_nominalinin_altindaysa_verilmez():
+    # Zorlama 26.12 hata 1: "parçanın geri kalanı için 61,47 MPa kullan" (dar bölüm 100 MPa, %−38,5).
+    cfg = {"exclusion_mm": 37.4, "gci_tol_pct": 5, "yield_mpa": 250, "model_size_mm": 160}
+    r = evaluate(_kademeli_raw([124.7, 132.0, 142.0], 61.5), cfg)
+    assert r["singularity"]["kind"] == "geometrik"
+    assert not r.get("design_stress")
+    assert any("100 MPa" in f and "taranmayan" in f for f in r["findings"])
+    # dar bölüm uzunken okuma dar bölümde: 100,0 MPa, değer verilir
+    assert evaluate(_kademeli_raw([124.7, 132.0, 142.0], 100.0), cfg)["design_stress"]["fine_mesh_mpa"] == 100.0
+
+
+def test_sig_kosede_sabit_kucuk_us_tekillik_sayilir():
+    # Zorlama 26.12 hata 2: 10° köşe (Williams q = 0,100), adım üsleri sabit ~0,1 → tekillik adı konmuyordu.
+    import math
+    cfg = {"exclusion_mm": 37.4, "gci_tol_pct": 5, "yield_mpa": 250, "model_size_mm": 160}
+    sizes = (5.0, 3.33, 2.22, 1.48)
+    nodes = (1682, 5678, 19200, 64800)
+    peaks = [125.2 * (5.0 / s) ** 0.08 for s in sizes]   # q = 0,08 (≈ 8°), eşik 0,1 altında
+    r = evaluate(_kademeli_raw(peaks, 100.0, sizes, nodes), cfg)
+    assert r["singularity"]["kind"] == "geometrik", r["singularity"]
+    assert any("GEOMETRİK TEKİLLİK" in f for f in r["findings"])
+    # yakınsayan seri (adım üsleri azalıyor) tekillik sayılmaz
+    conv = [150.0 - 20.0 * (s / 5.0) ** 2 for s in sizes]
+    assert evaluate(_kademeli_raw(conv, 100.0, sizes, nodes), cfg)["singularity"].get("kind") != "geometrik"

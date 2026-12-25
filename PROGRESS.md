@@ -457,3 +457,15 @@ D > %5 ve tasarım değeri global tepeden ise bulgu eklendi; karar değişmedi.
 **Sıradaki:** kısmi yük kenarı tespiti (basınç yüzünün komşu yüzünde traction sıçraması, tepe ≤ 2h ise uyarı);
 ρ'yu yerel serinin her seviyesinde yeniden uydurma; GPT'nin 12 vakalık yeni kör seti (V-çentik açıları, kosinüs
 profilli şerit, kaba mesh Inglis) ön kayıtla.
+
+## 2026-12-26 — Haftalık zorlama testinin iki açık hatası (defter 26.12, kod 2191790)
+
+Test Python FEM taklidiyle yapılmıştı; yerel kodda sentetik ham veriyle yeniden üretildi (iki kırmızı test).
+**Ön kayıt (düzeltmeden önce):**
+- Hata 1 (dışlama dar bölümü yutuyor, 61,5 MPa önerildi; doğrusu 100): tek kuvvet yükü varsa nominal yük
+  yoğunluğu σ_nom = |F| / A_yük yüzü. Tasarım değeri bölge dışı/tepe dışı okumadan geliyor ve σ_nom'un %80'inden
+  küçükse değer verilmez, bulgu: taranmayan bölgede (yük yüzü ve tekil köşe çevresi) gerilme en az σ_nom.
+  Beklenti: kayıtlı 74 modelde referansla doğrulanmış hiçbir tasarım değeri düşmez.
+- Hata 2 (q ≤ 0,1 sığ köşede tekillik adı yok): seri artıyor, en az 2 adım üssü var, hepsi > 0,03 ve azalmıyor
+  (son ≥ 0,9·ilk) ise q ≤ 0,1 de olsa "geometrik". Beklenti: 74 modelde yeni "geometrik" etiketi yalnız düzlemsel
+  keskin köşeli modellerde çıkar ya da hiç çıkmaz.
