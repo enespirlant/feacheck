@@ -82,6 +82,8 @@ def _verdict(result: dict) -> tuple[str, str, str]:
     if result.get("errors"):
         return "bad", "Analiz tamamlanamadı", "Aşağıdaki hataları düzeltip tekrar çalıştır."
     tol = float((result.get("settings") or {}).get("gci_tol_pct") or 5.0)
+    ex = (result.get("settings") or {}).get("exclusion_mm")
+    zone = f"{tr(ex, 3)} mm yakını " if ex else "yakını "   # zorlama 26.12: "parçanın geri kalanı" fazla iddialıydı
     if sing.get("resolved_radius") and ds and ds.get("confidence") == "düşük" and (ds.get("gci_pct") or 0) <= tol / 2:
         # bant dar ama güven düşük: salınımlı ya da düşük mertebeli yakınsama (R5, 25.11: GCI %0,51, salınımlı)
         return "warn", "Radyus çözüldü, düşük güvenle", (
@@ -104,9 +106,10 @@ def _verdict(result: dict) -> tuple[str, str, str]:
         return "warn", "Çözünürlük yetersiz: radyusu sıklaştır", (
             "Kritik nokta bir radyusta ve mesh orayı henüz çözemedi. Bu haliyle bir tasarım değeri verilemez.")
     if sing.get("kind") == "geometrik" and ds:
-        return "warn", "Keskin köşe: köşe hariç güvenilir", (
-            f"Köşedeki tepe sahte; mesh inceldikçe sonsuza gider. Parçanın geri kalanı için {v} kullan; "
-            "köşenin kendisini gerçek radyusuyla modelleyip ayrıca kontrol et.")
+        return "warn", "Keskin köşe: taranan bölgede güvenilir", (
+            f"Köşedeki tepe sahte; mesh inceldikçe sonsuza gider. Köşenin ve mesnet/yük yüzlerinin {zone}"
+            f"dışındaki bölgede en yüksek gerilme {v}; dışlanan bölgeler taranmadı, oradaki gerilme hakkında bu "
+            "sonuç bir şey söylemez. Köşenin kendisini gerçek radyusuyla modelleyip ayrıca kontrol et.")
     if sing.get("detected") and ds:
         return "warn", "Tekillik ayrıldı", (
             f"Mesnet/yük kenarındaki tepe sahte ve analizden dışlandı. Tasarımda {v} kullan.")

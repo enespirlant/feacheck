@@ -229,6 +229,29 @@ def _fit_ok(f, levels):
     return bool(rho and rms is not None and rms <= 0.02 and h > 0 and rho < 20.0 * h)
 
 
+def nominal_load_stress(raw: dict) -> float | None:
+    """Tek bir (bastırılmamış) Force yükü varsa |F| / (yük yüzlerinin toplam alanı), MPa; yoksa None.
+    Birden çok kuvvet, basınç, moment ya da alanı okunamayan yüzde hesaplanmaz."""
+    forces = [e["name"] for e in (raw.get("tree") or []) if e.get("type") == "Force" and not e.get("suppressed")]
+    others = [e for e in (raw.get("tree") or []) if e.get("type") in ("Pressure", "Moment", "RemoteForce")
+              and not e.get("suppressed")]
+    app = raw.get("applied_force_n")
+    if len(forces) != 1 or others or not app:
+        return None
+    faces = (raw.get("bc_locations") or {}).get(forces[0]) or []
+    area = sum(float(f.get("area_mm2") or 0.0) for f in faces)
+    if not faces or any(not f.get("area_mm2") for f in faces) or area <= 0:
+        return None
+    return math.sqrt(sum(a * a for a in app)) / area
+
+
+def _steady_growth(steps):
+    """Sığ keskin köşe (Williams q ≤ 0,1, ≈ 10° ve altı) imzası: tepe her adımda artıyor ve adım üsleri azalmıyor.
+    Sonlu bir tepeye yakınsayan seride üsler r^−p hızıyla düşer (kuadratikte r = 1,5 için adım başı ~2,25 kat).
+    Zorlama testi 26.12: 10° köşede üsler 0,0999 / 0,0999 / 0,0999 iken tek eşik (q > 0,1) tekillik adı koymuyordu."""
+    return bool(steps) and len(steps) >= 2 and all(s_ > 0.03 for s_ in steps) and steps[-1] >= 0.9 * steps[0]
+
+
 def _looks_like_radius(levels, steps):
     """Keskin köşe mi, henüz çözülmemiş radyus mu? Önce maksimumun yüz tipine bakılır
     (silindirik/torus = radyus, yalnızca düzlemsel = keskin kenar). Yüz bilgisi yoksa
@@ -643,7 +666,7 @@ def evaluate(raw: dict, cfg: dict) -> dict:
         out["findings"].append("ÇÖZÜNÜRLÜK YETERSİZ: kritik nokta bir radyusta ve gerilme henüz yakınsamadı. "
                                "Radyus yüzüne yerel eleman boyutu ver (yarıçap/4 ya da daha küçük) veya mesh seviyesi ekle. "
                                "Başka noktalardan okunan değerler bu noktadan düşük olduğu için tasarım değeri olarak kullanılmaz.")
-    elif unreliable and q_exp is not None and q_exp > 0.1:
+    elif unreliable and q_exp is not None and (q_exp > 0.1 or _steady_growth(out.get("vm_growth_steps"))):
         out["singularity"] = {
             "detected": True, "kind": "geometrik",
             "location_mm": loc.get("xyz_mm"), "growth_exponent": round(q_exp, 3),
@@ -804,6 +827,22 @@ def evaluate(raw: dict, cfg: dict) -> dict:
         design = (key, qq)
         trace.append({"source": key, "name": names[key], "accepted": True,
                       "reason": f"{qq['verdict']}, GCI %{gtxt}", "gci_pct": gtxt})
+    # Nominal yük yoğunluğu alt sınırı (ön kayıt PROGRESS 26.12; zorlama testi 26.12 hata 1): bölge dışı/tepe
+    # dışı okuma, dışlama bölgeleri yükün geçtiği kesiti tümüyle yuttuğunda başka bir bölgeye kayar (kademeli
+    # çubuk: dar bölüm 100 MPa, okuma geniş bölümde 61,5). Yük yüzündeki ortalama yük yoğunluğu |F|/A, taranmayan
+    # bölgede en az bu mertebede gerilme olduğunu söyler; okunan değer bunun %80'inin altındaysa değer verilmez.
+    if design and design[0] in ("von_mises_away_from_peak", "von_mises_outside_zone"):
+        snom = nominal_load_stress(raw)
+        dv = design[1]["values"][-1]
+        if snom and dv < 0.8 * snom:
+            trace.append({"source": design[0], "accepted": False,
+                          "reason": f"{dv:.4g} MPa < 0,8·|F|/A = {0.8 * snom:.4g} MPa: okuma yük yolunu kaçırdı"})
+            out["findings"].append(
+                f"Okunan değer ({dv:.4g} MPa) yük yüzündeki ortalama yük yoğunluğunun (|F|/A = {snom:.4g} MPa) "
+                "altında. Mesnet/yük yüzleri ve tekil nokta çevresindeki dışlama bölgeleri yükün geçtiği kesiti "
+                "yutmuş olabilir; taranmayan bölgede gerilme en az bu mertebede. Tasarım değeri verilmedi. Yüklü "
+                "bölümü uzat, tekil köşeye gerçek radyusunu ver ya da o kesitte sabit bir nokta (probe) oku.")
+            design = None
     # İkinci güvenlik katmanı (ön kayıt PROGRESS 25.12-2): tekillik sınıflandırması yanlışsa tepe dışı değer
     # emniyetsiz olur (Inglis Kt 7 eski kod: 22,5 / 133 = 0,17, tam çözüm 140 MPa). Gerçek keskin köşelerde oran
     # 0,59–0,71 ölçüldü. Fiziksel bir ayırt edici değil, ihtiyatlı filtre: oran < 0,3 ise tasarım değeri verilmez.

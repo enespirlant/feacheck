@@ -469,3 +469,12 @@ Test Python FEM taklidiyle yapılmıştı; yerel kodda sentetik ham veriyle yeni
 - Hata 2 (q ≤ 0,1 sığ köşede tekillik adı yok): seri artıyor, en az 2 adım üssü var, hepsi > 0,03 ve azalmıyor
   (son ≥ 0,9·ilk) ise q ≤ 0,1 de olsa "geometrik". Beklenti: 74 modelde yeni "geometrik" etiketi yalnız düzlemsel
   keskin köşeli modellerde çıkar ya da hiç çıkmaz.
+
+**Sonuç (26.12):** iki kırmızı test yeşil, 217 test geçiyor.
+- Hata 1: nominal yük yoğunluğu alt sınırı (0,8·|F|/A). Kademeli çubuk taklidi: 61,5 MPa artık verilmiyor, bulgu
+  taranmayan kesitte en az 100 MPa olduğunu söylüyor. 74 modelde karar değişmedi ✓ (σ_nom 37 modelde
+  hesaplanabiliyor; okumadan değer alınan 6 modelde en küçük değer/σ_nom = 1,94, lug_parca). Rapor cümlesi
+  "parçanın geri kalanı" yerine taranan bölgeyi söylüyor (dışlama mesafesiyle).
+- Hata 2: azalmayan sabit adım üssü (her biri > 0,03) q ≤ 0,1'de de "geometrik". 74 modelde değişiklik yok ✓.
+- Sınır: ikisi de haftalık testin Python taklidinden ve sentetik ham veriden; Ansys'te kademeli çubukla teyit
+  edilmedi. 45° köşede (oran 0,19) kural A zaten değer vermiyordu.
